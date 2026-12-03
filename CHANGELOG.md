@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **`simsure render`**: a rigid model gets one pose (visual and colliders side by side).
+  A joint whose part would fold onto a part an earlier joint opened (the two arms of the
+  sunglasses) opens half way, or stays closed. A part on a hinge is seen near face-on
+  closed and turned open, from a little higher for a vertical hinge (the mounted door
+  was edge-on when closed). Tiles have a thin edge and the object fills 76% of a tile
+  (was 80%).
+
 - **Quiet Newton output**: `verify --engine newton` and `simsure usd` print only their
   result line on stdout. Newton's USD schemas are registered before the first stage
   opens (this removes the "Custom attribute 'newton:...' is missing required customData"

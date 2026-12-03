@@ -29,6 +29,58 @@ def test_open_pose_takes_each_joint_to_its_far_end():
     assert np.allclose(S.open_qpos(m), [-1.5, 0.3, 0.0])     # unlimited: stays at rest
 
 
+#: two arms on hinges 0.2 m apart that fold toward each other: at full range each lies
+#: across the other's place
+GLASSES = """<mujoco><compiler angle="radian"/><worldbody>
+  <body name="frame"><geom type="box" size=".02 .15 .02"/>
+  <body name="left" pos="0 .1 0"><joint name="l" type="hinge" axis="0 0 1" range="-1.6 0"/>
+    <geom type="box" pos=".15 0 0" size=".15 .01 .01"/></body>
+  <body name="right" pos="0 -.1 0"><joint name="r" type="hinge" axis="0 0 1" range="0 1.6"/>
+    <geom type="box" pos=".15 0 0" size=".15 .01 .01"/></body>
+  </body></worldbody></mujoco>"""
+
+
+def test_open_pose_keeps_parts_from_folding_onto_each_other():
+    """The first arm folds fully; the second, which would then lie over it, opens part
+    way or stays at rest. Two drawers side by side both open fully."""
+    m = mujoco.MjModel.from_xml_string(GLASSES)
+    q = S.open_qpos(m)
+    assert q[0] == pytest.approx(-1.6)
+    assert 0 <= q[1] < 1.6 * S.OPEN_FRACTIONS[0]
+    drawers = mujoco.MjModel.from_xml_string(
+        '<mujoco><worldbody><body><geom type="box" size=".3 .3 .3"/>'
+        '<body pos="0 -.15 0"><joint type="slide" axis="1 0 0" range="0 .3"/>'
+        '<geom type="box" size=".3 .14 .1"/></body>'
+        '<body pos="0 .15 0"><joint type="slide" axis="1 0 0" range="0 .3"/>'
+        '<geom type="box" size=".3 .14 .1"/></body></body></worldbody></mujoco>')
+    assert np.allclose(S.open_qpos(drawers), [0.3, 0.3])
+
+
+def test_a_door_is_seen_near_face_on_closed_and_turned_open():
+    """The hinge view: the closed leaf as face-on as the window allows while the open
+    leaf keeps `HINGE_OPEN_SHARE` of that area, so the two tiles differ in width (a view
+    at the same angle to both poses shows two mirror images)."""
+    from scipy.spatial import ConvexHull
+    m = mujoco.MjModel.from_xml_path(str(CABINET))
+    d = mujoco.MjData(m)
+    poses = S._poses(m, d)
+    bid = S._target_body(m)
+    front = S._opening_azimuth(m, d, bid, poses)
+    az = S._hinge_view(m, d, bid, poses, front, S.HINGE_ELEVATION)
+    assert abs(az - front) <= S.HINGE_SEARCH_DEG
+    _f, u, r = S._axes(az, S.HINGE_ELEVATION)
+    gs = S._subtree_geoms(m, bid)
+    area = []
+    for q in poses:
+        d.qpos[:] = q
+        mujoco.mj_forward(m, d)
+        pts = np.concatenate([v @ d.geom_xmat[g].reshape(3, 3).T + d.geom_xpos[g]
+                              for g, v in zip(gs, S._local_points(m, gs))])
+        area.append(ConvexHull(pts @ np.stack([r, u], 1)).volume)
+    assert area[1] >= S.HINGE_OPEN_SHARE * area[0] - 1e-9
+    assert area[1] < 0.95 * area[0]
+
+
 def test_no_gl_is_a_one_line_usage_error(monkeypatch, capsys):
     monkeypatch.setenv("MUJOCO_GL", "disable")
     assert S.pick_gl() is None
@@ -65,6 +117,24 @@ def test_render_writes_closed_and_open_visual_and_collider_tiles(tmp_path):
     assert np.abs(tiles[0] - tiles[1]).mean() > 1               # the door opened
 
 
+def test_a_rigid_model_renders_one_pose(tmp_path):
+    """Nothing opens: one row, visual and colliders, no closed / open pair."""
+    env = _gl_env()
+    if env is None:
+        pytest.skip("no OpenGL here (MUJOCO_GL=disable, or neither EGL nor OSMesa works)")
+    from PIL import Image
+    box = tmp_path / "box.xml"
+    box.write_text('<mujoco><worldbody><body><geom type="box" size=".1 .2 .3"/>'
+                   '<geom type="sphere" size=".1" pos="0 0 .4" contype="0" conaffinity="0"/>'
+                   '</body></worldbody></mujoco>')
+    out = tmp_path / "box.png"
+    r = subprocess.run([sys.executable, "-m", "simsure", "render", str(box), "--out",
+                        str(out), "--size", "96"], env=env, capture_output=True, text=True,
+                       timeout=300)
+    assert r.returncode == 0, r.stderr
+    assert np.asarray(Image.open(out)).shape[:2] == (96, 192)
+
+
 def test_fit_camera_centres_the_object_and_spans_the_fill_share():
     """Both poses of the cabinet, framed for the render's view: the projected box spans
     `FILL` of the tile on its larger side, centred."""
@@ -96,6 +166,7 @@ def test_render_fills_most_of_each_tile(tmp_path):
     for y in (0, n):
         obj = (np.abs(img[y:y + n] - BG_LEVEL).max(-1) > 3).reshape(n, 2, n).any(1)
         obj[:20, :n // 2] = False                           # the tiles' labels
+        obj[[0, -1], :] = obj[:, [0, -1]] = False           # the tile edges
         ys, xs = np.nonzero(obj)
         side = max(np.ptp(ys), np.ptp(xs)) / n
         assert 0.7 < side < 0.9, (y, side)

@@ -159,8 +159,10 @@ simsure usd <asset_dir>                     # <asset_dir>/model.usdc (+ Textures
 simsure verify --engine newton --usd <asset_dir>/model.usdc --export-dir <asset_dir> --out out/
 ```
 
-Render a model to one PNG: closed and open (each joint at the far end of its range), visual
-geoms and colliders. The object fills about 80% of each tile, at one scale in all four.
+Render a model to one PNG: closed and open (each joint at the far end of its range, or
+half way or closed where it would fold onto a part already opened), visual geoms and
+colliders. A rigid model gets one pose. The object fills about 75% of each tile, at one
+scale in all tiles.
 Without a display it needs EGL or OSMesa (`MUJOCO_GL=egl` or `osmesa`; it tries both).
 
 ```bash
