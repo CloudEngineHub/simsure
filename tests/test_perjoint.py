@@ -196,14 +196,15 @@ def test_the_release_model_carves_every_leaf_so_both_doors_open(tmp_path, monkey
     pytest.importorskip("coacd")
     pytest.importorskip("manifold3d")
     from simsure.sim import cavity as sim_cavity
-    # TODO(hack): one CoACD thread in this test — one multi-threaded run in 78 once built
-    # a different raw model with no timeout recorded, so the uncarved door opened; 290
-    # later runs (CoACD direct and full build) did not repeat it. CoACD 1.0.11's merge
-    # step depends on thread scheduling (thread-local RNG not reseeded per pair); CoACD
-    # 1.0.14 fixes that but gives other hulls than the release — real fix: coacd>=1.0.14
-    # — unblock: a release rebuild that accepts the new hulls.
-    # CoACD runs in a child process, which reads this at start.
+    # TODO(hack): one CoACD thread in this test, and a 600 s CoACD budget so one thread
+    # (about 60 s on this carcass) never falls back to GSD — multi-threaded CoACD 1.0.11
+    # can return different hulls run to run: its merge step depends on thread scheduling
+    # (seen on the fridge example's carcass; one run in 78 here) — real fix:
+    # coacd>=1.0.14, which is thread-safe but gives other hulls than the release —
+    # unblock: a release rebuild that accepts the new hulls.
+    # The budgeted CoACD child process reads OMP_NUM_THREADS at start.
     monkeypatch.setenv("OMP_NUM_THREADS", "1")
+    monkeypatch.setenv("SIMSURE_REFINE_COACD_BUDGET_S", "600")
     src = _two_door_cabinet(tmp_path / "src")
     raw = RMJ.build(OID, "S0", src, tmp_path / "raw", cfor=_cfor(coacd=True))
     raw_open = _opens(raw, tmp_path / "raw_v")

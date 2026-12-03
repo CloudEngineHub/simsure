@@ -127,3 +127,10 @@ For bit-identical results on one machine: `PYTHONHASHSEED=0`, `OMP_NUM_THREADS=1
 pinned versions in `constraints/`, and a warm hull cache with `cache.readonly = true`
 (CoACD timeouts then replay from the cache). CoACD runs with `seed=0`; all rollouts are
 single-threaded. Results can differ across CPU types.
+
+Without a warm cache, `OMP_NUM_THREADS=1` matters: with several threads, CoACD 1.0.11
+can return different hulls from run to run for a part whose hulls it has to merge (the
+fridge example's body is one). One thread makes CoACD take about 1.5x as long (36 parts
+from the examples and tests: 214 s → 316 s), and a big part about 2x, so raise
+`coacd_budget_s` with it or more parts fall back to GSD. The release was built with
+several threads.

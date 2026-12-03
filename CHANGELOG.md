@@ -4,6 +4,10 @@
 
 - **`simsure render`** fits the camera to the object: both poses together fill about 80%
   of each tile (before: about a third). The view direction is unchanged.
+- **Repeatable CoACD**: CONFIG.md (Reproducibility) says why `OMP_NUM_THREADS=1` matters
+  (multi-threaded CoACD 1.0.11 can merge hulls differently from run to run) and what it
+  costs. The two-door carve test no longer falls back to GSD on slow nodes when it runs
+  CoACD on one thread.
 
 ## 0.1.3 (2026-12-03)
 
