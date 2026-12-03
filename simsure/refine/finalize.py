@@ -912,27 +912,6 @@ OVERLAY_KEYS = ("id", "source", "key", "released_dir", "model_dir", "model_files
                 "keep_released", "repair_dropped", "config", "notes")
 
 
-def model_refs_missing(model_dir: Path) -> list[str]:
-    """Files every `model*.xml` in ``model_dir`` names (meshes, textures, via `meshdir` /
-    `texturedir`) that are missing or resolve outside ``model_dir``: [] = self-contained."""
-    import re
-    model_dir = Path(model_dir)
-    root = model_dir.resolve()
-    bad = []
-    for x in sorted(model_dir.glob("model*.xml")):
-        t = x.read_text()
-        cd = re.search(r'<compiler[^>]*>', t)
-        cd = cd.group(0) if cd else ""
-        dirs = {k: (re.search(k + r'="([^"]*)"', cd) or [None, ""])[1]
-                for k in ("meshdir", "texturedir")}
-        for tag, f in re.findall(r'<(mesh|texture|hfield|skin)\b[^>]*\bfile="([^"]+)"', t):
-            base = dirs["texturedir"] if tag == "texture" else dirs["meshdir"]
-            q = (model_dir / base / f)
-            if not q.is_file() or not q.resolve().is_relative_to(root):
-                bad.append(f"{x.name}:{f}")
-    return bad
-
-
 def released_joints(e: dict) -> list[dict]:
     """The released `asset.json` joints as overlay `joints[]` rows (keep_released rows)."""
     return [{"name": j, "status": "released", "verified": v.get("verified"),

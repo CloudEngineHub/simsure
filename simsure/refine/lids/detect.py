@@ -25,7 +25,6 @@ the rest of the asset:
 """
 from __future__ import annotations
 
-import json
 import re
 from collections import Counter
 from pathlib import Path
@@ -85,14 +84,6 @@ def decide(rec: dict) -> bool:
     named = bool(rec["lid_name"] or rec["obj_lid"])
     return bool((rec.get("geo_ok") and (named or (rec["container"] and not rec["negative"])))
                 or (rec.get("caps_solid") and rec["lid_name"]))
-
-
-def rehint(rec: dict) -> dict:
-    """Recompute the hint flags + verdict of a stored scan record."""
-    otext = f"{rec.get('object') or ''} {rec.get('category') or ''}"
-    rec.update(hint_flags(rec.get("lid_part_names") or [], otext))
-    rec["candidate"] = decide(rec)
-    return rec
 
 
 def model_xml(d: Path) -> Path:
@@ -257,14 +248,8 @@ def hints(asset: dict, lid_link_names: set[str]) -> dict:
             "n_links": len(asset.get("links") or []), "n_lid_links": len(links)}
 
 
-def scan_one(d: Path) -> dict | None:
-    """One released dir -> a record for every up-prismatic verified joint (None if the
-    asset has none)."""
-    return scan_asset(json.loads((d / "asset.json").read_text()), model_xml(d), d)
-
-
 def scan_asset(a: dict, xml: Path, d: Path) -> dict | None:
-    """`scan_one` on an asset dict + its MJCF ``xml`` (a kept model with no export dir
+    """Scan one asset dict + its MJCF ``xml`` (a kept model with no export dir
     passes a pseudo `asset.json`: `refine.finalize.pseudo_asset`)."""
     if a.get("split") != "articulated":
         return None

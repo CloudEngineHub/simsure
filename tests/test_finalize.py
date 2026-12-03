@@ -245,17 +245,6 @@ def test_regress_cause_and_keep_released():
     assert o["v8_candidate"]["model_dir"] == "/out/models/k/sim/fixed_main"
 
 
-def test_model_refs_missing(tmp_path):
-    m = tmp_path / "fixed_main"
-    (m / "meshes").mkdir(parents=True)
-    (m / "meshes" / "a.obj").write_text("")
-    (m / "model.xml").write_text('<mujoco><compiler meshdir="meshes" texturedir="meshes"/>'
-                                 '<asset><mesh file="a.obj"/><texture file="t.png"/></asset></mujoco>')
-    assert A.model_refs_missing(m) == ["model.xml:t.png"]
-    (m / "meshes" / "t.png").write_text("")
-    assert A.model_refs_missing(m) == []
-
-
 def test_recovered_regress_keep():
     """A recovered asset is judged against its re-judge verdict: a regression by our steps
     keeps the input model with the recovered verdict; a failing recovered fallback counts

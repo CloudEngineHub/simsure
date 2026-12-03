@@ -105,20 +105,6 @@ def friction_map(xml: str) -> dict:
 
 # --- the v8 frictionloss floor cap
 
-G = 9.81
-
-
-def _new_floor(j) -> tuple[float, bool]:
-    from simsure.refine.convert import mjcf_edit
-    return mjcf_edit.frictionloss_floor(j["m_leaf"] * G * j["r_cg"], j["rim_arm"])
-
-
-def affected(j) -> bool:
-    from simsure.refine.convert import mjcf_edit
-    fl, capped = _new_floor(j)
-    return capped and mjcf_edit.FRICTIONLOSS_K_GRAVITY * j["tau_g"] < j["frictionloss"] * 0.999
-
-
 def _copy(src: Path, dst: Path) -> Path:
     if dst.exists():
         shutil.rmtree(dst)
