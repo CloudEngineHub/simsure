@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Record text**: a decided static gate's `by` is the import path of the check that
+  decided it (`simsure.verify.mujoco.static.contact.check_g2_rest_overlap`), on MuJoCo
+  and Newton. The `needs-rollout` and `partial` captions name functions in this package.
+  Newton's `native` field names `simsure.verify.newton`. M2/M4 n/a reasons name
+  `simsure.core.materials`. Gate G2 is listed as static in `gate_docs`. No verdict
+  changes.
+
 ## 0.1.4 (2026-12-03)
 
 - **`simsure render`** fits the camera to the object: both poses together fill about 80%

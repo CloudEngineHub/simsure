@@ -20,7 +20,7 @@ def run_profile(asset_dir: str | Path, profile: str | None = None,
     silent absence."""
     # mujoco: only the MJCF path needs it
     from simsure.verify.mujoco.static.asset import Asset
-    from simsure.verify.mujoco.static.run import run
+    from simsure.verify.mujoco.static.run import CHECK_NAMES, run
     a = Asset.load(asset_dir)
     axes = read_axes(a.info, grounding=grounding)
     prof = resolve_profile(profile) if profile else axes.profile
@@ -32,9 +32,9 @@ def run_profile(asset_dir: str | Path, profile: str | None = None,
     attrs = list(PROFILES[prof])
 
     findings = run(a)
-    gates = {attr: status_for(attr, findings) for attr in attrs}
+    gates = {attr: status_for(attr, findings, CHECK_NAMES) for attr in attrs}
     na = not_applicable(prof)
-    diagnostics = {attr: status_for(attr, findings)
+    diagnostics = {attr: status_for(attr, findings, CHECK_NAMES)
                    for attr in DIAGNOSTIC if attr not in gates and attr not in na}
 
     decided = [k for k, v in gates.items() if v["status"] in ("pass", "fail")]

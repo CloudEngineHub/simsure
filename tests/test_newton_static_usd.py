@@ -211,3 +211,13 @@ def test_static_record_end_to_end_with_mujoco_blocked(tmp_path):
     assert rec["profile"] == "Articulated-Standing" and rec["failed_gates"] == []
     assert rec["gates"]["G2"] == "needs-rollout" and rec["gates"]["G4"] == "pass"
     assert rec["total_mass_kg"] == pytest.approx(6.0, rel=1e-5)
+
+
+def test_check_names_are_the_checks_run_checks_runs():
+    """`by` of a decided Newton gate is the import path of the USD check itself."""
+    import importlib
+    from simsure.verify.newton import static_usd as S
+    for attr, path in S.CHECK_NAMES.items():
+        mod, _, fn = path.rpartition(".")
+        assert mod == "simsure.verify.newton.static_usd", attr
+        assert callable(getattr(importlib.import_module(mod), fn)), attr

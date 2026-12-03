@@ -138,7 +138,7 @@ def check_m2_mass(a: Asset) -> Finding:
     try:
         from simsure.core.materials import mass_bracket
     except Exception:                                              # noqa: BLE001
-        return _na("M2_mass", "complex_mesh_exp.properties unavailable — no bracket")
+        return _na("M2_mass", "simsure.core.materials unavailable: no mass bracket")
 
     m = a.model
     exact, masses, impossible = {}, {}, {}
@@ -256,10 +256,10 @@ def check_m4_materials(a: Asset) -> Finding:
         from simsure.core import materials as mat_mod
         from simsure.core.materials import HANDLE_FRICTION
     except Exception:                                              # noqa: BLE001
-        return _na("M4_materials", "complex_mesh_exp.materials unavailable")
+        return _na("M4_materials", "simsure.core.materials unavailable")
     ann = mat_mod.load(a.dir)
     if ann is None:
-        return _na("M4_materials", "asset has no part_materials.json (legacy asset)")
+        return _na("M4_materials", "asset has no part_materials.json")
 
     m = a.model
     from simsure.core import thresholds as T

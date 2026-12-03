@@ -372,59 +372,72 @@ def not_applicable(profile: str) -> dict[str, dict[str, Any]]:
 DYNAMIC = {
     # slip onset on the G6 tilt ramp vs the contact's own friction angle (the
     # friction-table question is M4).
-    "I2": "freebase_probe.floor_battery — slip-onset angle within the friction-angle band",
-    "G1": "freebase_probe.floor_battery settle (rollouts.settle + g1_reading), every "
-          "hinge/slide pinned at its authored value (leaf drift is A3), in the test "
-          "pose (`loose`: the most stable resting face; restpose.test_pose; "
-          "the other stable poses are recorded as G1.rest_set)",
-    "G2": "TraceVerifier.penetration_report + interpart_check + joint_sweep pen_excess",
-    "A3": "screen._settle (rollouts.settle, 10 s) auto_opens; rotating_part exempt; "
-          "mounted: in the mount scene (mount.welded_scene)",
-    "A4": "complex_mesh_exp.joint_sweep + articulation_check",
-    "A5": "perjoint.isolation — each joint that opens, driven again with the carcass "
-          "welded and the others FREE; every other hinge/slide stays within "
-          "thresholds.a5_tol (rotating_part exempt); n/a with one joint",
-    "A6": "complex_mesh_exp.force_probe / force_sweep",
+    "I2": "simsure.sim.rollouts.battery.floor_battery: slip-onset angle within the "
+          "friction-angle band",
+    "G1": "simsure.sim.rollouts.battery.floor_battery settle (sim.rollouts.primitives."
+          "settle + sim.rollouts.protocol.g1_reading), every hinge/slide pinned at its "
+          "authored value (leaf drift is A3), in the test pose (`loose`: the most stable "
+          "resting face, sim.restpose.test_pose; the other stable poses are recorded as "
+          "G1.rest_set)",
+    "G2": "simsure.verify.newton.gates.g2_rest on Newton; MuJoCo decides it without a "
+          "rollout (verify.mujoco.static.contact.check_g2_rest_overlap)",
+    "A3": "simsure.sim.a3_settle._settle (10 s, joints free) auto_opens; rotating_part "
+          "exempt; mounted: in the mount scene (sim.mount.welded_scene)",
+    "A4": "simsure.sim.a3_settle._sweep: every joint swept over its range (record "
+          "G2_A4_sweep)",
+    "A5": "simsure.verify.mujoco.perjoint.isolation: each joint that opens, driven again "
+          "with the carcass welded and the others FREE; every other hinge/slide stays "
+          "within thresholds.a5_tol (rotating_part exempt); n/a with one joint",
+    "A6": "simsure.verify.mujoco.force_probe.probe: pull at the handle, carcass welded",
     # captions for the swept probes, so no report can print a code nothing defines.
-    "A6b": "complex_mesh_exp.force_probe — qfrc_applied at the target DOF, swept in "
-           "units of the leaf's own gravitational holding torque (v4 §4)",
-    "A8": "complex_mesh_exp.freebase_probe.probe_freebase (free base + floor)",
-    "A8b": "complex_mesh_exp.freebase_probe.probe_freebase_dof — qfrc_applied at the "
+    "A6b": "simsure.verify.mujoco.force_probe.probe_dof: qfrc_applied at the target DOF, "
+           "swept in units of the leaf's own gravitational holding torque",
+    "A8": "simsure.verify.mujoco.freebase_probe.probe_freebase: pull at the handle, free "
+          "base on a floor",
+    "A8b": "simsure.verify.mujoco.freebase_probe.probe_freebase_dof: qfrc_applied at the "
            "target DOF with the carcass free, swept over the same k ladder as A6b",
-    "G6": "complex_mesh_exp.freebase_probe.floor_battery — critical tilt angle (support "
+    "G6": "simsure.sim.rollouts.battery.floor_battery: critical tilt angle (support "
           "polygon + scale-correct ramp, joints pinned) vs the support-class threshold",
     "I4": "not in this release (the grasp probe is not released)",
-    "N1": "dynamic.n1_reading — no fatal from the rollout monitor in any of the "
-          "object's rollouts",
-    "N2": "TraceVerifier.energy_report (non-gating)",
-    "N6": "mount.WeldLoad — peak weld force over the mounted A3 settle <= "
+    "N1": "simsure.core.readings.n1_reading: no fatal from the rollout monitor in any of "
+          "the object's rollouts",
+    "N2": "simsure.sim.records.MetricRecorder energy_growth_frac (non-gating)",
+    "N6": "simsure.sim.mount.WeldLoad: peak weld force over the mounted A3 settle <= "
           "WELD_LOAD_K * m * g",
-    "N5": "freebase_probe.slope_drop_report — `tunnelled` and `floor_pen_mm` only, the two fields with no floor-standing premise",
-    "S1": "geom_author outward authoring + joint_sweep inward detectors",
+    "N5": "simsure.verify.mujoco.freebase_probe.slope_drop_report: `tunnelled` and "
+          "`floor_pen_mm` only, the two fields with no floor-standing premise",
+    "S1": "simsure.verify.newton.gates.s1_inward on Newton; MuJoCo decides it without a "
+          "rollout (verify.mujoco.static.contact.check_s1_inward)",
 }
 
 #: attribute -> what exists, when it is less than the attribute asks for
 PARTIAL = {
-    "G4": "cavity: static_checks.check_g4_cavity; handle-in-collision filter at convert; "
-          "clearance is repaired (colliders.carve), not tested",
-    "A2": "tools.physxverse.audit_rest_pose (rest pose) + joint_sweep degenerate verdict "
-          "+ verifier.joint_correctness (agreement with the source's GT joint, read from "
-          "v1 export records); not yet read by static_checks, so not decided here",
-    "A7": "static attachment + orphan geometry here; articulation_check gates the "
-          "exact leaf<->carcass gap for the target joint only",
+    "G4": "cavity: simsure.verify.mujoco.static.cavity.check_g4_cavity; handle-in-"
+          "collision filter at build; clearance is refined (refine.colliders.carve), "
+          "not tested",
+    "A2": "rest-pose audit + the joint sweep's degenerate-range verdict + agreement with "
+          "the source's own joint where one exists; no verdict reads these yet, so not "
+          "decided here",
+    "A7": "static attachment + orphan geometry here; simsure.refine.rigid_package."
+          "articulation_check checks the exact leaf<->carcass gap (authored packages, "
+          "target joint only)",
 }
 
 
-def status_for(attr: str, findings: dict[str, Finding]) -> dict[str, Any]:
-    """One attribute's status for this asset."""
+def status_for(attr: str, findings: dict[str, Finding],
+               checks: dict[str, str] | None = None) -> dict[str, Any]:
+    """One attribute's status for this asset. ``checks`` maps an attribute code to the
+    import path of the check that made its finding, written as `by`; each engine passes
+    its own table (`verify.mujoco.static.run.CHECK_NAMES`,
+    `verify.newton.static_usd.CHECK_NAMES`)."""
     f = findings.get(attr)
     if f is not None:
         if f.detail and "n/a" in f.detail:
             return {"status": "n/a", "why": f.detail["n/a"]}
         if f.detail and "error" in f.detail:
             return {"status": "error", "why": f.detail["error"]}
-        return {"status": "pass" if f.passed else "fail", "by": f"static_checks.{f.name}",
-                "value": f.value}
+        return {"status": "pass" if f.passed else "fail",
+                "by": (checks or {}).get(attr, f.name), "value": f.value}
     if attr in PARTIAL:
         return {"status": "partial", "why": PARTIAL[attr]}
     if attr in DYNAMIC:

@@ -41,6 +41,7 @@ import numpy as np
 
 from simsure.core import profiles as P
 from simsure.core import static_pure as SP
+from simsure.core.criteria import qualname
 from simsure.core.static_pure import _G, _na
 from simsure.core.findings import Finding
 
@@ -948,7 +949,7 @@ def check_m4_materials(a: UsdAsset) -> Finding:
     # model) has no part_materials.json either, so this matches it — real fix: read the
     # export's part annotation and compare the USD's physics materials — unblock: M4
     # becomes gating, or the release includes part_materials.json beside model.usdc
-    return _na("M4_materials", "asset has no part_materials.json (legacy asset)")
+    return _na("M4_materials", "asset has no part_materials.json")
 
 
 def plausibility_measures(a: UsdAsset, info: dict) -> dict | None:
@@ -1132,6 +1133,15 @@ def run_checks(a: UsdAsset, info: dict, target: Joint | None) -> dict[str, Findi
     return out
 
 
+#: attribute code -> the import path of the check `run_checks` runs for it, the `by` of a
+#: decided gate (`profiles.status_for`)
+CHECK_NAMES = {k: qualname(fn) for k, fn in {
+    "A1": check_a1_tree, "A1b": check_a1b_hierarchy, "A7": check_a7_attachment,
+    "G3": check_g3_collision_split, "G4": check_g4_cavity, "G5": check_g5_budget,
+    "G7": check_g7_hygiene, "M1": check_m1_scale, "M2": check_m2_mass,
+    "M3": check_m3_inertia, "M4": check_m4_materials, "M5": check_m5_plausible}.items()}
+
+
 def static_record(usd_path: str | Path, info: dict | None,
                   interaction_profile: dict | None = None, *, full: bool = False) -> dict:
     """The `multijoint._static` record for a USD. ``info`` = the asset's
@@ -1146,7 +1156,7 @@ def static_record(usd_path: str | Path, info: dict | None,
     axes = P.read_axes(sinfo)
     prof = axes.profile
     findings = run_checks(a, sinfo, target)
-    gates = {attr: P.status_for(attr, findings) for attr in P.PROFILES[prof]}
+    gates = {attr: P.status_for(attr, findings, CHECK_NAMES) for attr in P.PROFILES[prof]}
     err = float((sinfo.get("axes") or {}).get("aspect_err") or 0.0)
     rec = {"outcome": "loaded-with-caveat" if err > CAVEAT_ASPECT_ERR else "loaded",
            "profile": prof,
@@ -1156,14 +1166,14 @@ def static_record(usd_path: str | Path, info: dict | None,
            "g7": P.g7_reading({"findings": {k: f.as_dict() for k, f in findings.items()}}),
            "usd": str(usd_path), "mass_from": a.mass_from,
            "target_joint": target.name if target is not None else None,
-           "native": "newton_usd.static_usd (G2/S1: newton_usd.gates)"}
+           "native": "simsure.verify.newton.static_usd (G2/S1: simsure.verify.newton.gates)"}
     if errs := P.error_text(gates):
         rec["error_text"] = errs
     if full:
         na = P.not_applicable(prof)
         rec["axes"] = axes.as_record()
         rec["findings"] = {k: f.as_dict() for k, f in findings.items()}
-        rec["diagnostics"] = {k: P.status_for(k, findings) for k in P.DIAGNOSTIC
+        rec["diagnostics"] = {k: P.status_for(k, findings, CHECK_NAMES) for k in P.DIAGNOSTIC
                               if k not in gates and k not in na}
         rec["gate_errors"] = [k for k, v in gates.items() if v["status"] == "error"]
     return rec

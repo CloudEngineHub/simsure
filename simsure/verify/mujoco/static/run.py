@@ -34,6 +34,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from simsure.core.criteria import qualname
 from simsure.core.findings import Finding
 from simsure.verify.mujoco.static.asset import Asset
 from simsure.verify.mujoco.static.tree import (
@@ -75,6 +76,9 @@ CHECKS = {
     "M5": check_m5_plausible,
     "S1": check_s1_inward,
 }
+#: attribute code -> the check's import path, the `by` of a decided gate
+#: (`profiles.status_for`)
+CHECK_NAMES = {k: qualname(fn) for k, fn in CHECKS.items()}
 
 
 def run(asset: Asset | str | Path, attrs: list[str] | None = None) -> dict[str, Finding]:

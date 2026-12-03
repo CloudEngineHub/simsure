@@ -34,7 +34,6 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from simsure.core import gate_docs
 from simsure.core import profiles as _profiles
 from simsure.sim import restpose
 
@@ -71,24 +70,9 @@ def object_budget_s(arms) -> int:
     return int(b.object_s)
 
 from simsure.core.thresholds import CAVEAT_ASPECT_ERR  # noqa: F401  (re-exported)
-#: thresholds the sensitivity curve is reported at, so the reader can pick their own
-CAVEAT_SWEEP = (0.02, 0.05, 0.10, 0.15, 0.20, 0.30, 0.50)
-
-#: Note printed in run summaries: `aspect_err` is the residual of the declared
-#: dimensions against the mesh in the single Y-up (glTF) frame, not a search over
-#: candidate up-axes, so its caveat rate is not comparable to residuals computed the
-#: other way. `summarise` puts it in the summary and `_md` prints it.
-CAVEAT_REBASELINE_NOTE = (
-    "`aspect_err` changed MEANING in v4 and kept its name: it is now the **Y-up "
-    "residual** (one frame, `convert.py:_frame_gltf`), where up to v3 it was the "
-    "residual of the aspect SEARCH over several candidate up-axes. The caveat "
-    "threshold is untouched at {thr:g}, so **this rate re-baselines with no gate "
-    "changed** — it is not a regression and it is not comparable to the v3 figure. "
-    "See `docs/archived_plans/physxverse_v4_plan.md` §2, trap 7.")
 
 #: What the converter says `aspect_err` means, when it says anything. `unspecified`
-#: when the converter does not write `aspect_err_kind`; the note above is printed
-#: either way.
+#: when the converter does not write `aspect_err_kind`.
 ASPECT_ERR_KIND_UNKNOWN = "unspecified"
 
 
@@ -121,8 +105,9 @@ def _record_arm(oid: str, arm: str, src_root: Path, work: Path,
         outcome="loaded-with-caveat" if err > CAVEAT_ASPECT_ERR else "loaded",
         caveats=(["scale_convention"] if err > CAVEAT_ASPECT_ERR else []),
         aspect_err=None if raw_err is None else round(err, 4),
-        # which residual this is (see `CAVEAT_REBASELINE_NOTE`), stored per record so
-        # residuals of different kinds are never pooled
+        # which residual this is (the converter's `aspect_err_kind`: e.g. the residual
+        # in the one Y-up frame), stored per record so residuals of different kinds are
+        # never pooled
         aspect_err_kind=axes.get("aspect_err_kind") or ASPECT_ERR_KIND_UNKNOWN,
         name=info["name"],
         # which source release; the merge guard that refuses a directory holding two

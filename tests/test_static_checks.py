@@ -401,6 +401,27 @@ def test_an_untested_attribute_is_never_reported_as_a_pass(tmp_path):
     assert r["coverage"]["decided_here"] < r["coverage"]["gating_attributes"]
 
 
+def test_a_decided_gate_names_the_check_that_decided_it(tmp_path):
+    """`by` is the import path of a function that exists, not a module name that was
+    renamed away."""
+    import importlib
+    r = profile_run.run_profile(make_toy_asset(tmp_path))
+    decided = {a: c for a, c in r["gates"].items() if c["status"] in ("pass", "fail")}
+    assert decided
+    for attr, cell in decided.items():
+        mod, _, fn = cell["by"].rpartition(".")
+        assert getattr(importlib.import_module(mod), fn) is static_run.CHECKS[attr], attr
+    # the needs-rollout captions name functions of this package (Newton's need its env)
+    for attr, by in {**profiles.DYNAMIC, **profiles.PARTIAL}.items():
+        path = by.split(":")[0].split(" ")[0] if by.startswith("simsure.") else None
+        if attr in ("G4",):
+            path = by.split(": ")[1].split(";")[0]
+        if path is None or ".newton." in path:
+            continue
+        mod, _, fn = path.rpartition(".")
+        assert hasattr(importlib.import_module(mod), fn), f"{attr}: {path}"
+
+
 def test_every_gating_attribute_has_a_declared_status(tmp_path):
     """No attribute in any profile may fall through to an undocumented default."""
     known = set(static_run.CHECKS) | set(profiles.DYNAMIC) | set(profiles.PARTIAL)

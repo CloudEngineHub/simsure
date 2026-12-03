@@ -47,7 +47,7 @@ GATES: dict[str, Gate] = {g.code: g for g in (
             "diagnostic"),
     _g("G2", "no interpenetration",
        "nothing starts overlapping the floor or another part beyond tolerance",
-       "dynamic", note="static: the deepest overlap between two weld groups at rest, "
+       "static", note="the deepest overlap between two weld groups at rest, "
                        "contact excludes stripped, must stay under max(5 mm, 2.5 % of the "
                        "bbox diagonal). Penetration growth during a drive is read by the "
                        "opening tests"),
