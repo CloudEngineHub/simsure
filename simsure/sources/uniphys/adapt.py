@@ -75,24 +75,6 @@ _REORDER_MARGIN = 0.05
 ADAPT_VERSION = 3
 
 
-def is_movable_group(v) -> bool:
-    """Is this `group_info` value a movable group, or a plain list of part labels?
-
-    The discriminator is element type, not length. A movable group is
-    ``[[labels], "parent", [ax,ay,az, ox,oy,oz, lo, hi], TYPE]`` — four elements — and
-    the base group is a bare list of labels, which is also four elements whenever the
-    carcass has four parts. `convert.Converter.group_range` checks `v[0]` is a list and
-    `v[3]` is a string; a `len(v) == 4` test would read a four-part carcass as a joint.
-    """
-    return (isinstance(v, (list, tuple)) and len(v) == 4
-            and isinstance(v[0], (list, tuple)) and isinstance(v[3], str))
-
-
-def movable_groups(group_info: dict | None) -> list:
-    """Every movable group in a finaljson's `group_info`, in insertion order."""
-    return [v for v in (group_info or {}).values() if is_movable_group(v)]
-
-
 class AdaptError(ValueError):
     """This entity cannot be expressed in the staged contract at all.
 

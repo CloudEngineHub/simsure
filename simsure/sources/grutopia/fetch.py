@@ -31,39 +31,6 @@ STAGE_VERSION = 2
 #: Versioned by directory, not only by the marker: re-staging in place would rewrite
 #: files that other processes may be reading from the older path. `[sources.grutopia]
 #: stage_cache`; "off" disables it. Default `<cache root>/stage/grutopia_v<N>`.
-
-
-#: Earlier stage-cache directories whose VLM prior is still valid for this version.
-#:
-#: The prior is computed from views of the rest pose only (`mj_forward` at `qpos0`). At
-#: rest a joint's pivot moves no geometry -- the fixed joint's `-pivot` cancels the DOF's
-#: `+pivot` -- so a version that changes only joint pivots and axes leaves every rendered
-#: pixel and every prior answer unchanged, and the prior can be carried over instead of
-#: re-asking the VLM.
-#:
-#: A version that changes rest geometry (vertices, scale, up axis, part grouping) must
-#: clear this: carrying a prior across it would score the new object on the old picture.
-#: Empty by default.
-PRIOR_CARRY_FROM: dict[int, Path] = {}
-PRIOR_FILES = ("object_prior.json", "object_grounding.json",
-               "views.png", "views_meta.json")
-
-
-def _carry_prior(oid: str, made: Path) -> int | None:
-    """Copy a still-valid prior into a freshly staged object. Returns the version it
-    came from, or None. Recorded in the stage marker so the provenance is visible."""
-    for ver, root in sorted(PRIOR_CARRY_FROM.items(), reverse=True):
-        srcd = root / oid
-        if not (srcd / "object_prior.json").exists():
-            continue
-        for name in PRIOR_FILES:
-            f = srcd / name
-            if f.exists():
-                shutil.copy2(f, made / name)
-        return ver
-    return None
-
-
 def stage_cache_dir() -> Path | None:
     from simsure import config as _config
     from simsure.sources import _roots
@@ -145,11 +112,9 @@ def stage_object(o: cat.Obj, fallback_root: Path,
     tmp.mkdir(parents=True, exist_ok=True)
     try:
         made = stage_one(o, tmp, src=src)
-        carried = _carry_prior(o.oid, made)
         (made / (STAGE_MARKER + ".tmp")).write_text(json.dumps(
             {"oid": o.oid, "version": STAGE_VERSION, "files": _file_count(made),
-             "category": o.category, "archive": o.archive,
-             "prior_carried_from_stage_version": carried}))
+             "category": o.category, "archive": o.archive}))
         os.replace(made / (STAGE_MARKER + ".tmp"), made / STAGE_MARKER)
         try:
             os.replace(made, dest)
