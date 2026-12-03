@@ -110,7 +110,8 @@ Notes:
 - **Pass:** at most 50 % of the joint-exposed cavity lies inside a collider. Voxel pitch
   = object diagonal / 128. A cavity under `G4_MIN_CAVITY_VOX` (64 voxels) cannot fail.
   The leaf's own hollow (space that moves with the leaf, such as a lid shell) is not a
-  cavity.
+  cavity. A collider counts as the convex hull of its mesh vertices; a primitive
+  collider (box, sphere, capsule, cylinder, ellipsoid) as that of its surface points.
 - **Reading:** static finding `G4_cavity`. There is no clearance test; clearance is
   repaired by the carve (S3), not tested.
 

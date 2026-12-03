@@ -28,6 +28,13 @@
   widening: hinge under 25° → 80°, slide under 5 cm → 0.6 × the leaf) and says plainly
   why `prim_release` probes drive one way. A test checks that PhysX-Mobility meshes
   resolve from the stage although the rewritten URDF path does not exist.
+- **G4 reads primitive colliders correctly** (MuJoCo engine). `sim.cavity.Joint` read a
+  box, sphere, capsule, cylinder or ellipsoid collider as the vertices of the model's last
+  mesh, so G4 could pass a cavity a primitive collider fills. It now reads the
+  primitive's own surface points, as the Newton engine does. The carve and the other
+  repairs that use `Joint` read the same points, and a carved primitive is written as
+  mesh colliders. No released asset has a primitive collider, so no released verdict
+  changes.
 
 ## 0.1.4 (2026-12-03)
 

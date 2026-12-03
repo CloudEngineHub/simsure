@@ -974,7 +974,13 @@ def _write_hulls(asset: Path, J: Joint, edits: dict) -> tuple[str, list[Path]]:
         # Written in the body frame with no geom pos/quat, as the converter writes hulls.
         Rg = np.zeros(9)
         J.mj.mju_quat2Mat(Rg, J.m.geom_quat[lg])
-        attrs = re.sub(r'\s(name|mesh|pos|quat|euler|axisangle|mass)="[^"]*"', "", line.group(2))
+        prim = int(J.m.geom_type[lg]) != int(J.mj.mjtGeom.mjGEOM_MESH)
+        # a carved primitive (box, capsule, ...) becomes mesh hulls: drop its type/size
+        drop = "name|mesh|type|size|pos|quat|euler|axisangle|mass" if prim else \
+            "name|mesh|pos|quat|euler|axisangle|mass"
+        attrs = re.sub(rf'\s({drop})="[^"]*"', "", line.group(2))
+        if prim and "</asset>" not in txt:
+            txt = txt.replace("<worldbody>", "<asset>\n</asset>\n<worldbody>", 1)
         mass = re.search(r'\smass="([^"]+)"', line.group(2))
         vols = np.array([max(abs(h.volume), 1e-12) for h in hs])
         geoms = []
@@ -988,12 +994,16 @@ def _write_hulls(asset: Path, J: Joint, edits: dict) -> tuple[str, list[Path]]:
                                            f"{gn}_carved") + ".obj")
             h.export(f)
             new.append(f)
-            if i == 0:
+            mn = gn                     # the mesh asset; a primitive's name may be taken
+            if i == 0 and prim:
+                mn = _fresh(lambda c: f'<mesh name="{c}"' in txt, gn)
+            if i == 0 and not prim:
                 txt = re.sub(rf'(<mesh name="{re.escape(n)}" file=")[^"]*"', rf'\g<1>{f.name}"', txt)
             else:
-                txt = txt.replace("</asset>", f'  <mesh name="{gn}" file="{f.name}"/>\n</asset>', 1)
+                txt = txt.replace("</asset>", f'  <mesh name="{mn}" file="{f.name}"/>\n</asset>', 1)
             ma = f' mass="{float(mass.group(1)) * vols[i] / vols.sum():.6g}"' if mass else ""
-            geoms.append(f'{line.group(1)}<geom name="{gn}" mesh="{gn}"{attrs}{ma}/>\n')
+            ty = ' type="mesh"' if prim else ""
+            geoms.append(f'{line.group(1)}<geom name="{gn}"{ty} mesh="{mn}"{attrs}{ma}/>\n')
             names.setdefault(lg, []).append(gn)
         txt = txt.replace(line.group(0), "".join(geoms))
     # A geom carved away entirely would take its mass with it, and the leaf would get

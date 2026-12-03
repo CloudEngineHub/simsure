@@ -1070,8 +1070,7 @@ class _CavityJoint:
 
 def _surface(s: Shape) -> np.ndarray:
     """A collider's points in world at rest: mesh vertices; a primitive's surface sample
-    (`primitive_points`). `sim.cavity.Joint.world` reads `mesh_vert` at `geom_dataid`,
-    which for a primitive is index -1 (the last mesh's vertices). That is not reproduced."""
+    (`primitive_points`), the points `sim.cavity.Joint.world` reads."""
     if s.gtype == _G.mjGEOM_MESH:
         return s.verts
     return s.p + SP.primitive_points(s.gtype, s.size) @ s.R.T
