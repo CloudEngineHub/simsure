@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Docs from a new-user review**: DATASET.md matches the Hugging Face repos (sample tar,
+  `index.parquet` columns, empty `offset`/`length`, per-tar `.jsonl`, `--out` on verify,
+  "Using an asset" with the HF layout, re-test vs release verdict). README renders the
+  final model, drops the redundant `--joint-flags flags.jsonl`, says which commands do
+  not check their extras, and has a "Running the tests" section. REFINEMENTS defines
+  arms (and what `refine --arm` takes) and the `v8` name, names final steps 4 and 6 apart
+  from the paper's D2/D5, documents `prior author`, and says what standalone `finalize`
+  does. TESTS says where every threshold lives, how G3 works on MJCF input, and marks
+  A2/A4 as undecided. CONFIG and the example config: which sources read `root` and
+  `cache`, the `overlay_root` layout, comments matching `config.py`. NEWTON names the
+  real test and explains the nine validation groups.
 - **Record text**: a decided static gate's `by` is the import path of the check that
   decided it (`simsure.verify.mujoco.static.contact.check_g2_rest_overlap`), on MuJoCo
   and Newton. The `needs-rollout` and `partial` captions name functions in this package.
