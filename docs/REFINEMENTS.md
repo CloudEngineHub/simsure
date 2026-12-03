@@ -51,15 +51,19 @@ release arm minus the later repairs (a custom arm, `release_v6-hollow+joint_rang
 | `S0` | nothing: the visual mesh is the collider (MuJoCo hull per part), the source's joints | baseline, the source as built | all tests |
 | `S1` | **CoACD** colliders per part (seed 0, budgeted; GSD hulls on timeout) | most sources have no colliders (G3); one hull per part fills cavities and jams leaves | G3, G4, A6b\|A8b |
 | `S2` | **thicken** thin parts into slabs (1 mm target); coarser CoACD retry for rotated wafers | wafer hulls tunnel and chatter | G7, N1, N5 |
-| `S3` | **carve** (hollow): cut the carcass colliders clear of each leaf's swept volume, checked by a sweep (`hollow_verified`) | a leaf blocked by the body cannot open | A6b\|A8b, G2, G4 |
+| `S3` | **carve** (hollow): re-hull with GSD the carcass parts a leaf runs into, then cut the leaf colliders clear of the carcass over the leaf's travel, checked by a sweep (`hollow_verified`) | a leaf blocked by the body cannot open | A6b\|A8b, G2, G4 |
 | `release_v6-joint_range+joint_direction+frictionloss` | **rest pose**: a standing asset that does not settle as authored is turned onto a nearby support face that rests ([below](#rest-pose)) | a standing asset authored slightly off its base falls over | G1, G6 |
 | `release_v6-frictionloss` | **joint range + direction** | a range that cannot open, or a part that opens into the body | S1, A6b\|A8b |
 | `release_v6` | **joint friction**, noslip, rest clear | lids and doors that fall open under gravity | A3 |
 
 ### S1: CoACD colliders
 - Each part is decomposed into convex hulls with CoACD in a child process with a time
-  budget. On timeout the part falls back to GSD hulls. Hulls are cached on disk by mesh
-  and parameters (`cache.hulls`), so a re-run gives the same hulls.
+  budget. On timeout (or a CoACD crash) the part falls back to GSD hulls. Hulls are
+  cached on disk by mesh and parameters (`cache.hulls`), so a re-run gives the same hulls.
+- **GSD** (greedy split decomposition, `colliders.gsd_hulls`): split the worst piece by
+  the axis plane that minimises the halves' summed hull volume, until no hull holds empty
+  space deeper than ~1.5 mm. Deterministic, no time budget. Unlike one convex hull per
+  part, it does not fill a cavity. GSD is also used in S3 below.
 - `S0` → `S1` is the step that makes G3 passable at all.
 
 ### S2: thicken
@@ -69,9 +73,18 @@ release arm minus the later repairs (a custom arm, `release_v6-hollow+joint_rang
   colliders do not get thinner.
 
 ### S3: carve
-- `colliders.carve_leaves` removes carcass collider volume that each leaf sweeps through
-  over its range. `_sweep_penetration` then sweeps the leaf and records
-  `hollow_verified`.
+- **Carcass re-hull first** (`colliders.gsd_carcass`). Before any cut, each carcass part
+  whose CoACD hulls a leaf runs into over its travel, or that fill the cavity its joint
+  exposes (G4), is re-hulled with GSD. Why: CoACD hulls bridge the gap a drawer or door
+  moves through; GSD hulls stay on the surface, so the carve has less to cut. This runs
+  on every asset with the carve on, whether or not CoACD timed out. A part keeps its CoACD
+  hulls when it is under 5 cm (bbox diagonal; GSD cannot resolve it) or when the GSD hulls
+  hold more than 2 % more volume. One re-hull covers all leaves of a multi-joint asset.
+  `prim_release` keeps its boxes (no re-hull). Record: `convert_info.leaf_carve.carcass_gsd`.
+- `colliders.carve_leaves` then clips each leaf's colliders clear of the carcass over the
+  leaf's range. If that would uncover more than 15 % of the leaf's visual surface, the
+  carcass gives way instead (when the leaf does not pierce a carcass wall).
+  `_sweep_penetration` then sweeps the leaf and records `hollow_verified`.
 
 ### Joint range and direction
 - **Range.** A joint with no limit gets an inferred range (from the VLM travel prior, else
