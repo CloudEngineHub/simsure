@@ -58,6 +58,17 @@ simsure verify --engine newton --usd <asset>/model.usdc --export-dir <asset> --o
   `~/.cache/warp/<version>` (about 350 MB after a few assets). Set `WARP_CACHE_PATH`
   to keep them elsewhere.
 
+Runtimes, one asset, Newton 1.7 (MuJoCo `verify` takes 1–30 s on the same assets):
+
+| Asset | CPU (`--device cpu`) | RTX 3090 (`--device cuda:0`) |
+|---|---|---|
+| rigid | 30–45 s | 100 s (most of it compiling kernels, once) |
+| articulated, 1–2 movable joints | 3.5–9 min | 3–4.5 min |
+| articulated, 6 movable joints | 8–12 min | 7 min |
+
+Measured on 6 assets (one rigid, five articulated), CPU runs on busy shared nodes. The GPU gave the same verdicts on these 6 assets, but GPU runs are not validated
+([Validation](#validation)). Pascal GPUs (GTX 1080) do not work (Notes).
+
 ## Writing the USD model
 
 ```bash
