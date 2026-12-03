@@ -84,12 +84,15 @@ def _default_cache_root() -> Path:
 
 
 def _opt(default: Any = None, *, kind: str, choices: tuple = (), factory=None, doc: str = "",
-         off_zero: bool = False):
+         off_zero: bool = False, internal: bool = False):
     """A config key. ``kind``: path, path_off, str, bool, int, float, strset.
 
     ``off_zero``: a number that reads "off"/"false"/"none" as 0 and, from the environment,
-    an unparsable value as the default."""
-    md = {"kind": kind, "choices": choices, "doc": doc, "off_zero": off_zero}
+    an unparsable value as the default. ``internal``: set by the code through
+    :func:`overrides` only; a TOML file that sets it is refused, its `SIMSURE_*` variable
+    is not read, and it is not a user key (:func:`keys` with ``internal=False``)."""
+    md = {"kind": kind, "choices": choices, "doc": doc, "off_zero": off_zero,
+          "internal": internal}
     if factory is not None:
         return field(default_factory=factory, metadata=md)
     return field(default=default, metadata=md)
@@ -166,7 +169,9 @@ class Budgets:
 class RunConfig:
     """`[run]`: run-level settings."""
 
-    source: str | None = _opt(kind="str", doc="source name when no CLI <source> is given (parity fallback)")
+    source: str | None = _opt(kind="str", internal=True,
+                              doc="the release the running command reads; set from its <source> "
+                                  "argument (`sources.base.activated`)")
     keep_models: Path | None = _opt(kind="path", doc="keep every built model under this dir")
     code_sha: str | None = _opt(kind="str", doc="code sha recorded in records; None = package version + VCS sha")
     budgets: Budgets = _section(Budgets)
@@ -390,6 +395,8 @@ def _build(cls, table: Mapping[str, Any], prefix: str, env: Mapping[str, str]):
         if f.name in table:
             kw[f.name] = _parse(key, f, table[f.name], from_env=False)
             continue
+        if f.metadata.get("internal"):              # set through `overrides` only
+            continue
         name, raw = _env_value(key, env)
         if name is None or (raw.strip() == "" and f.metadata["kind"] not in ("path_off", "strset")):
             continue
@@ -424,17 +431,26 @@ def load(path: str | os.PathLike | None = None, *, env: Mapping[str, str] | None
             raise ConfigError(f"config file not found: {p}") from None
         except tomllib.TOMLDecodeError as e:
             raise ConfigError(f"{p}: {e}") from None
+        for key in sorted(set(keys()) - set(keys(internal=False))):
+            *sec, leaf = key.split(".")
+            t = data
+            for k in sec:
+                t = t.get(k) if isinstance(t, Mapping) else None
+            if isinstance(t, Mapping) and leaf in t:
+                raise ConfigError(f"{p}: [{'.'.join(sec)}] {leaf} is not a config key; each "
+                                  "command sets it from its <source> argument")
     return _build(Config, _with_overrides(data), "", env)
 
 
-def keys(cls=Config, prefix: str = "") -> list[str]:
-    """Every dotted config key, in declaration order."""
+def keys(cls=Config, prefix: str = "", *, internal: bool = True) -> list[str]:
+    """Every dotted config key, in declaration order; ``internal=False``: the user keys
+    only (no key the code sets itself, `_opt(internal=True)`)."""
     out = []
     for f in dataclasses.fields(cls):
         key = f"{prefix}.{f.name}" if prefix else f.name
         if f.metadata.get("section"):
-            out += keys(_section_type(cls, f), key)
-        else:
+            out += keys(_section_type(cls, f), key, internal=internal)
+        elif internal or not f.metadata.get("internal"):
             out.append(key)
     return out
 

@@ -13,19 +13,38 @@ def _toml(tmp_path, monkeypatch, text):
     monkeypatch.setenv(config.CONFIG_ENV, str(p))
 
 
+def _active() -> str | None:
+    """The release `base.activated` set for this process (None outside a block)."""
+    return config.load().run.source
+
+
 def test_activated_beats_a_conflicting_toml(tmp_path, monkeypatch):
-    _toml(tmp_path, monkeypatch, '[run]\nsource = "physxverse"\nkeep_models = "/toml/keep"\n'
+    _toml(tmp_path, monkeypatch, '[run]\nkeep_models = "/toml/keep"\n'
                                  '[sources.artiverse]\nroot = "/toml/av"\n')
-    assert base.active() == "physxverse"
+    assert _active() is None
     with base.activated("physxmobility"):
-        assert base.active() == "physxmobility"
+        assert _active() == "physxmobility"
         with config.overrides({"run.keep_models": tmp_path / "keep",
                                "sources.artiverse.root": tmp_path / "av"}):
             cfg = config.load()
             assert cfg.run.keep_models == tmp_path / "keep"
             assert cfg.sources.artiverse.root == tmp_path / "av"
-    assert base.active() == "physxverse"                      # restored after the block
+    assert _active() is None                                  # restored after the block
     assert config.load().run.keep_models == Path("/toml/keep")
+
+
+def test_the_active_release_is_not_a_user_key(tmp_path, monkeypatch):
+    """Each command sets it from its <source>: a TOML file that sets it is refused, and
+    its environment variable is not read."""
+    monkeypatch.setenv("SIMSURE_RUN_SOURCE", "physxmobility")
+    assert _active() is None
+    assert "run.source" in config.keys() and "run.source" not in config.keys(internal=False)
+    _toml(tmp_path, monkeypatch, '[run]\nsource = "physxverse"\n')
+    with pytest.raises(config.ConfigError, match="not a config key"):
+        config.load()
+    with pytest.raises(config.ConfigError, match="not a config key"):
+        with base.activated("physxmobility"):
+            config.load()
 
 
 def test_unknown_override_key_is_refused():
@@ -37,7 +56,7 @@ def test_unknown_override_key_is_refused():
 def test_non_release_sources_run_as_physxverse():
     for s in ("artiverse", "grutopia", "objaverse_rigid", "generic_urdf"):
         with base.activated(s):
-            assert base.active() == "physxverse"
+            assert _active() == "physxverse"
 
 
 def test_registry_tables():

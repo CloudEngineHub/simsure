@@ -125,6 +125,34 @@ def test_priors_per_asset_root_and_a_jsonl_flags_index(tmp_path):
         PR.Priors(prior_dir=tmp_path, prior_root=tmp_path)
 
 
+def test_prior_root_exports_each_assets_own_joint_flags(tmp_path):
+    """`--prior-root <root>/<id>/` holds `joint_flags.json` beside the prior files (the
+    layout `simsure run --prior-root` reads); the export copies it verbatim. A flags
+    index wins for the ids it names; Objaverse rigid takes no joint flags."""
+    from simsure.dataset import priors as PR
+    root = tmp_path / "root"
+    _prior_dir(root / "a")
+    (root / "a" / PR.JOINT_FLAGS).write_bytes(b'{"j_1": {"accept": false}}\n')
+    (root / "b").mkdir()
+    (root / "b" / PR.JOINT_FLAGS).write_bytes(b'{"j_2": {"accept": true}}\n')
+    pri = PR.Priors(prior_root=root)
+    r = pri.write(tmp_path / "A", "uniphys", "a")
+    assert r == {"files": list(PR.FILES), "joint_flags": True}
+    assert (tmp_path / "A" / "priors" / PR.JOINT_FLAGS).read_bytes() == \
+        (root / "a" / PR.JOINT_FLAGS).read_bytes()
+    assert pri.write(tmp_path / "C", "uniphys", "c") == {"files": [], "joint_flags": False}
+    assert pri.write(tmp_path / "R", "objaverse_rigid", "b")["joint_flags"] is False
+    idx = tmp_path / "flags.jsonl"
+    idx.write_text(json.dumps({"id": "uniphys/a", "joint_flags": {"j": {"accept": True}}}) + "\n")
+    both = PR.Priors(prior_root=root, joint_flags=idx)
+    both.write(tmp_path / "A2", "uniphys", "a")
+    assert json.loads((tmp_path / "A2" / "priors" / PR.JOINT_FLAGS).read_text()) == \
+        {"j": {"accept": True}}
+    both.write(tmp_path / "B2", "uniphys", "b")
+    assert (tmp_path / "B2" / "priors" / PR.JOINT_FLAGS).read_bytes() == \
+        (root / "b" / PR.JOINT_FLAGS).read_bytes()
+
+
 def test_export_refuses_one_assets_priors_for_a_batch(tmp_path, monkeypatch):
     monkeypatch.setattr(V, "items", lambda a: (["a", "b"], None))
     args = cli.build_parser().parse_args(["export", "run", "--source", "uniphys", "--out",

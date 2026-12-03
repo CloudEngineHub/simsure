@@ -317,6 +317,19 @@ _NO_VERDICT = {"ship_tier": None, "accepted": None, "failure": None, "profile": 
                "failed_gates": None}
 
 
+class AlreadyFinalized(ValueError):
+    """The model already carries `convert_info.v8_apply`: the steps run once."""
+
+
+def refuse_finalized(model: Path) -> None:
+    """Raise :class:`AlreadyFinalized` when the model dir ``model`` (`model.xml` +
+    `convert_info.json`) already had the v8 steps applied."""
+    ci = json.loads((Path(model) / "convert_info.json").read_text())
+    if "v8_apply" in ci:
+        raise AlreadyFinalized(f"{model}: the v8 steps were already applied "
+                               f"(convert_info.v8_apply {ci['v8_apply'].get('steps')})")
+
+
 def entry_for(model_dir: Path, source: str, oid: str, *, joint_flags: Path | None = None,
               arm: str | None = None, old: dict | None = None,
               prov_model_dir: Path | None = None, split: str | None = None,
@@ -367,10 +380,8 @@ def entry_for(model_dir: Path, source: str, oid: str, *, joint_flags: Path | Non
              "joints_released": {j["name"]: {k: j.get(k) for k in (
                  "type", "built", "range", "verified", "verified_reason", "frictionloss")}
                  for j in a["joints"]}}
-    ci = json.loads((src / "convert_info.json").read_text())
-    if "v8_apply" in ci and not allow_v8:
-        raise ValueError(f"{src}: the v8 steps were already applied "
-                         f"(convert_info.v8_apply {ci['v8_apply'].get('steps')})")
+    if not allow_v8:
+        refuse_finalized(src)
     rk = range_kinds_of(a, src)
     vlm, reask = load_joint_flags(joint_flags)
     e.update(range=not fresh and any(REBUILD_KINDS & set(v["kinds"]) for v in rk.values()),

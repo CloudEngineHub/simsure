@@ -130,7 +130,8 @@ The VLM prior files the refiner read when it built the asset, plus the per-joint
 With them, `simsure refine <source> <id> --prior-dir <asset>/priors --joint-flags
 <asset>/priors/joint_flags.json` rebuilds the asset. `simsure export` copies them byte for
 byte from the run's prior dir (`--prior-dir`, or `--prior-root <root>/<id>/`) and the
-flags file (`--joint-flags`); a file the prior dir lacks is not written.
+flags file (`--joint-flags`, else `<root>/<id>/joint_flags.json` with `--prior-root`); a
+file the prior dir lacks is not written.
 
 | File | Content | Read by |
 |---|---|---|

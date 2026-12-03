@@ -48,7 +48,7 @@ class Backend(Protocol):
     oid: str
     #: the source's release models carry the friction stamp (`sources.base.SourceSpec`)
     stamped: bool
-    #: the pre-staged source dir (`--stage-dir`) or None; `release.json` records it so
+    #: the stage root (`--stage-dir`, holds `<oid>/`) or None; `release.json` records it so
     #: the export reads the source joints from it
     stage_dir: Path | None
 

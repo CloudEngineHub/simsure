@@ -92,15 +92,18 @@ def archive(tmp_path, monkeypatch) -> Path:
 # --------------------------------------------------------------------------- #
 # the release switch
 # --------------------------------------------------------------------------- #
-def test_default_release_is_physxverse(monkeypatch):
-    monkeypatch.delenv("SIMSURE_RUN_SOURCE", raising=False)
-    assert sources.active() == "physxverse"
+def _release(monkeypatch, name: str) -> None:
+    """Run the rest of the test with ``name``'s release active, as `sources.activated`
+    sets it for a command (restored at teardown)."""
+    from simsure import config
+    monkeypatch.setitem(config._overrides, "run.source", sources.spec(name).release)
 
 
-def test_unknown_release_is_refused(monkeypatch):
-    monkeypatch.setenv("SIMSURE_RUN_SOURCE", "physxnet_xl")
-    with pytest.raises(ValueError, match="unknown"):
-        sources.active()
+def test_no_release_is_active_outside_a_command():
+    from simsure import config
+    assert config.load().run.source is None
+    with sources.activated("physxmobility"):
+        assert config.load().run.source == "physxmobility"
 
 
 def test_the_physxmobility_dataset_stages_with_its_own_stager(archive, tmp_path):
@@ -219,7 +222,7 @@ def test_asset_name_carries_the_release(monkeypatch):
     seen = []
     monkeypatch.setattr(build, "converter_for",
                         lambda *a, **kw: seen.append((kw["release"], kw["prefix"])))
-    monkeypatch.setenv("SIMSURE_RUN_SOURCE", "physxverse")
+    _release(monkeypatch, "physxverse")
     sources.get("physxmobility").converter_for("77", "S0", Path("o"), Path("s"))
     sources.spec("physxverse").converter_for("77", "S0", Path("o"), Path("s"))
     sources.spec("grutopia").converter_for("77", "S0", Path("o"), Path("s"))
@@ -233,7 +236,7 @@ def test_repeated_part_names_are_counted_not_silently_collapsed(archive, tmp_pat
                                                                monkeypatch):
     from simsure.refine.convert.build import Converter
 
-    monkeypatch.setenv("SIMSURE_RUN_SOURCE", "physxmobility")
+    _release(monkeypatch, "physxmobility")
     dest = pmf.fetch_object("77", tmp_path / "out")
 
     c = Converter("77", tmp_path / "build", src_root=dest.parent, repairs=Repairs())
@@ -270,7 +273,7 @@ THICKEN_ARM = "release_v6-hollow+joint_range+joint_direction+frictionloss"
 def _build(oid, arm, archive_dir, out, monkeypatch):
     from simsure.refine.convert import build as CB
 
-    monkeypatch.setenv("SIMSURE_RUN_SOURCE", "physxmobility")
+    _release(monkeypatch, "physxmobility")
     c = CB.converter_for(oid, arm, out, src_root=archive_dir.parent)
     return c, c.run()
 
@@ -299,7 +302,7 @@ def test_an_empty_leaf_raises_a_named_defect(archive, tmp_path, monkeypatch):
     dest = pmf.fetch_object("77", tmp_path / "out")
     _flat_quad().export(dest / "partobj" / "0" / "0.obj")     # the door (moving leaf)
 
-    monkeypatch.setenv("SIMSURE_RUN_SOURCE", "physxmobility")
+    _release(monkeypatch, "physxmobility")
     # a vanilla arm: no `thicken`, so the part is dropped rather than extruded
     c = CB.converter_for("77", "S0", tmp_path / "b", src_root=dest.parent)
     with pytest.raises(roles.LeafGeometryDropped, match="no geometry"):

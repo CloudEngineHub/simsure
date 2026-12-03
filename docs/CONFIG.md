@@ -88,7 +88,6 @@ gives a model that differs from the release.
 | Key | Meaning | Default |
 |---|---|---|
 | `keep_models` | where to keep the release model dirs (`ship/`, `release/`) | unset: not kept |
-| `source` | the release a corpus run reads when no `<source>` is given | `physxverse` |
 | `code_sha` | code id written into records (tagged `-snapshot`); wins over the git HEAD | the checkout's HEAD, else `simsure-<version>` |
 | `budgets.convert_s` | static tier, per asset, when an arm runs CoACD | `3600` |
 | `budgets.object_s` | static tier, per asset, without CoACD | `300` |
