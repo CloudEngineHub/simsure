@@ -107,6 +107,8 @@ def test_same_arm_same_rules_as_the_reuse_route(pkg, tmp_path):
 def test_collision_hulls_counts_the_finished_model_after_the_rest_clear(pkg, tmp_path):
     """A door sunk 5 mm into the carcass at rest: the rest-overlap clear re-splits its
     hull after emit, so the record must count the written model, not the emit."""
+    for mod in ("coacd", "manifold3d", "igl"):          # the carve: the [refine] extra
+        pytest.importorskip(mod)
     import mujoco
     from simsure.refine.convert import mjcf_edit
     u = pkg / "model.urdf"
