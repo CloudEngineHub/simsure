@@ -506,12 +506,12 @@ def test_corpus_v6_ships_the_multi_joint_ship_model_with_per_joint_verdicts(tmp_
     _, sd1, meta1 = corpus.make("o1", "physxverse", st, dy, nested=False)
     assert meta1["joint_meta"]["j_target"]["verified"] is True
     assert meta1["joint_meta"]["j_target"]["gates"]["variant_consistency_legacy"]
-    row["problems"].append("variant target joint not found in the shipped model")
+    row["problems"].append("variant target joint not found in the all-joints model")
     _, sd1, meta1 = corpus.make("o1", "physxverse", st, dy, nested=False)
     a1 = v1.write(sd1, tmp_path / "out" / "o1b", meta1)
     j = next(x for x in a1["joints"] if x["name"] == "j_target")
     assert j["verified"] is None
-    assert j["verified_reason"] == "target joint mapping to the shipped model is broken"
+    assert j["verified_reason"] == "target joint mapping to the all-joints model is broken"
     assert j["gates"]["articulates_on_gated_model"] is True
     dy["arms"][arm]["perjoint"]["joints"][0].pop("problems")
 

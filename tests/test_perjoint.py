@@ -240,3 +240,22 @@ def test_keep_ship_copies_the_all_joints_model_at_the_release_arm(tmp_path, monk
     # keeping off without a root, whatever the config says
     monkeypatch.setenv("SIMSURE_RUN_KEEP_MODELS", str(keep))
     assert D.keep_ship("x", RELEASE_ARM, mj, "artiverse") is None
+
+
+def test_every_mapping_problem_multijoint_writes_is_matched():
+    """`refine.multijoint.build` words the problems that void a joint's per-joint pass;
+    `perjoint.MAPPING_BROKEN` matches them by prefix. Both change together: this reads
+    the strings out of the source. Records written before 0.1.5 still match."""
+    import inspect
+    import re
+    src = inspect.getsource(RMJ)
+    written = re.findall(r'\.append\("(variant target joint[^"]*|exclude names[^"]*)"\)', src)
+    assert len(written) == 2, written
+    for p in written:
+        assert perjoint.mapping_broken({"problems": [p]}), p
+        assert "ship" not in p
+    for old in ("variant target joint not found in the shipped model",
+                "exclude names a body the ship lacks"):
+        assert perjoint.mapping_broken({"problems": [old]})
+    assert not perjoint.mapping_broken({"problems": ["geoms differ (2 vs 3)"]})
+    assert "ship" not in perjoint.weld_reason({"problems": [written[0]]})

@@ -141,7 +141,7 @@ def build(oid: str, arm: str, src_root: Path, out: Path, *, cfor,
         # which hollow repair this leaf got IN `ship/` (carve | yield | none | refused)
         rec["leaf_repair"] = (ship_info.get("leaf_carves") or {}).get(rec["joint"])
         if rec["joint"] is None:
-            rec["problems"].append("variant target joint not found in the shipped model")
+            rec["problems"].append("variant target joint not found in the all-joints model")
         # the excludes this leaf gets as a target (vs the carcass and, nested, vs every
         # leaf it hangs off), re-addressed by moving group to the `ship/` bodies
         ex = _EXCLUDE.findall((vdir / "model.xml").read_text())
@@ -161,7 +161,7 @@ def build(oid: str, arm: str, src_root: Path, out: Path, *, cfor,
     for r in joints:
         for g1, g2 in r.pop("_exclude_groups", []):
             if g1 not in groups or g2 not in groups:
-                r.setdefault("problems", []).append("exclude names a body the ship lacks")
+                r.setdefault("problems", []).append("exclude names a body the all-joints model lacks")
                 continue
             gpairs.add((g1, g2))
     excl = {r["_jkey"] for r in joints if r.get("exclude") and r.get("_jkey") is not None}

@@ -43,7 +43,9 @@ ROW_KEYS = ("outcome", "opens_flipped", "small_travel", "open_fraction", "direct
 
 #: `multijoint.differences` problems that can mean the gate drove the wrong joint. Every
 #: other variant difference is info (the hollow carve makes colliders differ).
-MAPPING_BROKEN = ("variant target joint not", "exclude names a body the ship lacks")
+MAPPING_BROKEN = ("variant target joint not", "exclude names a body the all-joints model lacks",
+                  # the same problem as records before 0.1.5 word it
+                  "exclude names a body the ship lacks")
 
 
 def mapping_broken(row: dict) -> bool:
@@ -61,7 +63,7 @@ def joint_passes(row: dict) -> bool:
 def weld_reason(row: dict) -> str:
     """Why a joint that does not pass (:func:`joint_passes`) is welded in the release model."""
     if mapping_broken(row):
-        return "target joint mapping to the shipped model is broken"
+        return "target joint mapping to the all-joints model is broken"
     if row.get("error"):
         return f"per-joint drive errored: {str(row['error'])[:120]}"
     if row.get("articulates") is False:
@@ -218,7 +220,7 @@ def sweep_built(oid: str, b: dict, arm: str, work: Path, *, sequential: bool = T
         if not r.get("built") or not r.get("joint"):
             failed.append({"articulation": r["articulation"], "source_name": r["source_name"],
                            "why": r.get("why") or "; ".join(r.get("problems") or [])
-                           or "variant target joint not in the shipped model",
+                           or "variant target joint not in the all-joints model",
                            **({"budget": True} if r.get("budget") else {})})
             continue
         if joints and time.time() > deadline:

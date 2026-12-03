@@ -25,9 +25,6 @@ a failure of the asset.
 """
 from __future__ import annotations
 
-import argparse
-import json
-import re
 import os
 import shutil
 import time
@@ -81,7 +78,6 @@ def _record_arm(oid: str, arm: str, src_root: Path, work: Path,
     """Convert + compile + statically gate one object in one arm. ``converter_for`` = the
     source's (`sources.base.get(name).converter_for`), INJECTED: verify imports neither
     the source registry nor the refiner."""
-    from simsure.core import profiles
     from simsure.verify.mujoco.profile_run import run_profile
 
     rec: dict = {"arm": arm}

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Record text**: the per-joint mapping problems and the matching weld reason name "the
+  all-joints model" (before: "the shipped model", "the ship"). `perjoint.MAPPING_BROKEN`
+  matches the new and the old wording, so older records judge the same. Unused imports
+  removed from `verify.mujoco.static_tier`.
+
 - **Record text**: a decided static gate's `by` is the import path of the check that
   decided it (`simsure.verify.mujoco.static.contact.check_g2_rest_overlap`), on MuJoCo
   and Newton. The `needs-rollout` and `partial` captions name functions in this package.
