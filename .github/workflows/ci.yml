@@ -15,8 +15,8 @@ jobs:
         extras: ["dev", "refine,dev"]
     name: py${{ matrix.python }} [${{ matrix.extras }}]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -33,5 +33,6 @@ jobs:
         run: lint-imports
       - name: Tests (slow equivalence tests skipped)
         env:
-          MUJOCO_GL: egl
+          # tests never render; hosted runners have no EGL/GL libraries
+          MUJOCO_GL: disable
         run: pytest -m "not slow" -q
