@@ -29,6 +29,7 @@ import zipfile
 from pathlib import Path
 
 from simsure import config as _config
+from simsure.sources import staging as _staging
 from simsure.sources.uniphys import adapt as _adapt
 
 REPO = "breezexian/UniPhys-40K"
@@ -50,20 +51,8 @@ def _zip_cache_dir() -> Path:
 #: proof the stage completed. Carries `adapt_version`: a reader-mapping change
 #: invalidates every staged object, and it must do so loudly rather than by leaving
 #: two conventions mixed in one cache.
-STAGE_MARKER = ".staged.json"
+STAGE_MARKER = _staging.STAGE_MARKER
 STAGE_VERSION = 1
-
-#: Files written beside a staged object by later stages (renders, VLM answers). They
-#: are paid model output, must survive a re-adapt, and must not count as staged input.
-_ADDED_LATER = frozenset({
-    "views.png", "views_meta.json", "views_depth.npz",
-    "OBJECT_PRIOR_PROMPT.md", "OBJECT_GROUNDING_PROMPT.md",
-})
-
-
-def _is_added_later(f: Path) -> bool:
-    return f.name in _ADDED_LATER or f.name.startswith("object_")
-
 
 def object_id(index: int) -> str:
     if not 0 <= index < OBJECT_COUNT:
@@ -113,7 +102,7 @@ def keep_zips() -> bool:
 
 def _archive_file_count(d: Path) -> int:
     return sum(1 for f in d.rglob("*")
-               if f.is_file() and not _is_added_later(f) and f.name != STAGE_MARKER)
+               if f.is_file() and not _staging._is_added_later(f) and f.name != STAGE_MARKER)
 
 
 def _marker_ok(d: Path, oid: str) -> bool:
@@ -148,17 +137,6 @@ def is_staged(oid: str, root: Path | None = None) -> bool:
     """Is `oid` already in the cache, complete and at the current versions?"""
     root = Path(root) if root is not None else raw_cache_dir()
     return root is not None and _marker_ok(root / oid, oid)
-
-
-def _cache_usable(root: Path) -> bool:
-    try:
-        root.mkdir(parents=True, exist_ok=True)
-        probe = root / f".probe-{os.getpid()}-{uuid.uuid4().hex[:8]}"
-        probe.write_text("")
-        probe.unlink()
-    except OSError:
-        return False
-    return True
 
 
 #: How long a 429 may keep one object waiting before it is reported as failed. HF's
@@ -249,53 +227,15 @@ def unpack(zip_path: Path, dest: Path) -> Path:
 def stage_object(oid: str, fallback_root: Path) -> Path:
     """The directory to pass as ``src_root``; ``<returned>/<oid>`` is the object.
 
-    Same concurrency protocol as `physxverse.fetch.stage_object`: each caller builds
-    in a private temp directory and renames it into place, so a loser sees the
-    winner's copy and adopts it. An unusable cache root degrades to per-run staging;
-    a failed download or adapt does not — it propagates, because an object that
-    silently loses its articulation gates as a rigid prop, which looks like a pass.
+    The shared stage-cache protocol (`sources.staging.stage_cached`) with UniPhys's own
+    marker (:func:`_marker_ok`, written by :func:`_stage_into`). An unusable cache root
+    degrades to per-run staging; a failed download or adapt does not — it propagates,
+    because an object that silently loses its articulation gates as a rigid prop, which
+    looks like a pass.
     """
-    root = raw_cache_dir()
-    if root is None or not _cache_usable(root):
-        _stage_into(oid, Path(fallback_root))
-        return Path(fallback_root)
-
-    dest = root / oid
-    if _marker_ok(dest, oid):
-        return root
-
-    tmp = root / f".staging-{oid}-{os.getpid()}-{uuid.uuid4().hex[:8]}"
-    try:
-        _stage_into(oid, tmp)
-        try:
-            os.replace(tmp / oid, dest)
-        except OSError:
-            # Something occupies `dest`. A complete stage means we lost the race and
-            # the winner's copy is equivalent, so adopt it. An incomplete one can
-            # never become a hit, so it is evicted — otherwise this object re-stages
-            # and fails on this very rename on every future run.
-            if not _marker_ok(dest, oid):
-                doomed = root / f".stale-{oid}-{os.getpid()}-{uuid.uuid4().hex[:8]}"
-                try:
-                    os.replace(dest, doomed)
-                except FileNotFoundError:
-                    doomed = None
-                try:
-                    os.replace(tmp / oid, dest)
-                except OSError:
-                    if not _marker_ok(dest, oid):
-                        raise
-                if doomed is not None:
-                    for f in doomed.rglob("*"):
-                        if f.is_file() and _is_added_later(f):
-                            t = dest / f.relative_to(doomed)
-                            t.parent.mkdir(parents=True, exist_ok=True)
-                            if not t.exists():
-                                shutil.copy2(f, t)
-                    shutil.rmtree(doomed, ignore_errors=True)
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    return root
+    return _staging.stage_cached(oid, Path(fallback_root), cache_root=raw_cache_dir(),
+                                 stage_fn=_stage_into,
+                                 is_complete=lambda d: _marker_ok(d, oid))
 
 
 def _stage_into(oid: str, root: Path) -> Path:

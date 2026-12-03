@@ -1,7 +1,8 @@
-"""The raw-stage cache protocol the archive sources share (PhysXVerse, PhysX-Mobility,
-SimReady/Palatial, Objaverse art): extract once into `<cache>/<oid>/`, mark it complete
-with :data:`STAGE_MARKER`, adopt a concurrent winner's copy. Each source passes its own
-cache root, extractor and `STAGE_VERSION`."""
+"""The raw-stage cache protocol every staged source shares (PhysXVerse, PhysX-Mobility,
+SimReady/Palatial, Objaverse art, UniPhys, GRUtopia): extract once into `<cache>/<oid>/`,
+mark it complete with :data:`STAGE_MARKER`, adopt a concurrent winner's copy, evict a
+stale one. :func:`stage_into` is the protocol with this module's marker; a source whose
+marker carries more (UniPhys, GRUtopia) calls :func:`stage_cached` with its own check."""
 from __future__ import annotations
 
 import json
@@ -10,6 +11,7 @@ import shutil
 import sys
 import uuid
 from pathlib import Path
+from typing import Callable
 
 #: Written last, into a directory that is then renamed into place — so its presence is
 #: proof the stage completed. Bump `version` to invalidate every cached object.
@@ -106,13 +108,32 @@ def _rescue_added_files(old: Path, new: Path) -> None:
 
 def stage_into(oid: str, fallback_root: Path, *, cache_root: Path | None,
                fetch_fn, version: int) -> Path:
-    """The staging protocol itself, with the release's own cache root and extractor.
+    """:func:`stage_cached` with this module's marker (:func:`marker_ok`, written after
+    ``fetch_fn`` and counting its files)."""
+    def mark(staged: Path) -> None:
+        _write_marker(staged, oid, sum(1 for f in staged.rglob("*") if f.is_file()),
+                      version)
 
-    Uses the shared raw cache when one is configured and reachable, extracting only on
-    a miss, and staging under `fallback_root` otherwise. Concurrency-safe without a
-    lock: each caller extracts into a private temp directory and renames it into place,
-    so a loser sees ENOTEMPTY and adopts the winner's copy — byte-identical, the
-    archive being immutable.
+    # `marker_ok` is looked up per call, so a test's monkeypatch reaches it
+    return stage_cached(oid, fallback_root, cache_root=cache_root, stage_fn=fetch_fn,
+                        is_complete=lambda d: marker_ok(d, oid, version), mark=mark)
+
+
+def stage_cached(oid: str, fallback_root: Path, *, cache_root: Path | None,
+                 stage_fn: Callable[[str, Path], Path], is_complete: Callable[[Path], bool],
+                 mark: Callable[[Path], None] | None = None) -> Path:
+    """The staging protocol itself, with the source's own cache root, stager and marker.
+
+    ``stage_fn(oid, root)`` writes the object under ``root`` and returns its dir;
+    ``mark(dir)`` then writes the marker (None: ``stage_fn`` writes it);
+    ``is_complete(dir)`` reads it. Returns the root holding `<root>/<oid>/`.
+
+    A complete stage in the cache is a hit, served without write access (a shared
+    read-only cache). Otherwise the shared raw cache is used when one is configured and
+    writable, staging under `fallback_root` when not. Concurrency-safe without a lock:
+    each caller extracts into a private temp directory and renames it into place, so a
+    loser sees ENOTEMPTY and adopts the winner's copy — byte-identical, the archive being
+    immutable.
 
     An unusable cache root degrades to per-run staging. A failed extraction does not:
     it propagates, because `fetch_object` raising `FileNotFoundError` on an incomplete
@@ -120,24 +141,23 @@ def stage_into(oid: str, fallback_root: Path, *, cache_root: Path | None,
     catching it here would restore exactly the silent failure that guard exists to
     prevent.
 
-    Shared rather than copied per release: every clause below guards a real failure
+    Shared rather than copied per source: every clause below guards a real failure
     (a short stage marked complete, a stage killed before its marker, a rename that
     raced), and a second copy is a second place for one of them to be missing.
     """
     root = cache_root
+    if root is not None and is_complete(root / oid):
+        return root
     if root is None or not _cache_usable(root):
-        fetch_fn(oid, fallback_root)
+        stage_fn(oid, fallback_root)
         return fallback_root
 
     dest = root / oid
-    if marker_ok(dest, oid, version):
-        return root
-
     tmp = root / f".staging-{oid}-{os.getpid()}-{uuid.uuid4().hex[:8]}"
     try:
-        staged = fetch_fn(oid, tmp)
-        _write_marker(staged, oid,
-                      sum(1 for f in staged.rglob("*") if f.is_file()), version)
+        staged = stage_fn(oid, tmp)
+        if mark is not None:
+            mark(staged)
         try:
             os.replace(staged, dest)
         except OSError:
@@ -154,7 +174,7 @@ def stage_into(oid: str, fallback_root: Path, *, cache_root: Path | None,
             # A concurrent reader of the stale copy keeps its inode until it closes,
             # and no correct reader was using it anyway — an unmarked stage is not a
             # hit, which is the check every reader makes first.
-            if not marker_ok(dest, oid, version):
+            if not is_complete(dest):
                 doomed = root / f".stale-{oid}-{os.getpid()}-{uuid.uuid4().hex[:8]}"
                 try:
                     os.replace(dest, doomed)
@@ -163,7 +183,7 @@ def stage_into(oid: str, fallback_root: Path, *, cache_root: Path | None,
                 try:
                     os.replace(staged, dest)
                 except OSError:
-                    if not marker_ok(dest, oid, version):
+                    if not is_complete(dest):
                         raise
                 if doomed is not None:
                     # Carry the renders and VLM answers across. They are not archive

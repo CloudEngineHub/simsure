@@ -291,6 +291,28 @@ def test_grutopia_read_only_stage_cache_hit_is_served(tmp_path, monkeypatch):
         os.chmod(cache, 0o755)
 
 
+
+def test_grutopia_stale_stage_is_evicted(tmp_path, monkeypatch):
+    """An unmarked stage left in the cache (a killed stage, an older format) is replaced,
+    not tolerated: the shared protocol (`staging.stage_cached`) evicts it."""
+    from simsure.sources.grutopia import fetch
+    cache = tmp_path / "cache"
+    (cache / "abc").mkdir(parents=True)
+    (cache / "abc" / "stale.txt").write_text("old")
+    monkeypatch.setattr(fetch, "stage_cache_dir", lambda: cache)
+
+    def stage_one(o, root, src=None):
+        (Path(root) / o.oid).mkdir(parents=True)
+        for f in ("abc.json", "abc.urdf"):
+            (Path(root) / o.oid / f).write_text("{}")
+        return Path(root) / o.oid
+    monkeypatch.setattr(fetch, "stage_one", stage_one)
+    o = types.SimpleNamespace(oid="abc", category="cabinet", archive="a")
+    assert fetch.stage_object(o, tmp_path / "fb") == cache
+    assert not (cache / "abc" / "stale.txt").exists()
+    assert fetch._marker_ok(cache / "abc", "abc")
+    assert sorted(p.name for p in cache.iterdir()) == ["abc"]
+
 # ------------------------------------------------- 5. export reads the run's stage dir
 def test_release_json_records_the_stage_dir(tmp_path):
     from simsure.refine import release as R

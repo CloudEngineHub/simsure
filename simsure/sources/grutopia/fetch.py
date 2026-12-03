@@ -9,9 +9,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
-import sys
-import uuid
 from pathlib import Path
 
 from simsure.sources.grutopia import archive as ar
@@ -87,40 +84,21 @@ def stage_object(o: cat.Obj, fallback_root: Path,
                  src: ar._Source | None = None) -> Path:
     """The directory to hand the converter as `src_root`; `<returned>/<oid>` is it.
 
-    Concurrency-safe without a lock, the same way the PhysXVerse cache is: each caller
-    builds in a private temp directory and renames it into place, so a loser sees a
-    non-empty destination and adopts the winner's copy. The archive is immutable and
-    the staging is deterministic, so the two are byte-identical.
+    The shared stage-cache protocol (`sources.staging.stage_cached`): a hit needs no
+    write access (a shared read-only cache); a miss builds in a private temp directory
+    and renames it into place, adopting a concurrent winner's copy and evicting a stale
+    one. The archive is immutable and the staging is deterministic, so two copies are
+    byte-identical.
     """
-    root = stage_cache_dir()
-    if root is None:
-        stage_one(o, fallback_root, src=src)
-        return fallback_root
-    if _marker_ok(root / o.oid, o.oid):
-        return root                   # a hit needs no write access (a shared read-only cache)
-    try:
-        root.mkdir(parents=True, exist_ok=True)
-        if not os.access(root, os.W_OK):
-            raise OSError("not writable")
-    except OSError as e:                                             # noqa: BLE001
-        print(f"stage cache unusable ({root}): {e} — staging per-run", file=sys.stderr)
-        stage_one(o, fallback_root, src=src)
-        return fallback_root
+    from simsure.sources import staging
 
-    dest = root / o.oid
-    tmp = root / f".staging-{o.oid}-{os.getpid()}-{uuid.uuid4().hex[:8]}"
-    tmp.mkdir(parents=True, exist_ok=True)
-    try:
-        made = stage_one(o, tmp, src=src)
+    def mark(made: Path) -> None:
         (made / (STAGE_MARKER + ".tmp")).write_text(json.dumps(
             {"oid": o.oid, "version": STAGE_VERSION, "files": _file_count(made),
              "category": o.category, "archive": o.archive}))
         os.replace(made / (STAGE_MARKER + ".tmp"), made / STAGE_MARKER)
-        try:
-            os.replace(made, dest)
-        except OSError:
-            if not _marker_ok(dest, o.oid):     # not a concurrent winner: a real error
-                raise
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    return root
+
+    return staging.stage_cached(
+        o.oid, fallback_root, cache_root=stage_cache_dir(),
+        stage_fn=lambda oid, root: stage_one(o, root, src=src),
+        is_complete=lambda d: _marker_ok(d, o.oid), mark=mark)
