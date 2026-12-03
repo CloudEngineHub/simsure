@@ -42,9 +42,8 @@ What every arm does before any refinement:
 ## The release ladder
 
 Each step adds one refinement on top of the one before, so a change in pass rate is
-attributable to that step. `S1`–`S3` label steps, not arms. They are not the test S1
-(opens outward), and the paper names the steps instead (+carve colliders, +thicken, ...); to build one, name the
-release arm minus the later repairs (a custom arm, `release_v6-hollow+joint_range+...`).
+attributable to that step. `S1`–`S3` label steps, not arms, and are unrelated to the
+test S1 (opens outward). To build one step, name the release arm minus the later repairs (a custom arm, `release_v6-hollow+joint_range+...`).
 
 | Step | Adds | Why | Judged by |
 |---|---|---|---|
@@ -76,11 +75,11 @@ release arm minus the later repairs (a custom arm, `release_v6-hollow+joint_rang
 ### Joint range and direction
 - **Range.** A joint with no limit gets an inferred range (from the VLM travel prior, else
   name rules). A spinner the source leaves unlimited gets [0, π].
-  **v8 range rebuild:** a declared range that clears the degenerate floor (3° for a
-  hinge; max(2 mm, 5 % of the leaf) for a slide) is kept. A smaller one is raised only
-  to that floor. Before v8 the step widened ranges to the prior or to 90° / 10 cm; an
-  audit found most widened or floored ranges were regressions, so the release was
-  rebuilt with the new rule.
+  **Range rule:** a declared range that clears the degenerate floor (3° for a hinge,
+  max(2 mm, 5 % of the leaf) for a slide) is kept. A smaller one is raised only to that
+  floor. An earlier rule widened ranges to the prior or to 90° / 10 cm. An audit found
+  most of those widened ranges were wrong, so the affected assets were rebuilt with
+  this rule (final step 1).
 - After the build, slides are checked once more against the probe's floor on the
   finished model (`raise_slides_to_probe_floor`), since carving, welds and merging move
   the leaf.
@@ -132,8 +131,9 @@ budget), and A5 isolation is measured.
 
 ## Final steps
 
-The last stage of the release pipeline, `simsure finalize` on its own. Records and the
-`[v8]` config section call them `v8`; the module is `refine/finalize.py`. `apply_one` runs these on the release model, in this order, then
+The last stage of the release pipeline, also available on its own as `simsure finalize`.
+The records and the config call these steps `v8` (`provenance.v8`, the `[v8]` section),
+and the module is `refine/finalize.py`. `apply_one` runs these on the release model, in this order, then
 re-verifies once. Rule switches are `[v8]` config keys ([CONFIG](CONFIG.md#v8)).
 
 | # | Step | What it does | Default |
@@ -143,10 +143,10 @@ re-verifies once. Rule switches are `[v8]` config keys ([CONFIG](CONFIG.md#v8)).
 | 3 | interior test + welds | weld drawers and doors with no real interior | on |
 | 4 | D5 VLM weld | weld joints the VLM joint review flags, **UniPhys only** | `d5_sources = ["uniphys"]` |
 | 5 | hull merge | fewer, larger hulls, with a fallback to the unmerged model | on |
-| 6 | D2 | an asset whose last movable joint v8 welded is verified rigid | on |
+| 6 | D2 | an asset whose last movable joint steps 3-4 welded is verified rigid | on |
 | 7 | lids | release lift-off lids also as a separate free body | unflagged lids only |
 
-An asset that regresses because of these steps keeps its pre-v8 model
+An asset that regresses because of these steps keeps its model from before them
 (`keep_released_regressed`).
 
 ### 1. Range rebuild
@@ -203,7 +203,7 @@ voxel cavity code:
   wafers merge into thicker hulls.
 
 ### 6. D2: welded to rigid
-- If v8 welded an asset's last movable joint (steps 3-4), the asset counts as
+- If steps 3-4 welded an asset's last movable joint, the asset counts as
   `verified_rigid`, not as a rigid fallback.
 
 ### 7. Lids: joint or detached
@@ -243,7 +243,7 @@ separate pass over the corpus; the order and arguments are theirs.
 
 Output: `<out>/{release_v6,prim_release}/` (arm runs), `model/` (stamped), `v8/`,
 `v8_record.json`, `release.json` (`arm`, `verdict`, `verdict_v8`, `model_dir` = the
-final model). `simsure export <out>` exports `model_dir` with the v8 record's verdict,
+final model). `simsure export <out>` exports `model_dir` with the final steps' record verdict (`v8_record.json`),
 joints, `lids` and `vlm_flag`; `simsure judge <out>` prints the final verdict.
 `simsure run <source> --ids f` runs this pipeline per id into `<run>/<id>/`, one process per
 asset. `release.json` records the `--stage-dir` the pipeline read, so the export finds the
@@ -280,10 +280,10 @@ all in how the release was built, none in the pipeline:
 | Cause | What differs | Here | In the release |
 |---|---|---|---|
 | SimReady / Palatial "as released": the release kept the source's own MJCF where it verified as is (`simsure verify` on it); the pipeline always builds ours | colliders, friction | 5 | 1,636 SimReady + 866 Palatial |
-| Hull merge: the pipeline merges every articulated asset; the release merged only the ~10,100 a v8 step touched | released untouched assets have more colliders | 3 | articulated assets v8 did not touch |
-| Released model never stamped: Objaverse art (except v8 range rebuilds) and UniPhys re-judge recoveries keep friction 1.0 or the pre-stamp values; the pipeline stamps | geom friction | 2 | ~12,300 Objaverse art, 501 UniPhys |
+| Hull merge: the pipeline merges every articulated asset; the release merged only the ~10,100 a final step touched | released untouched assets have more colliders | 3 | articulated assets no final step touched |
+| Released model never stamped: Objaverse art (except range rebuilds) and UniPhys re-judge recoveries keep friction 1.0 or the pre-stamp values; the pipeline stamps | geom friction | 2 | ~12,300 Objaverse art, 501 UniPhys |
 | Solid-dense mass cap came after the build; today's converter builds an over-dense solid part as a shell | mass, and frictionloss (sized by leaf mass). physxverse 004d1e: released 396 kg / 12.65, rebuilt 48.2 kg / 4.40 | 1 | built before the cap: 60,537 of the 67,313 assets with a build SHA; only those with a capped part change |
-| Build route: a CoACD call that timed out in the release build, or a release model rebuilt by `multijoint.build` (v8 range rebuild) where ours is the single-joint kept model | a few hulls | 2 | rare |
+| Build route: a CoACD call that timed out in the release build, or a release model rebuilt by `multijoint.build` (range rebuild) where ours is the single-joint kept model | a few hulls | 2 | rare |
 
 The rest-pose step was added after this check. It changes only a standing asset that does
 not settle as authored; a released standing asset passed G1 as authored.
