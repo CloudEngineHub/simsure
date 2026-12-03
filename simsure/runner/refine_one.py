@@ -104,13 +104,13 @@ def refine(source: str, oid: str, arm: str, out: Path, *, static_only: bool = Fa
             ds = _dataset(source, stage_dir)
             if prior_dir is not None and not at_root:
                 ds = base.staged_at(ds, _with_priors(stage_dir, oid, prior_dir, tmp, ds))
-            progress.step(oid, f"{arm}: build the model (colliders: CoACD) + static checks")
+            progress.step(f"{arm}: build the model + static checks")
             st = static_run._worker((oid, tmp / "scratch_s", (arm,), ds, out / "kept"))
             atomic_json(out / "static.json", st)
             dy = None
             if not static_only:
                 # `kept_ships/`: the kept ship/release models of a multi-joint object
-                progress.step(oid, f"{arm}: dynamic checks (rollouts, per-joint sweep)")
+                progress.step(f"{arm}: dynamic checks (rollouts, per-joint sweep)")
                 dy = dynamic_run._worker((oid, None, tmp / "scratch_d", (arm,), perjoint, ds,
                                           out / "kept_ships"))
                 atomic_json(out / "dyn.json", dy)
@@ -169,7 +169,7 @@ def refine_grutopia(key: str, arm: str, out: Path, *, static_only: bool = False,
         over = {"sources.grutopia.stage_cache": Path(stage)} if stage is not None else {}
         with base.activated("grutopia"), config.overrides(over):
             src = _NoArchive() if stage is not None else ar.open_source(o.archive)
-            progress.step(key, f"{arm}: build the model + static and dynamic checks")
+            progress.step(f"{arm}: build the model + static and dynamic checks")
             try:
                 with wall_clock(arm_budget_s("grutopia", arm)):
                     rec = GC.run_one(o, [arm], src, dynamic_tier=not static_only,
@@ -210,7 +210,7 @@ def refine_objaverse_rigid(uid: str, arm: str, out: Path, *, stage_dir: Path | N
         pdir = None
         if prior_dir is not None:
             pdir = copy_with_priors(rigid.work(uid, root), tmp / "priors", prior_dir)
-        progress.step(uid, f"{arm}: build the rigid model + static and dynamic checks")
+        progress.step(f"{arm}: build the rigid model + static and dynamic checks")
         with base.activated("objaverse_rigid"), \
                 wall_clock(arm_budget_s("objaverse_rigid", arm)):
             return B.g4_rigid(uid, root, out / "converted", arm=arm,

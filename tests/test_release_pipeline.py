@@ -133,17 +133,17 @@ def test_progress_lines_go_to_stderr_only_when_enabled(tmp_path, capsys, monkeyp
     R.run(Backend(tmp_path, {"release_v6": False, "prim_release": False}), tmp_path / "q")
     refine_one.refine("uniphys", "UP_1", "release_v6", tmp_path / "q_arm")
     assert capsys.readouterr().err == ""
-    progress.enable()
+    progress.enable("UP_1")
     try:
         R.run(Backend(tmp_path / "b", {"release_v6": False, "prim_release": False}),
               tmp_path / "loud")
         refine_one.refine("uniphys", "UP_1", "release_v6", tmp_path / "arm")
     finally:
-        progress.enable(False)
+        progress.enable(None)
     out, err = capsys.readouterr()
     lines = err.splitlines()
     assert out == "" and len(lines) == 3, err
-    assert lines[0].startswith("[x 0:00] friction stamp")
+    assert lines[0].startswith("[UP_1 0:00] friction stamp")
     assert lines[1].startswith("[UP_1 ") and "release_v6: build the model" in lines[1]
     assert "release_v6: dynamic checks" in lines[2]
 

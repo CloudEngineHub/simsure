@@ -194,7 +194,7 @@ def test_refine_prints_progress_on_stderr_unless_quiet(monkeypatch, tmp_path, ca
     from simsure.runner import release_run
 
     def fake(source, oid, out, **kw):
-        progress.step(oid, "release_v6: build the model")
+        progress.step("release_v6: build the model")
         return {"steps": ["release_v6"], "model_dir": "m",
                 "verdict": {"accepted": True, "ship_tier": "verified_rigid"}}
     monkeypatch.setattr(release_run, "release", fake)
@@ -205,7 +205,7 @@ def test_refine_prints_progress_on_stderr_unless_quiet(monkeypatch, tmp_path, ca
     assert cli.main(argv + ["--quiet"]) == 0
     quiet = capsys.readouterr()
     assert quiet.err == "" and quiet.out == loud.out          # stdout unchanged
-    progress.step("UP_1", "after the command")                 # off again afterwards
+    progress.step("after the command")                # off again afterwards
     assert capsys.readouterr().err == ""
     for cmd in (["refine-urdf", "a.urdf", "--out", "o"],
                 ["finalize", "m", "--source", "uniphys", "--id", "a", "--out", "o"]):

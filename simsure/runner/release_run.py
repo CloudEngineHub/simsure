@@ -330,7 +330,7 @@ def _baseline(model_dir: Path, oid: str, out: Path) -> tuple[str | None, dict]:
         work = Path(tempfile.mkdtemp(prefix="baseline-", dir=Path(out)))
         try:
             from simsure.core import progress
-            progress.step(oid, "test the input model (the verdict the final steps guard)")
+            progress.step("test the input model (the verdict the final steps guard)")
             v = V._safe_retest(md, work, "release_v6", oid, {})
         finally:
             shutil.rmtree(work, ignore_errors=True)

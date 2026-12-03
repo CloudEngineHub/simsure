@@ -36,12 +36,12 @@ def gate_one(oid: str, arm: str, src_root: Path, work: Path, dynamic_too: bool) 
     t0 = time.time()
     rec: dict = {"object_id": oid, "arm": arm, "src_root": str(src_root)}
     cfor = datasets.spec("generic_urdf").converter_for
-    progress.step(oid, f"{arm}: build the model (colliders: CoACD) + static checks")
+    progress.step(f"{arm}: build the model + static checks")
     static = corpus._record_arm(oid, arm, src_root, work, cfor)
     rec["static"] = static
     if dynamic_too and static.get("outcome", "failed") != "failed" and static.get("name"):
         d = work / static["name"]
-        progress.step(oid, f"{arm}: dynamic checks (rollouts, per-joint sweep)")
+        progress.step(f"{arm}: dynamic checks (rollouts, per-joint sweep)")
         try:
             info = json.loads((d / "convert_info.json").read_text())
             articulated = bool(info.get("target_joint"))

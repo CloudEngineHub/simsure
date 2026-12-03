@@ -238,6 +238,8 @@ def test_refine_urdf_writes_and_prints_the_name_map(tmp_path, monkeypatch, capsy
     md = tmp_path / "out" / "model"
 
     def fake(source, oid, out, **kw):
+        from simsure.core import progress
+        progress.step("release_v6: build")
         md.mkdir(parents=True)
         (md / "model.xml").write_text(
             '<mujoco><worldbody><body name="base"><geom name="p0_vis" size=".1"/>'
@@ -257,4 +259,6 @@ def test_refine_urdf_writes_and_prints_the_name_map(tmp_path, monkeypatch, capsy
             "joints": {"hinge": "j_target"}}
     assert json.loads((md / "name_map.json").read_text()) == want
     assert json.loads((tmp_path / "out" / "release.json").read_text())["name_map"] == want
-    assert f"names: {md / 'name_map.json'}" in capsys.readouterr().out
+    got = capsys.readouterr()
+    assert f"names: {md / 'name_map.json'}" in got.out
+    assert got.err.startswith("[model 0:00] release_v6: build")     # labelled by the URDF

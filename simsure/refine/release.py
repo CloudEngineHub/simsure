@@ -129,7 +129,7 @@ def run(backend: Backend, out: Path, *, joint_flags: Path | None = None,
     final = model
     if backend.stamped:
         work = out / "work_stamp"
-        progress.step(oid, "friction stamp")
+        progress.step("friction stamp")
         try:
             conv = backend.converter("release_v7", work)
             rec["friction_stamp"] = friction.stamp_dir(model, conv, STAMP_RUNG)
@@ -139,7 +139,7 @@ def run(backend: Backend, out: Path, *, joint_flags: Path | None = None,
     if static_only or not rel.get("accepted"):
         rec["v8"] = {"skipped": "static tier only" if static_only else "not accepted"}
     else:
-        progress.step(oid, "final steps (finalize)")
+        progress.step("final steps: plan")
         e = finalize.entry_for(model, src, oid, joint_flags=joint_flags, arm=rel["arm"],
                          old={"ship_tier": rel.get("ship_tier"), "accepted": rel.get("accepted"),
                               "failure": rel.get("failure"),

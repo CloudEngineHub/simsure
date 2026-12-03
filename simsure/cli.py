@@ -1140,11 +1140,13 @@ def main(argv: list[str] | None = None) -> int:
         os.environ[CONFIG_ENV] = str(Path(args.config).expanduser())
     from simsure.core import progress
     # refine / refine-urdf / finalize run for minutes: say which step is running
-    progress.enable(getattr(args, "quiet", True) is False)
+    if getattr(args, "quiet", True) is False:
+        progress.enable(getattr(args, "id", None) or getattr(args, "oid", None)
+                        or Path(args.urdf).stem)
     try:
         return int(args.func(args) or 0)
     finally:
-        progress.enable(False)
+        progress.enable(None)
 
 
 if __name__ == "__main__":
