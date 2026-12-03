@@ -52,6 +52,18 @@ put it elsewhere ([NEWTON](NEWTON.md#install-and-run)).
 |---|---|---|
 | `overlay_root` | a directory of prior files that overrides the staged ones per asset (used only when its file matches the staged one; a mismatch is recorded) | none |
 
+The VLM backends that write priors (`simsure.priors.author.backends`, `[vlm]` extra) read
+three environment variables, not config keys:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `SIMSURE_AGENT_MODEL` | the model an agent answered with, recorded in each prior's provenance (`AgentBackend`) | `agent:undeclared` |
+| `SIMSURE_VISION_MODEL` | the Anthropic API model (`AnthropicBackend`) | `claude-haiku-4-5-20251001` |
+| `SIMSURE_LOCAL_VLM` | the Hugging Face checkpoint of the local VLM (`LocalVLMBackend`) | `Qwen/Qwen3-VL-8B-Instruct` |
+
+The older names `GEOMVLM_AGENT_MODEL`, `PHYSICS_EXP_VISION_MODEL` and
+`PHYSICS_EXP_LOCAL_VLM` are still read when the new one is unset.
+
 ## `[sources.<name>]`
 
 One table per source: `physxverse`, `physxmobility`, `uniphys`, `artiverse`, `grutopia`,

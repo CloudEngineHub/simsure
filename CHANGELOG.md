@@ -13,6 +13,9 @@
   grounding caveat, final-step reasons, converter notes, config help and one CLI help
   string no longer name internal plans, dates or removed modules. Keys and machine-read
   values are unchanged.
+- **VLM model variables**: `SIMSURE_AGENT_MODEL`, `SIMSURE_VISION_MODEL` and
+  `SIMSURE_LOCAL_VLM` choose the prior models (CONFIG.md, `[priors]`). The older names
+  are still read when the new one is unset.
 
 ## 0.1.4 (2026-12-03)
 

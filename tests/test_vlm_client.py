@@ -470,3 +470,36 @@ def test_anthropic_backend_asks_for_structured_output(tmp_path, views, monkeypat
     assert "effort" not in seen["output_config"], "Haiku 4.5 rejects effort"
     assert "ONLY the JSON" not in seen["messages"][0]["content"][1]["text"]
     assert calls["n"] == 1
+
+
+
+def test_model_env_vars_read_the_simsure_name_first_then_the_old_one(monkeypatch):
+    """SIMSURE_* is the documented name; the older name is still read as a fallback."""
+    import os
+    import subprocess
+    import sys
+    pairs = (("SIMSURE_AGENT_MODEL", "GEOMVLM_AGENT_MODEL"),
+             ("SIMSURE_VISION_MODEL", "PHYSICS_EXP_VISION_MODEL"),
+             ("SIMSURE_LOCAL_VLM", "PHYSICS_EXP_LOCAL_VLM"))
+    for new, old in pairs:
+        monkeypatch.delenv(new, raising=False)
+        monkeypatch.delenv(old, raising=False)
+    assert vc.AgentBackend().model_version() == "agent:undeclared"
+    monkeypatch.setenv("GEOMVLM_AGENT_MODEL", "old-agent")
+    assert vc.AgentBackend().model_version() == "old-agent"
+    monkeypatch.setenv("SIMSURE_AGENT_MODEL", "new-agent")
+    assert vc.AgentBackend().model_version() == "new-agent"
+
+    # the class defaults are read at import: check them in a fresh interpreter
+    code = ("from simsure.priors.author import backends as b\n"
+            "print(b.AnthropicBackend.DEFAULT_MODEL, b.LocalVLMBackend.DEFAULT_MODEL)")
+    base = {k: v for k, v in os.environ.items() if k not in sum(pairs, ())}
+
+    def defaults(**env):
+        r = subprocess.run([sys.executable, "-c", code], env={**base, **env},
+                           capture_output=True, text=True, check=True)
+        return r.stdout.split()
+
+    assert defaults(PHYSICS_EXP_VISION_MODEL="ov", PHYSICS_EXP_LOCAL_VLM="ol") == ["ov", "ol"]
+    assert defaults(PHYSICS_EXP_VISION_MODEL="ov", PHYSICS_EXP_LOCAL_VLM="ol",
+                    SIMSURE_VISION_MODEL="nv", SIMSURE_LOCAL_VLM="nl") == ["nv", "nl"]

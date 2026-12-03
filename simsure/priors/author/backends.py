@@ -30,6 +30,11 @@ from simsure.priors.records import (  # noqa: F401  (re-exported for `vc.*` call
 )
 
 
+def _env(name: str, old: str, default: str) -> str:
+    """``$name``, else the older variable ``$old`` (still read), else ``default``."""
+    return os.environ.get(name, os.environ.get(old, default))
+
+
 # --------------------------------------------------------------------------- #
 # 2. backends: the only vendor-specific code in the VLM path
 # --------------------------------------------------------------------------- #
@@ -82,8 +87,9 @@ class AgentBackend(Backend):
     def model_version(self) -> str:
         # Which agent/model sat in the loop is not knowable from inside the process;
         # it is declarable, and an undeclared one is recorded as undeclared rather
-        # than guessed. GEOMVLM_AGENT_MODEL is how a batch states it.
-        return self._mv or os.environ.get("GEOMVLM_AGENT_MODEL", "agent:undeclared")
+        # than guessed. SIMSURE_AGENT_MODEL is how a batch states it.
+        return self._mv or _env("SIMSURE_AGENT_MODEL", "GEOMVLM_AGENT_MODEL",
+                                "agent:undeclared")
 
     def _dir(self, views: Path) -> Path:
         return self.answer_dir or Path(views).parent
@@ -134,9 +140,9 @@ class AnthropicBackend(Backend):
     name = "anthropic"
     #: The questions are easy ("is this furniture", "does it stand up", "roughly how
     #: tall") and the corpus is large, so the default is a cheap vision model;
-    #: PHYSICS_EXP_VISION_MODEL overrides it.
-    DEFAULT_MODEL = os.environ.get("PHYSICS_EXP_VISION_MODEL",
-                                   "claude-haiku-4-5-20251001")
+    #: SIMSURE_VISION_MODEL overrides it.
+    DEFAULT_MODEL = _env("SIMSURE_VISION_MODEL", "PHYSICS_EXP_VISION_MODEL",
+                         "claude-haiku-4-5-20251001")
 
     #: Total attempts per object. A large batch will meet a 429 or a 529, and this
     #: class turns any failure into `None` = "no prior". So without a
@@ -246,7 +252,7 @@ class LocalVLMBackend(Backend):
     scored against, so a re-pointed alias silently changes an experiment input between
     runs. A pinned local checkpoint does not.
 
-    Defaults to `DEFAULT_MODEL` in bf16 (~16 GB). `PHYSICS_EXP_LOCAL_VLM` overrides the
+    Defaults to `DEFAULT_MODEL` in bf16 (~16 GB). `SIMSURE_LOCAL_VLM` overrides the
     checkpoint (a smaller or 4-bit model fits a smaller card).
 
     Weights are bulk (~16 GB) and go to the HuggingFace cache (`HF_HOME`). Point it at
@@ -259,7 +265,8 @@ class LocalVLMBackend(Backend):
     #: Qwen3-VL-8B: on hand-labelled objects it answers every block, where
     #: Qwen2.5-VL-7B dropped blocks and answered grounding `unknown`. ~16 GB in bf16,
     #: ~2.4 s/object.
-    DEFAULT_MODEL = os.environ.get("PHYSICS_EXP_LOCAL_VLM", "Qwen/Qwen3-VL-8B-Instruct")
+    DEFAULT_MODEL = _env("SIMSURE_LOCAL_VLM", "PHYSICS_EXP_LOCAL_VLM",
+                         "Qwen/Qwen3-VL-8B-Instruct")
     MAX_NEW_TOKENS = 512
 
     #: Appended for this backend only; the shared prompt is unchanged.
