@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 (2026-12-03)
 
 - **Newton**: `verify --engine newton` prints one progress line per test group on stderr
   (`--quiet` turns it off). Its records name joints by their MJCF names (`j_1`), as
