@@ -1,11 +1,7 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-03)
 
-- **Rest pose** for standing assets is a release step again (`rest_pose`, after the
-  carve): a standing asset that does not settle as authored is turned by at most 15° onto
-  the first of up to six support faces that rests. Records fill `convert_info.rest_pose`
-  and the `rest_*` fields. See [REFINEMENTS](docs/REFINEMENTS.md#rest-pose).
 - **CLI checks**: `--shard` must be below `--of`, and `--of` / `--workers` at least 1
   (usage error, exit 2). `verify --engine newton` without `pxr` / `newton` / `warp`,
   `finalize` on a model already finalized, and `run --tier static|dynamic --prior-root`
@@ -16,6 +12,11 @@
 - **Stage caches** share one implementation (`sources/staging.py`). GRUtopia now evicts
   a stale or half-written stage like the other sources, and every source reads a complete
   stage from a read-only shared cache instead of staging again.
+- **Collider counts**: `collision_hulls` counts the colliders of the finished model, for
+  rigid assets too (a later step can split hulls).
+- **Steady builds**: CoACD hulls come back in a fixed order, so the same input gives the
+  same `model.xml`. Before, multi-threaded CoACD could reorder them between runs.
+- Per-source rules live in the source registry (`sources/base.py`); unused code removed.
 
 ## 0.1.0 (2026-12-03)
 
@@ -29,4 +30,8 @@ First public release, with the paper ([arXiv:2612.04156](https://arxiv.org/abs/2
   SimSure-100K (`simsure fetch`, `stage`, `run`, `export`, `index`).
 - **Newton verifier**: the same tests on the USD model in Newton, and the USD writer
   that made SimSure-100K's USD models (`simsure usd`).
+- **Rest pose** for standing assets is a release step (`rest_pose`, after the
+  carve): a standing asset that does not settle as authored is turned by at most 15° onto
+  the first of up to six support faces that rests. Records fill `convert_info.rest_pose`
+  and the `rest_*` fields. See [REFINEMENTS](docs/REFINEMENTS.md#rest-pose).
 - `examples/`: a tiny MJCF cabinet and a tiny URDF drawer for the quickstart.
