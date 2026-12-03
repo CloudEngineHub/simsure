@@ -1,0 +1,102 @@
+{
+  "name": "ovj2_6d723cd51098",
+  "carcass_body": "base",
+  "collider_kind": "coacd",
+  "collision_hulls": 2,
+  "visual_geoms": 4,
+  "textured_visual_geoms": 0,
+  "repairs": [
+    "coacd",
+    "friction",
+    "frictionloss",
+    "hollow",
+    "joint_direction",
+    "joint_range",
+    "thicken"
+  ],
+  "ladder_order": "v6",
+  "arm": "release_v7",
+  "repairs_na": [
+    "frictionloss",
+    "hollow",
+    "joint_direction",
+    "joint_range"
+  ],
+  "repairs_probe_side": [
+    "joint_direction"
+  ],
+  "hollow_verified": null,
+  "leaf_carcass_contact": null,
+  "penetration": null,
+  "degenerate_parts": [],
+  "coacd_timeouts": [],
+  "coacd_retried": [],
+  "residual_wafers": [],
+  "coacd_volume_parts": [],
+  "joint_resistance": [],
+  "rest_pose": null,
+  "rest_overlap_cleared": null,
+  "friction_source": "material",
+  "materials": {
+    "base:object": "plastic"
+  },
+  "mass_source_parts": {
+    "base:object": {
+      "from": "vlm_material",
+      "material": "plastic",
+      "components_from": {
+        "vlm_material": 3
+      },
+      "vlm": {
+        "material": "plastic",
+        "confidence": "low",
+        "derived": "majority"
+      },
+      "guess": [
+        "wood_panel"
+      ]
+    }
+  },
+  "part_masses_kg": {
+    "base:object": 1.0
+  },
+  "mass_clamped": true,
+  "total_mass_kg": 1.0,
+  "kinematics": "rigid",
+  "grounding": "freejoint",
+  "self_penetration": {
+    "max_penetration_mm": 0.0,
+    "n_contacts": 0,
+    "measured": "rest pose (no joint to sweep)"
+  },
+  "source": "objaverse_author",
+  "from": "pkg_rigid",
+  "package_dir": "pkg_rigid",
+  "up_axis": "+Y",
+  "scale_rescale": 1.0,
+  "vlm_size": {},
+  "authored_limit_trim": null,
+  "grounding_class": "unposed",
+  "grounding_source": "vllm:Qwen/Qwen3.8-27B",
+  "grounding_focused": true,
+  "support": "loose",
+  "mobility": "none",
+  "interactions": [
+    {
+      "part": "whole object",
+      "action": "pick_up"
+    }
+  ],
+  "object_class": "other",
+  "object_prior_legacy": false,
+  "object_prior_schema": "object_prior/6",
+  "object_prior_problems": [],
+  "notes": [
+    "up_axis '+Y': package re-stood before colliders",
+    "prior build for unknown part 'handle' ignored",
+    "prior build for unknown part 'shaft' ignored",
+    "prior material for unknown part 'handle' ignored",
+    "prior material for unknown part 'shaft' ignored",
+    "base (static): material mass 0.03 kg clamped to 1.00 kg"
+  ]
+}

@@ -1,0 +1,35 @@
+<mujoco model="ovj2_7488996244fe">
+  <compiler angle="radian" meshdir="meshes" texturedir="meshes" autolimits="true" />
+  <option><flag filterparent="disable" /></option>
+  <asset>
+    <mesh name="obj_vis0" file="obj_vis0.obj" inertia="shell" />
+    <mesh name="car_c0" file="car_c0.obj" />
+    <mesh name="car_c1" file="car_c1.obj" />
+    <mesh name="car_c2" file="car_c2.obj" />
+    <mesh name="car_c3" file="car_c3.obj" />
+    <mesh name="car_c4" file="car_c4.obj" />
+    <mesh name="car_c5" file="car_c5.obj" />
+    <mesh name="car_c6" file="car_c6.obj" />
+    <mesh name="car_c7" file="car_c7.obj" />
+    <mesh name="car_c8" file="car_c8.obj" />
+    <mesh name="car_c9" file="car_c9.obj" />
+    <mesh name="car_c10" file="car_c10.obj" />
+  </asset>
+  <worldbody>
+    <body name="base" pos="0 0 0.125">
+      <freejoint name="root" />
+      <geom name="obj_vis0" type="mesh" mesh="obj_vis0" rgba="0.4 0.4 0.4 1" contype="0" conaffinity="0" group="2" density="0" />
+      <geom name="car_c0" type="mesh" mesh="car_c0" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" density="213.483" friction="0.5 0.02 0.0005" priority="1" />
+      <geom name="car_c1" type="mesh" mesh="car_c1" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" density="213.483" friction="0.5 0.02 0.0005" priority="1" />
+      <geom name="car_c2" type="mesh" mesh="car_c2" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" density="213.483" friction="0.5 0.02 0.0005" priority="1" />
+      <geom name="car_c3" type="mesh" mesh="car_c3" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" density="213.483" friction="0.5 0.02 0.0005" priority="1" />
+      <geom name="car_c4" type="mesh" mesh="car_c4" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" density="213.483" friction="0.5 0.02 0.0005" priority="1" />
+      <geom name="car_c5" type="mesh" mesh="car_c5" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" density="213.483" friction="0.5 0.02 0.0005" priority="1" />
+      <geom name="car_c6" type="mesh" mesh="car_c6" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" density="213.483" friction="0.5 0.02 0.0005" priority="1" />
+      <geom name="car_c7" type="mesh" mesh="car_c7" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" density="213.483" friction="0.5 0.02 0.0005" priority="1" />
+      <geom name="car_c8" type="mesh" mesh="car_c8" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" density="213.483" friction="0.5 0.02 0.0005" priority="1" />
+      <geom name="car_c9" type="mesh" mesh="car_c9" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" density="213.483" friction="0.5 0.02 0.0005" priority="1" />
+      <geom name="car_c10" type="mesh" mesh="car_c10" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" density="213.483" friction="0.5 0.02 0.0005" priority="1" />
+    </body>
+  </worldbody>
+</mujoco>

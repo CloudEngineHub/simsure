@@ -1,0 +1,94 @@
+<mujoco model="ova_standalone_plank_door_with_1ee0a9">
+  <size memory="64M" />
+  <compiler angle="radian" meshdir="meshes" texturedir="meshes" autolimits="true" />
+  <option noslip_iterations="10">
+    <flag filterparent="disable" />
+  </option>
+  <asset>
+    <mesh name="p0_vis" file="p0_vis.obj" />
+    <texture name="tex_80075e84e175" type="2d" file="tex_80075e84e175.png" />
+    <material name="mat_80075e84e175" texture="tex_80075e84e175" specular="0.2" shininess="0.3" />
+    <mesh name="p0_c0" file="p0_c0.obj" />
+    <mesh name="p1_vis" file="p1_vis.obj" />
+    <mesh name="p1_c0" file="p1_c0.obj" />
+    <mesh name="p2_vis" file="p2_vis.obj" />
+    <mesh name="p2_c3" file="p2_c3_carved.obj" />
+    <mesh name="p3_vis" file="p3_vis.obj" />
+    <mesh name="p3_c0" file="p3_c0.obj" />
+    <mesh name="p0_gsd0" file="p0_gsd0.obj" />
+    <mesh name="p0_gsd1" file="p0_gsd1.obj" />
+    <mesh name="p0_gsd2" file="p0_gsd2.obj" />
+    <mesh name="p0_gsd3" file="p0_gsd3.obj" />
+    <mesh name="p0_gsd4" file="p0_gsd4.obj" />
+    <mesh name="p0_gsd5" file="p0_gsd5.obj" />
+    <mesh name="p0_gsd6" file="p0_gsd6.obj" />
+    <mesh name="p0_gsd7" file="p0_gsd7.obj" />
+    <mesh name="p0_gsd8" file="p0_gsd8.obj" />
+    <mesh name="p0_gsd9" file="p0_gsd9.obj" />
+    <mesh name="p0_gsd10" file="p0_gsd10.obj" />
+    <mesh name="p0_gsd11" file="p0_gsd11.obj" />
+    <mesh name="p0_gsd12" file="p0_gsd12.obj" />
+    <mesh name="p1_gsd0" file="p1_gsd0.obj" />
+    <mesh name="p1_gsd1" file="p1_gsd1.obj" />
+    <mesh name="p1_gsd2" file="p1_gsd2.obj" />
+    <mesh name="p1_gsd3" file="p1_gsd3.obj" />
+    <mesh name="p1_gsd4" file="p1_gsd4.obj" />
+    <mesh name="p1_gsd5" file="p1_gsd5.obj" />
+    <mesh name="p1_gsd6" file="p1_gsd6.obj" />
+    <mesh name="p1_gsd7" file="p1_gsd7.obj" />
+    <mesh name="p1_gsd8" file="p1_gsd8.obj" />
+    <mesh name="p1_gsd9" file="p1_gsd9.obj" />
+    <mesh name="p1_gsd10" file="p1_gsd10.obj" />
+    <mesh name="p1_gsd11" file="p1_gsd11.obj" />
+    <mesh name="p1_gsd12" file="p1_gsd12.obj" />
+    <mesh name="p0_gsd13_m" file="p0_gsd13_m.obj" />
+    <mesh name="p1_gsd13_m" file="p1_gsd13_m.obj" />
+    <mesh name="p2_c0_m" file="p2_c0_m.obj" />
+  </asset>
+  <worldbody>
+    <body name="base" pos="0 0 1">
+      <inertial pos="0.00580148856 0.0643593834 -0.223292227" quat="0.983164864 0.162191008 -0.0340341953 -0.0769584389" mass="95.2390538" diaginertia="2.75186115 1.79119111 1.50423897" />
+      <geom name="p0_vis" type="mesh" mesh="p0_vis" material="mat_80075e84e175" contype="0" conaffinity="0" group="2" density="0" />
+      <geom name="p0_gsd0" mesh="p0_gsd0" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="0.0235835" />
+      <geom name="p0_gsd1" mesh="p0_gsd1" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="0.112995" />
+      <geom name="p0_gsd2" mesh="p0_gsd2" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="14.4022" />
+      <geom name="p0_gsd3" mesh="p0_gsd3" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="5.38316" />
+      <geom name="p0_gsd4" mesh="p0_gsd4" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="3.56709" />
+      <geom name="p0_gsd5" mesh="p0_gsd5" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="2.92822" />
+      <geom name="p0_gsd6" mesh="p0_gsd6" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="1.14344" />
+      <geom name="p0_gsd7" mesh="p0_gsd7" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="0.45317" />
+      <geom name="p0_gsd8" mesh="p0_gsd8" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="14.8878" />
+      <geom name="p0_gsd9" mesh="p0_gsd9" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="0.782611" />
+      <geom name="p0_gsd10" mesh="p0_gsd10" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="0.785814" />
+      <geom name="p0_gsd11" mesh="p0_gsd11" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="1.59879" />
+      <geom name="p0_gsd12" mesh="p0_gsd12" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="1.05667" />
+      <geom name="p0_gsd13" mesh="p0_gsd13_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="0.493983" />
+      <geom name="p1_vis" type="mesh" mesh="p1_vis" material="mat_80075e84e175" contype="0" conaffinity="0" group="2" density="0" />
+      <geom name="p1_gsd0" mesh="p1_gsd0" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="0.0235835" />
+      <geom name="p1_gsd1" mesh="p1_gsd1" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="0.112995" />
+      <geom name="p1_gsd2" mesh="p1_gsd2" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="14.4022" />
+      <geom name="p1_gsd3" mesh="p1_gsd3" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="5.38316" />
+      <geom name="p1_gsd4" mesh="p1_gsd4" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="3.56709" />
+      <geom name="p1_gsd5" mesh="p1_gsd5" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="2.92822" />
+      <geom name="p1_gsd6" mesh="p1_gsd6" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="1.14344" />
+      <geom name="p1_gsd7" mesh="p1_gsd7" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="0.45317" />
+      <geom name="p1_gsd8" mesh="p1_gsd8" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="14.8878" />
+      <geom name="p1_gsd9" mesh="p1_gsd9" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="0.782611" />
+      <geom name="p1_gsd10" mesh="p1_gsd10" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="0.785814" />
+      <geom name="p1_gsd11" mesh="p1_gsd11" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="1.59879" />
+      <geom name="p1_gsd12" mesh="p1_gsd12" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="1.05667" />
+      <geom name="p1_gsd13" mesh="p1_gsd13_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="0.493983" />
+      <body name="leaf_abstract_0_2" pos="0 0.130514 0">
+        <joint name="j_target" type="hinge" pos="0 0 0" axis="0 0 1" range="0 1.57" limited="true" frictionloss="20.3142" damping="0" />
+        <body name="leaf_abstract_0_2_m" pos="0 -0.130514 0">
+          <inertial pos="-0.000408623194 0.715509448 -0.126612728" quat="0.997099611 -0.0760969967 0.000205021854 -0.00125301445" mass="42.93279" diaginertia="14.6451549 11.8214607 2.93380015" />
+          <geom name="p2_vis" type="mesh" mesh="p2_vis" material="mat_80075e84e175" contype="0" conaffinity="0" group="2" density="0" />
+          <geom name="p2_c0" mesh="p2_c0_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="35.523" />
+          <geom name="p2_c3" mesh="p2_c3" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" friction="1.0 0.02 0.001" solref="0.02 1" mass="5.57995" />
+          <geom name="p3_vis" type="mesh" mesh="p3_vis" material="mat_80075e84e175" contype="0" conaffinity="0" group="2" density="0" />
+          <geom name="p3_c0" type="mesh" mesh="p3_c0" group="3" rgba="0.2 0.6 0.9 0.35" mass="1.82982" friction="1.0 0.02 0.001" solref="0.02 1" />
+        </body>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

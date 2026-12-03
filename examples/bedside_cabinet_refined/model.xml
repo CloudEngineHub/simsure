@@ -1,0 +1,253 @@
+<mujoco model="up_3_drawer_bedside_cabinet_UP_000">
+  <size memory="139M" />
+  <compiler angle="radian" meshdir="meshes" texturedir="meshes" autolimits="true" />
+  <option noslip_iterations="10">
+    <flag filterparent="disable" />
+  </option>
+  <asset>
+    <mesh name="p1_vis" file="p1_vis.obj" />
+    <texture name="tex_d61c4398dfc2" type="2d" file="tex_d61c4398dfc2.png" />
+    <material name="mat_d61c4398dfc2" texture="tex_d61c4398dfc2" specular="0.2" shininess="0.3" />
+    <mesh name="p1_c0" file="p1_c0.obj" />
+    <mesh name="p1_c1" file="p1_c1.obj" />
+    <mesh name="p1_c2" file="p1_c2.obj" />
+    <mesh name="p1_c3" file="p1_c3.obj" />
+    <mesh name="p1_c4" file="p1_c4.obj" />
+    <mesh name="p1_c5" file="p1_c5.obj" />
+    <mesh name="p1_c6" file="p1_c6.obj" />
+    <mesh name="p1_c7" file="p1_c7.obj" />
+    <mesh name="p1_c8" file="p1_c8.obj" />
+    <mesh name="p1_c9" file="p1_c9.obj" />
+    <mesh name="p1_c10" file="p1_c10.obj" />
+    <mesh name="p1_c11" file="p1_c11.obj" />
+    <mesh name="p1_c12" file="p1_c12.obj" />
+    <mesh name="p1_c13" file="p1_c13.obj" />
+    <mesh name="p1_c14" file="p1_c14.obj" />
+    <mesh name="p1_c15" file="p1_c15.obj" />
+    <mesh name="p1_c16" file="p1_c16.obj" />
+    <mesh name="p1_c17" file="p1_c17.obj" />
+    <mesh name="p3_vis" file="p3_vis.obj" />
+    <mesh name="p3_c0" file="p3_c0_carved.obj" />
+    <mesh name="p4_vis" file="p4_vis.obj" />
+    <mesh name="p4_c0" file="p4_c0_carved.obj" />
+    <mesh name="p4_c6" file="p4_c6.obj" />
+    <mesh name="p5_vis" file="p5_vis.obj" />
+    <mesh name="p6_vis" file="p6_vis.obj" />
+    <mesh name="p6_c1" file="p6_c1.obj" />
+    <mesh name="p6_c2" file="p6_c2.obj" />
+    <mesh name="p6_c3" file="p6_c3.obj" />
+    <mesh name="p6_c6" file="p6_c6.obj" />
+    <mesh name="p2_vis" file="p2_vis.obj" />
+    <mesh name="p2_c0" file="p2_c0_carved.obj" />
+    <mesh name="p7_vis" file="p7_vis.obj" />
+    <mesh name="p7_c2" file="p7_c2.obj" />
+    <mesh name="p7_c3" file="p7_c3_carved.obj" />
+    <mesh name="p7_c6" file="p7_c6.obj" />
+    <mesh name="p1_gsd0" file="p1_gsd0.obj" />
+    <mesh name="p1_gsd3" file="p1_gsd3.obj" />
+    <mesh name="p1_gsd4" file="p1_gsd4.obj" />
+    <mesh name="p1_gsd8" file="p1_gsd8.obj" />
+    <mesh name="p1_gsd9" file="p1_gsd9.obj" />
+    <mesh name="p1_gsd10" file="p1_gsd10.obj" />
+    <mesh name="p1_gsd11" file="p1_gsd11.obj" />
+    <mesh name="p1_gsd12" file="p1_gsd12.obj" />
+    <mesh name="p1_gsd13" file="p1_gsd13.obj" />
+    <mesh name="p1_gsd14" file="p1_gsd14.obj" />
+    <mesh name="p1_gsd15" file="p1_gsd15.obj" />
+    <mesh name="p1_gsd17" file="p1_gsd17.obj" />
+    <mesh name="p1_gsd18" file="p1_gsd18.obj" />
+    <mesh name="p1_gsd21" file="p1_gsd21.obj" />
+    <mesh name="p1_gsd22" file="p1_gsd22.obj" />
+    <mesh name="p1_gsd25" file="p1_gsd25.obj" />
+    <mesh name="p1_gsd27" file="p1_gsd27.obj" />
+    <mesh name="p1_gsd29" file="p1_gsd29.obj" />
+    <mesh name="p1_gsd31" file="p1_gsd31.obj" />
+    <mesh name="p1_gsd33" file="p1_gsd33.obj" />
+    <mesh name="p1_gsd35" file="p1_gsd35.obj" />
+    <mesh name="p1_gsd39" file="p1_gsd39.obj" />
+    <mesh name="p1_gsd41" file="p1_gsd41.obj" />
+    <mesh name="p1_gsd43" file="p1_gsd43.obj" />
+    <mesh name="p1_gsd47" file="p1_gsd47.obj" />
+    <mesh name="p1_gsd49" file="p1_gsd49.obj" />
+    <mesh name="p1_gsd50" file="p1_gsd50.obj" />
+    <mesh name="p1_gsd52" file="p1_gsd52.obj" />
+    <mesh name="p1_gsd55" file="p1_gsd55.obj" />
+    <mesh name="p1_gsd57" file="p1_gsd57.obj" />
+    <mesh name="p1_gsd62" file="p1_gsd62.obj" />
+    <mesh name="p1_gsd63" file="p1_gsd63.obj" />
+    <mesh name="p1_gsd70" file="p1_gsd70.obj" />
+    <mesh name="p1_gsd71" file="p1_gsd71.obj" />
+    <mesh name="p1_gsd79" file="p1_gsd79.obj" />
+    <mesh name="p1_gsd87" file="p1_gsd87.obj" />
+    <mesh name="p1_gsd90" file="p1_gsd90.obj" />
+    <mesh name="p1_gsd92" file="p1_gsd92.obj" />
+    <mesh name="p1_gsd95" file="p1_gsd95.obj" />
+    <mesh name="p1_gsd96" file="p1_gsd96.obj" />
+    <mesh name="p1_gsd99" file="p1_gsd99.obj" />
+    <mesh name="p1_gsd101" file="p1_gsd101.obj" />
+    <mesh name="p1_gsd105" file="p1_gsd105.obj" />
+    <mesh name="p1_gsd106" file="p1_gsd106.obj" />
+    <mesh name="p1_gsd109" file="p1_gsd109.obj" />
+    <mesh name="p1_gsd111" file="p1_gsd111.obj" />
+    <mesh name="p1_gsd112" file="p1_gsd112.obj" />
+    <mesh name="p1_gsd122" file="p1_gsd122.obj" />
+    <mesh name="p1_gsd127" file="p1_gsd127.obj" />
+    <mesh name="p1_gsd1_m" file="p1_gsd1_m.obj" />
+    <mesh name="p1_gsd2_m" file="p1_gsd2_m.obj" />
+    <mesh name="p1_gsd5_m" file="p1_gsd5_m.obj" />
+    <mesh name="p1_gsd6_m" file="p1_gsd6_m.obj" />
+    <mesh name="p1_gsd7_m" file="p1_gsd7_m.obj" />
+    <mesh name="p1_gsd16_m" file="p1_gsd16_m.obj" />
+    <mesh name="p1_gsd19_m" file="p1_gsd19_m.obj" />
+    <mesh name="p1_gsd20_m" file="p1_gsd20_m.obj" />
+    <mesh name="p1_gsd23_m" file="p1_gsd23_m.obj" />
+    <mesh name="p1_gsd26_m" file="p1_gsd26_m.obj" />
+    <mesh name="p1_gsd28_m" file="p1_gsd28_m.obj" />
+    <mesh name="p1_gsd34_m" file="p1_gsd34_m.obj" />
+    <mesh name="p1_gsd42_m" file="p1_gsd42_m.obj" />
+    <mesh name="p1_gsd46_m" file="p1_gsd46_m.obj" />
+    <mesh name="p1_gsd54_m" file="p1_gsd54_m.obj" />
+    <mesh name="p1_gsd59_m" file="p1_gsd59_m.obj" />
+    <mesh name="p1_gsd61_m" file="p1_gsd61_m.obj" />
+    <mesh name="p1_gsd83_m" file="p1_gsd83_m.obj" />
+    <mesh name="p1_gsd84_m" file="p1_gsd84_m.obj" />
+    <mesh name="p1_gsd115_m" file="p1_gsd115_m.obj" />
+    <mesh name="p7_c0_m" file="p7_c0_m.obj" />
+    <mesh name="p7_c1_m" file="p7_c1_m.obj" />
+    <mesh name="p7_c5_m" file="p7_c5_m.obj" />
+    <mesh name="p4_c1_m" file="p4_c1_m.obj" />
+    <mesh name="p4_c2_m" file="p4_c2_m.obj" />
+    <mesh name="p4_c3_m" file="p4_c3_m.obj" />
+    <mesh name="p4_c4_m" file="p4_c4_m.obj" />
+    <mesh name="p5_c0_m" file="p5_c0_m.obj" />
+    <mesh name="p6_c0_m" file="p6_c0_m.obj" />
+    <mesh name="p6_c4_m" file="p6_c4_m.obj" />
+    <mesh name="p6_c5_m" file="p6_c5_m.obj" />
+    <mesh name="p6_c7_m" file="p6_c7_m.obj" />
+    <mesh name="p6_c8_m" file="p6_c8_m.obj" />
+    <mesh name="p6_c9_m" file="p6_c9_m.obj" />
+  </asset>
+  <worldbody>
+    <body name="base" pos="0 0 -0">
+      <inertial pos="-0.011584473 -0.0113489431 0.274829357" quat="0.70546855 0.130987328 0.0220200432 0.69618357" mass="10.1946381" diaginertia="0.697112341 0.679533849 0.57708884" />
+      <geom name="p1_vis" type="mesh" mesh="p1_vis" material="mat_d61c4398dfc2" contype="0" conaffinity="0" group="2" density="0" />
+      <geom name="p1_gsd0" mesh="p1_gsd0" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.001355658087" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd1" mesh="p1_gsd1_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.560915" />
+      <geom name="p1_gsd2" mesh="p1_gsd2_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="1.64992" />
+      <geom name="p1_gsd3" mesh="p1_gsd3" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.006554879402" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd4" mesh="p1_gsd4" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.01980968952" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd5" mesh="p1_gsd5_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.04888" />
+      <geom name="p1_gsd6" mesh="p1_gsd6_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.0176967" />
+      <geom name="p1_gsd7" mesh="p1_gsd7_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.867164" />
+      <geom name="p1_gsd8" mesh="p1_gsd8" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.1348567208" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd9" mesh="p1_gsd9" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.01498445791" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd10" mesh="p1_gsd10" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.02733338905" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd11" mesh="p1_gsd11" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.06961229785" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd12" mesh="p1_gsd12" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.03457295334" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd13" mesh="p1_gsd13" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.103516835" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd14" mesh="p1_gsd14" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.5472811904" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd15" mesh="p1_gsd15" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.627077751" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd16" mesh="p1_gsd16_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.141282" />
+      <geom name="p1_gsd17" mesh="p1_gsd17" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.1032978078" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd18" mesh="p1_gsd18" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.01093898965" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd19" mesh="p1_gsd19_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.0100249" />
+      <geom name="p1_gsd20" mesh="p1_gsd20_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.857764" />
+      <geom name="p1_gsd21" mesh="p1_gsd21" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.00314231628" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd22" mesh="p1_gsd22" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.01142371642" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd23" mesh="p1_gsd23_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.0610263" />
+      <geom name="p1_gsd25" mesh="p1_gsd25" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.002269994789" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd26" mesh="p1_gsd26_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.0838262" />
+      <geom name="p1_gsd27" mesh="p1_gsd27" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.03106865218" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd28" mesh="p1_gsd28_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.685487" />
+      <geom name="p1_gsd29" mesh="p1_gsd29" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.008334566731" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd31" mesh="p1_gsd31" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.002822596639" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd33" mesh="p1_gsd33" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.003378285538" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd34" mesh="p1_gsd34_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.60883" />
+      <geom name="p1_gsd35" mesh="p1_gsd35" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.1669140289" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd39" mesh="p1_gsd39" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.05271920329" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd41" mesh="p1_gsd41" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.00493684545" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd42" mesh="p1_gsd42_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.273673" />
+      <geom name="p1_gsd43" mesh="p1_gsd43" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.01720906707" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd46" mesh="p1_gsd46_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.0803813" />
+      <geom name="p1_gsd47" mesh="p1_gsd47" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.01418125833" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd49" mesh="p1_gsd49" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.05067294957" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd50" mesh="p1_gsd50" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.02901973147" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd52" mesh="p1_gsd52" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.004023265509" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd54" mesh="p1_gsd54_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.509175" />
+      <geom name="p1_gsd55" mesh="p1_gsd55" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.004660577862" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd57" mesh="p1_gsd57" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.0950347833" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd59" mesh="p1_gsd59_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.0232622" />
+      <geom name="p1_gsd61" mesh="p1_gsd61_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.519217" />
+      <geom name="p1_gsd62" mesh="p1_gsd62" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.009997039526" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd63" mesh="p1_gsd63" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.01487881148" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd70" mesh="p1_gsd70" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.02579189792" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd71" mesh="p1_gsd71" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.01105410392" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd79" mesh="p1_gsd79" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.01787644982" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd83" mesh="p1_gsd83_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.50068" />
+      <geom name="p1_gsd84" mesh="p1_gsd84_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.224192" />
+      <geom name="p1_gsd87" mesh="p1_gsd87" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.006808644199" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd90" mesh="p1_gsd90" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.001254252181" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd92" mesh="p1_gsd92" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.01168588226" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd95" mesh="p1_gsd95" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.007047707174" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd96" mesh="p1_gsd96" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.009558218451" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd99" mesh="p1_gsd99" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.0875728581" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd101" mesh="p1_gsd101" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.001046026363" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd105" mesh="p1_gsd105" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.006009211745" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd106" mesh="p1_gsd106" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.009332623813" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd109" mesh="p1_gsd109" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.00322019927" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd111" mesh="p1_gsd111" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.003600546429" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd112" mesh="p1_gsd112" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.02115905683" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd115" mesh="p1_gsd115_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.00635621" />
+      <geom name="p1_gsd122" mesh="p1_gsd122" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.01386265215" friction="0.9 0.02 0.0005" priority="1" />
+      <geom name="p1_gsd127" mesh="p1_gsd127" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.0001293983774" friction="0.9 0.02 0.0005" priority="1" />
+      <body name="leaf_abstract_1_7" pos="0 0 0">
+        <body name="leaf_abstract_1_7_m" pos="0 0 0">
+          <inertial pos="-0.00312425758 0.00279915521 0.0611919696" quat="-0.00401079133 0.705969793 0.000359616847 0.708230496" mass="2.60178943" diaginertia="0.113227296 0.0709391344 0.0486680102" />
+          <geom name="p2_vis" type="mesh" mesh="p2_vis" material="mat_d61c4398dfc2" contype="0" conaffinity="0" group="2" density="0" />
+          <geom name="p2_c0" mesh="p2_c0" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.2439019079" friction="0.9 0.02 0.0005" priority="1" />
+          <geom name="p7_vis" type="mesh" mesh="p7_vis" material="mat_d61c4398dfc2" contype="0" conaffinity="0" group="2" density="0" />
+          <geom name="p7_c0" mesh="p7_c0_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.501391" />
+          <geom name="p7_c1" mesh="p7_c1_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.396566" />
+          <geom name="p7_c2" type="mesh" mesh="p7_c2" group="3" rgba="0.2 0.6 0.9 0.35" mass="0.2589524407" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" />
+          <geom name="p7_c3" mesh="p7_c3" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.0779039926" friction="0.9 0.02 0.0005" priority="1" />
+          <geom name="p7_c5" mesh="p7_c5_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.279746" />
+          <geom name="p7_c6" type="mesh" mesh="p7_c6" group="3" rgba="0.2 0.6 0.9 0.35" mass="0.843327897" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" />
+        </body>
+      </body>
+      <body name="leaf_abstract_1_4" pos="0 0 0">
+        <joint name="j_1" type="slide" pos="0 0 0" axis="0.998393 0 -0.056675" range="0 0.299997" limited="true" frictionloss="8.67262" damping="0" />
+        <body name="leaf_abstract_1_4_m" pos="0 0 0">
+          <inertial pos="-0.00163919094 0.00105034127 0.225182805" quat="-0.0038419136 0.705410822 0.00211179517 0.708785125" mass="2.60178703" diaginertia="0.112849435 0.0702747159 0.0490160135" />
+          <geom name="p3_vis" type="mesh" mesh="p3_vis" material="mat_d61c4398dfc2" contype="0" conaffinity="0" group="2" density="0" />
+          <geom name="p3_c0" mesh="p3_c0" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.2439019079" friction="0.9 0.02 0.0005" priority="1" />
+          <geom name="p4_vis" type="mesh" mesh="p4_vis" material="mat_d61c4398dfc2" contype="0" conaffinity="0" group="2" density="0" />
+          <geom name="p4_c0" mesh="p4_c0" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" mass="0.2480820929" friction="0.9 0.02 0.0005" priority="1" />
+          <geom name="p4_c1" mesh="p4_c1_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="1.19186" />
+          <geom name="p4_c2" mesh="p4_c2_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.473902" />
+          <geom name="p4_c3" mesh="p4_c3_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.337105" />
+          <geom name="p4_c4" mesh="p4_c4_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.0855794" />
+          <geom name="p4_c6" type="mesh" mesh="p4_c6" group="3" rgba="0.2 0.6 0.9 0.35" mass="0.02135481444" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" />
+        </body>
+      </body>
+      <body name="leaf_abstract_1_6" pos="0 0 0">
+        <joint name="j_2" type="slide" pos="0 0 0" axis="1 0 0" range="0 0.299997" limited="true" frictionloss="8.67262" damping="0" />
+        <body name="leaf_abstract_1_6_m" pos="0 0 0">
+          <inertial pos="-0.0019879255 -0.0051677146 0.391894563" quat="-0.00842964101 0.704871044 0.0123024686 0.709178681" mass="2.6017854" diaginertia="0.112176966 0.0700398977 0.0485229147" />
+          <geom name="p5_vis" type="mesh" mesh="p5_vis" material="mat_d61c4398dfc2" contype="0" conaffinity="0" group="2" density="0" />
+          <geom name="p5_c0" mesh="p5_c0_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.243902" />
+          <geom name="p6_vis" type="mesh" mesh="p6_vis" material="mat_d61c4398dfc2" contype="0" conaffinity="0" group="2" density="0" />
+          <geom name="p6_c0" mesh="p6_c0_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.0790384" />
+          <geom name="p6_c1" type="mesh" mesh="p6_c1" group="3" rgba="0.2 0.6 0.9 0.35" mass="0.1868204971" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" />
+          <geom name="p6_c2" type="mesh" mesh="p6_c2" group="3" rgba="0.2 0.6 0.9 0.35" mass="0.8882901385" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" />
+          <geom name="p6_c3" type="mesh" mesh="p6_c3" group="3" rgba="0.2 0.6 0.9 0.35" mass="0.2419596671" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" />
+          <geom name="p6_c4" mesh="p6_c4_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.474305" />
+          <geom name="p6_c5" mesh="p6_c5_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.360025" />
+          <geom name="p6_c6" type="mesh" mesh="p6_c6" group="3" rgba="0.2 0.6 0.9 0.35" mass="0.0687378561" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" />
+          <geom name="p6_c7" mesh="p6_c7_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.0367732" />
+          <geom name="p6_c8" mesh="p6_c8_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.0136185" />
+          <geom name="p6_c9" mesh="p6_c9_m" type="mesh" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" friction="0.9 0.02 0.0005" priority="1" mass="0.008315" />
+        </body>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

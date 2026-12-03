@@ -1,0 +1,757 @@
+{
+ "name": "ova_refrigerator_0e81ba",
+ "source": "objaverse_art",
+ "mode": "convert",
+ "object_id": "0e81ba2476c0471cb71e0905998a5c0e",
+ "object_name": "Refrigerator",
+ "category": "refrigerator",
+ "declared_dimension_cm": "84.2607*107.533*180",
+ "axes": {
+  "up": "Y",
+  "depth": "X",
+  "width": "Z",
+  "depth_from": "shallower",
+  "depth_slide_votes": {},
+  "aspect_err": 0.246,
+  "aspect_err_kind": "yup_residual",
+  "frame_rule": "gltf_yup",
+  "declared_residual": 0.0,
+  "scale_source": "declared_height",
+  "scale_rule": "height",
+  "scale_candidates": {
+   "s_height": 1.0,
+   "s_longest": 1.0,
+   "fit_height": 1e-06,
+   "fit_longest": 1e-06
+  },
+  "declared_h_smallest": false,
+  "up_decided_by": "gltf_convention"
+ },
+ "scale_m_per_unit": 1.0000000444444463,
+ "scale_rule": "height",
+ "height_m": 1.8,
+ "object_extent_m": 1.8,
+ "degenerate_floor_relaxed": true,
+ "target_joint": "j_target",
+ "target_joint_type": "hinge",
+ "target_joint_range": [
+  0.0,
+  1.75
+ ],
+ "target_joint_source": "urdf_limit",
+ "range_implausible": false,
+ "range_role": null,
+ "range_widened": null,
+ "axis_sign": 1.0,
+ "joint_direction_pick": {
+  "j_target": {
+   "declared": {
+    "q_end": 1.75,
+    "in_hull_rest": 0.679,
+    "in_hull_end": 0.055,
+    "pen_rest_mm": 24.5,
+    "pen_max_mm": 24.5,
+    "depth_rest_mm": 184.3,
+    "depth_max_mm": 184.3,
+    "size_L_m": 2.2221,
+    "inward": false
+   },
+   "reverse_travel": 0.0,
+   "picked": "declared"
+  }
+ },
+ "target_joint_declared_lower": 0.0,
+ "target_joint_declared_upper": 1.75,
+ "target_joint_declared_direction": "one_sided",
+ "target_joint_range_source": "urdf_limit",
+ "target_joint_range_is_ours": false,
+ "target_joint_opposite_travel": 0.0,
+ "target_joint_micro_actuator": false,
+ "target_joint_range_exempt": null,
+ "target_joint_range_floored": null,
+ "target_joint_prior_unit_mismatch": null,
+ "target_chain_dofs": 1,
+ "target_chain_dropped": [],
+ "dropped_dofs": [],
+ "target_chain_dof_index": 0,
+ "target_chain_links": [
+  {
+   "name": "joint_revolute_l_0_abstract_0_9",
+   "type": "revolute",
+   "index": 0,
+   "driven": true
+  }
+ ],
+ "target_priority_rank": 99,
+ "n_articulations": 1,
+ "n_dof_trials": 1,
+ "multi_joint": false,
+ "extra_joints": [],
+ "leaf_part_names": [
+  "leaf",
+  "leaf",
+  "leaf"
+ ],
+ "leaf_volume_frac": 0.12005,
+ "leaf_role": "unknown",
+ "leaf_role_evidence": {
+  "closure": [],
+  "handle": []
+ },
+ "leaf_spinner": false,
+ "leaf_spinner_evidence": [],
+ "leaf_mass_frac": 0.2355,
+ "target_body": "leaf_abstract_0_9",
+ "handle_geom": null,
+ "handle_body": "leaf_abstract_0_9_m",
+ "handle_source": "none",
+ "handle_part_names": [],
+ "collider_kind": "coacd",
+ "collision_hulls": 39,
+ "adaptive_refined": [],
+ "cavity_filled": [],
+ "coacd_timeouts": [],
+ "leaf_carve": {
+  "carved_pairs": [
+   [
+    "p10_c1",
+    "p8_gsd0"
+   ],
+   [
+    "p10_c1",
+    "p8_gsd1"
+   ],
+   [
+    "p10_c1",
+    "p8_gsd2"
+   ],
+   [
+    "p10_c1",
+    "p8_gsd3"
+   ],
+   [
+    "p10_c1",
+    "p8_gsd5"
+   ],
+   [
+    "p10_c1",
+    "p8_gsd6"
+   ],
+   [
+    "p9_c0",
+    "p0_gsd1"
+   ],
+   [
+    "p9_c0",
+    "p0_gsd39"
+   ],
+   [
+    "p9_c0",
+    "p0_gsd44"
+   ],
+   [
+    "p9_c0",
+    "p0_gsd73"
+   ],
+   [
+    "p9_c0",
+    "p0_gsd74"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd0"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd1"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd10"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd11"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd12"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd13"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd14"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd15"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd16"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd17"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd18"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd19"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd2"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd20"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd21"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd3"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd4"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd5"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd8"
+   ],
+   [
+    "p9_c0",
+    "p4_gsd9"
+   ]
+  ],
+  "leaf_cover_before": 1.0,
+  "leaf_cover": 0.928875,
+  "n_dropped": 0,
+  "n_pieces": 2,
+  "kept": true,
+  "repair_kind": "carve",
+  "carcass_gsd": {
+   "parts": [
+    {
+     "part": 0,
+     "hulls_before": 24,
+     "hulls_after": 98
+    },
+    {
+     "part": 4,
+     "hulls_before": 1,
+     "hulls_after": 22
+    },
+    {
+     "part": 8,
+     "hulls_before": 1,
+     "hulls_after": 8
+    }
+   ],
+   "cavity_lost_before": false
+  }
+ },
+ "leaf_carves": null,
+ "rest_overlap_cleared": {
+  "pairs": [],
+  "joints": {},
+  "remaining": []
+ },
+ "coacd_retried": [],
+ "residual_wafers": [],
+ "coacd_volume_parts": [],
+ "mass_build_parts": {
+  "0": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "1": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "2": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "3": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "4": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "5": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "6": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "7": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "8": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "9": {
+   "name": "leaf",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "10": {
+   "name": "leaf",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "11": {
+   "name": "leaf",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  }
+ },
+ "mass_source_parts": {
+  "0": {
+   "from": "vlm_material",
+   "material": "steel",
+   "confidence": "high",
+   "guess": "steel",
+   "guess_evidence": "category",
+   "rho": 7850.0
+  },
+  "1": {
+   "from": "vlm_material",
+   "material": "steel",
+   "confidence": "high",
+   "guess": "steel",
+   "guess_evidence": "category",
+   "rho": 7850.0
+  },
+  "2": {
+   "from": "vlm_material",
+   "material": "steel",
+   "confidence": "high",
+   "guess": "steel",
+   "guess_evidence": "category",
+   "rho": 7850.0
+  },
+  "3": {
+   "from": "vlm_material",
+   "material": "steel",
+   "confidence": "high",
+   "guess": "steel",
+   "guess_evidence": "category",
+   "rho": 7850.0
+  },
+  "4": {
+   "from": "vlm_material",
+   "material": "steel",
+   "confidence": "high",
+   "guess": "steel",
+   "guess_evidence": "category",
+   "rho": 7850.0
+  },
+  "5": {
+   "from": "vlm_material",
+   "material": "steel",
+   "confidence": "high",
+   "guess": "steel",
+   "guess_evidence": "category",
+   "rho": 7850.0
+  },
+  "6": {
+   "from": "vlm_material",
+   "material": "steel",
+   "confidence": "high",
+   "guess": "steel",
+   "guess_evidence": "category",
+   "rho": 7850.0
+  },
+  "7": {
+   "from": "vlm_material",
+   "material": "steel",
+   "confidence": "high",
+   "guess": "steel",
+   "guess_evidence": "category",
+   "rho": 7850.0
+  },
+  "8": {
+   "from": "vlm_material",
+   "material": "steel",
+   "confidence": "high",
+   "guess": "steel",
+   "guess_evidence": "category",
+   "rho": 7850.0
+  },
+  "9": {
+   "from": "vlm_material",
+   "material": "steel",
+   "confidence": "high",
+   "guess": "steel",
+   "guess_evidence": "category",
+   "rho": 7850.0
+  },
+  "10": {
+   "from": "vlm_material",
+   "material": "steel",
+   "confidence": "high",
+   "guess": "steel",
+   "guess_evidence": "category",
+   "rho": 7850.0
+  },
+  "11": {
+   "from": "vlm_material",
+   "material": "steel",
+   "confidence": "high",
+   "guess": "steel",
+   "guess_evidence": "category",
+   "rho": 7850.0
+  }
+ },
+ "vlm_prior_parts": [],
+ "vlm_prior_rejected": [],
+ "prior_name_collisions": {
+  "base": 9,
+  "leaf": 3
+ },
+ "prior_name_fanout": {},
+ "shipped_collider_parts": [],
+ "shipped_collider_missing": [],
+ "shipped_collider_full_coverage": null,
+ "vlm_size": {
+  "used": false,
+  "declared_h_m": 1.8,
+  "built_h_m": 1.8,
+  "prior_h_m": 1.8,
+  "ratio": 1.0,
+  "ratio_built": 1.0
+ },
+ "joint_resistance": [
+  {
+   "joint": "j_target",
+   "type": "hinge",
+   "m_leaf_kg": 38.906,
+   "r_cg_m": 0.4501,
+   "tau_gravity": 0.0,
+   "tau_floor": 171.7956,
+   "tau_ref": 171.7956,
+   "sized_by": "floor",
+   "friction_term": "floor",
+   "tau_ref_sized_by": "floor",
+   "frictionloss": 58.3743,
+   "joint_span": 1.75
+  }
+ ],
+ "joint_noslip": true,
+ "volume_terms": [
+  {
+   "shell_m3": 0.0077669,
+   "hull_m3": 1.3498,
+   "coacd_m3": 0.16062,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 8.404,
+   "area_ratio": 0.837,
+   "scale": 1.0,
+   "chosen_m3": 0.0077669,
+   "part": 0
+  },
+  {
+   "shell_m3": 1.03811e-05,
+   "hull_m3": 3.07922e-05,
+   "coacd_m3": 3.46356e-05,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.889,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 1.03811e-05,
+   "part": 1
+  },
+  {
+   "shell_m3": 1.43465e-05,
+   "hull_m3": 4.89168e-05,
+   "coacd_m3": 5.48996e-05,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.891,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 1.43465e-05,
+   "part": 2
+  },
+  {
+   "shell_m3": 0.001595,
+   "hull_m3": 0.00893076,
+   "coacd_m3": 0.0147965,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.6036,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 0.001595,
+   "part": 3
+  },
+  {
+   "shell_m3": 0.00032213,
+   "hull_m3": 0.00271361,
+   "coacd_m3": 0.0038021,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.7137,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 0.00032213,
+   "part": 4
+  },
+  {
+   "shell_m3": 0.001595,
+   "hull_m3": 0.00893076,
+   "coacd_m3": 0.0147965,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.6036,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 0.001595,
+   "part": 5
+  },
+  {
+   "shell_m3": 0.001595,
+   "hull_m3": 0.00893076,
+   "coacd_m3": 0.0147965,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.6036,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 0.001595,
+   "part": 6
+  },
+  {
+   "shell_m3": 0.001595,
+   "hull_m3": 0.0089305,
+   "coacd_m3": 0.0147965,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.6036,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 0.001595,
+   "part": 7
+  },
+  {
+   "shell_m3": 0.001595,
+   "hull_m3": 0.0089305,
+   "coacd_m3": 0.0147965,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.6036,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 0.001595,
+   "part": 8
+  },
+  {
+   "shell_m3": 0.0035964,
+   "hull_m3": 0.089067,
+   "coacd_m3": 0.114843,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.7756,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 0.0035964,
+   "part": 9
+  },
+  {
+   "shell_m3": 0.000966388,
+   "hull_m3": 0.0852071,
+   "coacd_m3": 0.011459,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 7.436,
+   "area_ratio": 0.5097,
+   "scale": 1.0,
+   "chosen_m3": 0.000966388,
+   "part": 10
+  },
+  {
+   "shell_m3": 0.000393397,
+   "hull_m3": 0.0163413,
+   "coacd_m3": 0.00691631,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 2.363,
+   "area_ratio": 0.449,
+   "scale": 1.0,
+   "chosen_m3": 0.000393397,
+   "part": 11
+  }
+ ],
+ "masses_kg": {
+  "l_world": 126.297,
+  "abstract_0_9": 38.906
+ },
+ "total_mass_kg": 165.203,
+ "declared_mass_kg": null,
+ "source_adapt": null,
+ "mass_scale_to_declared": null,
+ "mass_before_declared_kg": null,
+ "source_origin": null,
+ "self_penetration": {
+  "ok": true,
+  "max_penetration_mm": -0.0,
+  "at_q": 0.0,
+  "joint_type": "hinge"
+ },
+ "degenerate_parts": [],
+ "repairs": [
+  "coacd",
+  "frictionloss",
+  "hollow",
+  "joint_direction",
+  "joint_range",
+  "thicken"
+ ],
+ "ladder_order": "v6",
+ "rest_pose": null,
+ "hollow_verified": true,
+ "leaf_carcass_contact": "live_as_shipped",
+ "joint_tune": false,
+ "notes": [
+  "no handle part in any moving subtree; picked the largest leaf",
+  "part 10: adaptive re-decomposition did not improve (no hull protrudes far enough to grab; retrying unmerged; 3 hull(s), still nothing protrudes); kept original",
+  "part 11: adaptive re-decomposition did not improve (no hull protrudes far enough to grab; retrying unmerged; 5 hull(s), still nothing protrudes); kept original",
+  "hollow carcass: closed-pose penetration 0.0 mm (cavity open, contact left live)"
+ ],
+ "grounding_class": "standing",
+ "grounding_source": "vllm:Qwen/Qwen3.8-27B",
+ "grounding_focused": true,
+ "support": "floor",
+ "mobility": "none",
+ "interactions": [
+  {
+   "part": "whole object",
+   "action": "pull_open_by_handle"
+  }
+ ],
+ "object_class": "indoor-environment object",
+ "object_prior_legacy": false,
+ "object_prior_schema": "object_prior/6",
+ "object_prior_problems": [],
+ "part_geoms": {
+  "base": [
+   "p0_vis",
+   "p1_vis",
+   "p1_c0",
+   "p2_vis",
+   "p2_c0",
+   "p3_vis",
+   "p3_c0",
+   "p4_vis",
+   "p5_vis",
+   "p5_c0",
+   "p6_vis",
+   "p6_c0",
+   "p7_vis",
+   "p7_c0",
+   "p8_vis"
+  ],
+  "leaf": [
+   "p9_vis",
+   "p9_c0",
+   "p10_vis",
+   "p10_c0",
+   "p10_c1",
+   "p10_c2",
+   "p11_vis",
+   "p11_c0",
+   "p11_c1",
+   "p11_c2"
+  ]
+ },
+ "part_dims": {
+  "base": {
+   "min_width_m": 1.167,
+   "has_collider": true
+  },
+  "leaf": {
+   "min_width_m": 0.3863,
+   "has_collider": true
+  },
+  "whole object": {
+   "min_width_m": 1.0725,
+   "has_collider": true
+  }
+ },
+ "interactions_kept": [
+  {
+   "part": "whole object",
+   "action": "pull_open_by_handle"
+  }
+ ],
+ "interactions_dropped": [],
+ "prior_source": "release",
+ "joint_roles": {
+  "j_target": null
+ },
+ "release": {
+  "movable": [
+   "j_target"
+  ],
+  "welded": {},
+  "rigid": false,
+  "n_joints": 1,
+  "target": "j_target",
+  "tags": []
+ },
+ "v8_apply": {
+  "run": "v1",
+  "steps": [
+   "friction_cap",
+   "hull_merge"
+  ],
+  "welded": [],
+  "hull_merge": "merged",
+  "code_sha": "36f16a54"
+ }
+}

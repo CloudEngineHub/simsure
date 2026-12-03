@@ -1,0 +1,744 @@
+{
+ "name": "up_3_drawer_bedside_cabinet_UP_000",
+ "source": "uniphys",
+ "mode": "convert",
+ "object_id": "UP_00000124",
+ "object_name": "3-Drawer Bedside Cabinet",
+ "category": "Furniture/StorageFurniture",
+ "declared_dimension_cm": "45*40*55",
+ "axes": {
+  "up": "Y",
+  "depth": "Z",
+  "width": "X",
+  "depth_from": "slide",
+  "depth_slide_votes": {
+   "Z": 3
+  },
+  "aspect_err": 0.116,
+  "aspect_err_kind": "yup_residual",
+  "frame_rule": "gltf_yup",
+  "declared_residual": 0.077,
+  "scale_source": "declared_height",
+  "scale_rule": "height",
+  "scale_candidates": {
+   "s_height": 1.057819,
+   "s_longest": 1.057819,
+   "fit_height": 0.072338,
+   "fit_longest": 0.072338
+  },
+  "declared_h_smallest": false,
+  "up_decided_by": "gltf_convention"
+ },
+ "scale_m_per_unit": 1.0578185746133197,
+ "scale_rule": "height",
+ "height_m": 0.55,
+ "object_extent_m": 0.55,
+ "degenerate_floor_relaxed": true,
+ "target_joint": "j_1",
+ "target_joint_type": "slide",
+ "target_joint_range": [
+  0.0,
+  0.299997
+ ],
+ "target_joint_source": "urdf_limit",
+ "range_implausible": false,
+ "range_role": null,
+ "range_widened": null,
+ "axis_sign": 1.0,
+ "joint_direction_pick": {
+  "j_target": {
+   "declared": {
+    "q_end": 0.3,
+    "in_hull_rest": 1.0,
+    "in_hull_end": 0.472,
+    "pen_rest_mm": 14.7,
+    "pen_max_mm": 14.7,
+    "depth_rest_mm": 45.5,
+    "depth_max_mm": 54.5,
+    "size_L_m": 0.8827,
+    "inward": false
+   },
+   "reverse_travel": 0.0,
+   "picked": "declared"
+  },
+  "j_1": {
+   "declared": {
+    "q_end": 0.3,
+    "in_hull_rest": 1.0,
+    "in_hull_end": 0.463,
+    "pen_rest_mm": 8.6,
+    "pen_max_mm": 8.6,
+    "depth_rest_mm": 49.1,
+    "depth_max_mm": 114.6,
+    "size_L_m": 0.8827,
+    "inward": false
+   },
+   "reverse_travel": 0.0,
+   "picked": "declared"
+  },
+  "j_2": {
+   "declared": {
+    "q_end": 0.3,
+    "in_hull_rest": 1.0,
+    "in_hull_end": 0.533,
+    "pen_rest_mm": 9.0,
+    "pen_max_mm": 9.0,
+    "depth_rest_mm": 47.2,
+    "depth_max_mm": 114.6,
+    "size_L_m": 0.8827,
+    "inward": false
+   },
+   "reverse_travel": 0.0,
+   "picked": "declared"
+  }
+ },
+ "target_joint_declared_lower": 0.0,
+ "target_joint_declared_upper": 0.2836,
+ "target_joint_declared_direction": "one_sided",
+ "target_joint_range_source": "urdf_limit",
+ "target_joint_range_is_ours": false,
+ "target_joint_opposite_travel": 0.0,
+ "target_joint_micro_actuator": false,
+ "target_joint_range_exempt": null,
+ "target_joint_range_floored": null,
+ "target_joint_prior_unit_mismatch": null,
+ "target_chain_dofs": 1,
+ "target_chain_dropped": [],
+ "dropped_dofs": [],
+ "target_chain_dof_index": 0,
+ "target_chain_links": [
+  {
+   "name": "joint_prismatic_l_1_abstract_1_4",
+   "type": "prismatic",
+   "index": 0,
+   "driven": true
+  }
+ ],
+ "target_priority_rank": 2,
+ "n_articulations": 3,
+ "n_dof_trials": 3,
+ "multi_joint": true,
+ "extra_joints": [
+  {
+   "joint": "j_1",
+   "type": "slide",
+   "body": "leaf_abstract_1_4",
+   "range": [
+    0.0,
+    0.2999973477603375
+   ],
+   "range_implausible": false,
+   "source": "urdf_limit",
+   "chain_dofs": 1,
+   "declared_direction": "one_sided",
+   "opposite_travel": 0.0,
+   "leaf_volume_frac": 0.11204,
+   "leaf_role": "closure",
+   "leaf_spinner": false
+  },
+  {
+   "joint": "j_2",
+   "type": "slide",
+   "body": "leaf_abstract_1_6",
+   "range": [
+    0.0,
+    0.2999973477603375
+   ],
+   "range_implausible": false,
+   "source": "urdf_limit",
+   "chain_dofs": 1,
+   "declared_direction": "one_sided",
+   "opposite_travel": 0.0,
+   "leaf_volume_frac": 0.11204,
+   "leaf_role": "closure",
+   "leaf_spinner": false
+  }
+ ],
+ "leaf_part_names": [
+  "Middle Drawer Box",
+  "Middle Drawer Front Panel"
+ ],
+ "leaf_volume_frac": 0.11204,
+ "leaf_role": "closure",
+ "leaf_role_evidence": {
+  "closure": [
+   "Bottom Drawer Box",
+   "Bottom Drawer Front Panel"
+  ],
+  "handle": []
+ },
+ "leaf_spinner": false,
+ "leaf_spinner_evidence": [],
+ "leaf_mass_frac": 0.14454,
+ "target_body": "leaf_abstract_1_4",
+ "handle_geom": null,
+ "handle_body": "leaf_abstract_1_4_m",
+ "handle_source": "none",
+ "handle_part_names": [],
+ "collider_kind": "coacd",
+ "collision_hulls": 46,
+ "adaptive_refined": [],
+ "cavity_filled": [],
+ "coacd_timeouts": [],
+ "leaf_carve": {
+  "carved_pairs": [
+   [
+    "p2_c0",
+    "p1_gsd15"
+   ],
+   [
+    "p2_c0",
+    "p1_gsd2"
+   ],
+   [
+    "p2_c0",
+    "p1_gsd22"
+   ],
+   [
+    "p2_c0",
+    "p1_gsd23"
+   ],
+   [
+    "p2_c0",
+    "p1_gsd52"
+   ],
+   [
+    "p2_c0",
+    "p1_gsd86"
+   ],
+   [
+    "p7_c0",
+    "p1_gsd15"
+   ],
+   [
+    "p7_c0",
+    "p1_gsd3"
+   ],
+   [
+    "p7_c0",
+    "p1_gsd94"
+   ],
+   [
+    "p7_c1",
+    "p1_gsd22"
+   ],
+   [
+    "p7_c1",
+    "p1_gsd23"
+   ],
+   [
+    "p7_c1",
+    "p1_gsd26"
+   ],
+   [
+    "p7_c1",
+    "p1_gsd30"
+   ],
+   [
+    "p7_c1",
+    "p1_gsd51"
+   ],
+   [
+    "p7_c1",
+    "p1_gsd52"
+   ],
+   [
+    "p7_c1",
+    "p1_gsd57"
+   ],
+   [
+    "p7_c1",
+    "p1_gsd84"
+   ],
+   [
+    "p7_c1",
+    "p1_gsd86"
+   ],
+   [
+    "p7_c3",
+    "p1_gsd30"
+   ],
+   [
+    "p7_c7",
+    "p1_gsd30"
+   ]
+  ],
+  "leaf_cover_before": 1.0,
+  "leaf_cover": 1.0,
+  "n_dropped": 0,
+  "n_pieces": 22,
+  "kept": true,
+  "repair_kind": "carve",
+  "carcass_gsd": {
+   "parts": [
+    {
+     "part": 1,
+     "hulls_before": 18,
+     "hulls_after": 128
+    }
+   ],
+   "cavity_lost_before": {
+    "j_1": false,
+    "j_2": false,
+    "j_target": false
+   }
+  }
+ },
+ "leaf_carves": {
+  "j_1": {
+   "repair": "carve",
+   "leaf_cover": 0.999875,
+   "reason": null
+  },
+  "j_2": {
+   "repair": "carve",
+   "leaf_cover": 0.9995625,
+   "reason": null
+  },
+  "j_target": {
+   "repair": "carve",
+   "leaf_cover": 1.0,
+   "reason": null
+  }
+ },
+ "coacd_retried": [],
+ "residual_wafers": [],
+ "coacd_volume_parts": [],
+ "mass_build_parts": {
+  "1": {
+   "name": "Cabinet Carcass",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "3": {
+   "name": "Middle Drawer Front Panel",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "4": {
+   "name": "Middle Drawer Box",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "5": {
+   "name": "Top Drawer Front Panel",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "6": {
+   "name": "Top Drawer Box",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "2": {
+   "name": "Bottom Drawer Front Panel",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "7": {
+   "name": "Bottom Drawer Box",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  }
+ },
+ "mass_source_parts": {
+  "1": {
+   "from": "source",
+   "rho": 750.0
+  },
+  "3": {
+   "from": "source",
+   "rho": 750.0
+  },
+  "4": {
+   "from": "source",
+   "rho": 650.0
+  },
+  "5": {
+   "from": "source",
+   "rho": 750.0
+  },
+  "6": {
+   "from": "source",
+   "rho": 650.0
+  },
+  "2": {
+   "from": "source",
+   "rho": 750.0
+  },
+  "7": {
+   "from": "source",
+   "rho": 650.0
+  }
+ },
+ "vlm_prior_parts": [],
+ "vlm_prior_rejected": [],
+ "prior_name_collisions": {},
+ "prior_name_fanout": {},
+ "shipped_collider_parts": [],
+ "shipped_collider_missing": [],
+ "shipped_collider_full_coverage": null,
+ "vlm_size": {
+  "used": false,
+  "declared_h_m": 0.55,
+  "built_h_m": 0.55,
+  "prior_h_m": 0.6,
+  "ratio": 1.0909,
+  "ratio_built": 1.0909
+ },
+ "joint_resistance": [
+  {
+   "joint": "j_target",
+   "type": "slide",
+   "m_leaf_kg": 2.6018,
+   "r_cg_m": 1.0,
+   "tau_gravity": 0.0,
+   "tau_floor": 25.5236,
+   "tau_ref": 25.5236,
+   "sized_by": "floor",
+   "friction_term": "floor",
+   "tau_ref_sized_by": "floor",
+   "frictionloss": 8.6726,
+   "joint_span": 0.3
+  },
+  {
+   "joint": "j_1",
+   "type": "slide",
+   "m_leaf_kg": 2.6018,
+   "r_cg_m": 1.0,
+   "tau_gravity": 1.4465,
+   "tau_floor": 25.5235,
+   "tau_ref": 25.5235,
+   "sized_by": "gravity",
+   "friction_term": "floor",
+   "tau_ref_sized_by": "floor",
+   "frictionloss": 8.6726,
+   "joint_span": 0.3
+  },
+  {
+   "joint": "j_2",
+   "type": "slide",
+   "m_leaf_kg": 2.6018,
+   "r_cg_m": 1.0,
+   "tau_gravity": 0.0,
+   "tau_floor": 25.5235,
+   "tau_ref": 25.5235,
+   "sized_by": "floor",
+   "friction_term": "floor",
+   "tau_ref_sized_by": "floor",
+   "frictionloss": 8.6726,
+   "joint_span": 0.3
+  }
+ ],
+ "joint_noslip": false,
+ "volume_terms": [
+  {
+   "shell_m3": 0.0407735,
+   "hull_m3": 0.122986,
+   "coacd_m3": 0.0332522,
+   "binds": "shell",
+   "coacd_would_bind": true,
+   "hull_over_coacd": 3.699,
+   "area_ratio": 1.71,
+   "scale": 1.05782,
+   "chosen_m3": 0.0407735,
+   "part": 1
+  },
+  {
+   "shell_m3": 0.00199972,
+   "hull_m3": 0.000975487,
+   "coacd_m3": 0.00123188,
+   "binds": "hull",
+   "coacd_would_bind": true,
+   "hull_over_coacd": 0.7919,
+   "area_ratio": 1.0,
+   "scale": 1.05782,
+   "chosen_m3": 0.000975487,
+   "part": 3
+  },
+  {
+   "shell_m3": 0.0108812,
+   "hull_m3": 0.0197816,
+   "coacd_m3": 0.00749105,
+   "binds": "shell",
+   "coacd_would_bind": true,
+   "hull_over_coacd": 2.641,
+   "area_ratio": 1.244,
+   "scale": 1.05782,
+   "chosen_m3": 0.0108812,
+   "part": 4
+  },
+  {
+   "shell_m3": 0.00199972,
+   "hull_m3": 0.000975487,
+   "coacd_m3": 0.00123188,
+   "binds": "hull",
+   "coacd_would_bind": true,
+   "hull_over_coacd": 0.7919,
+   "area_ratio": 1.0,
+   "scale": 1.05782,
+   "chosen_m3": 0.000975487,
+   "part": 5
+  },
+  {
+   "shell_m3": 0.0108812,
+   "hull_m3": 0.0197816,
+   "coacd_m3": 0.00749739,
+   "binds": "shell",
+   "coacd_would_bind": true,
+   "hull_over_coacd": 2.638,
+   "area_ratio": 1.244,
+   "scale": 1.05782,
+   "chosen_m3": 0.0108812,
+   "part": 6
+  },
+  {
+   "shell_m3": 0.00199972,
+   "hull_m3": 0.000975487,
+   "coacd_m3": 0.00123188,
+   "binds": "hull",
+   "coacd_would_bind": true,
+   "hull_over_coacd": 0.7919,
+   "area_ratio": 1.0,
+   "scale": 1.05782,
+   "chosen_m3": 0.000975487,
+   "part": 2
+  },
+  {
+   "shell_m3": 0.0108812,
+   "hull_m3": 0.0197816,
+   "coacd_m3": 0.00755798,
+   "binds": "shell",
+   "coacd_would_bind": true,
+   "hull_over_coacd": 2.617,
+   "area_ratio": 1.244,
+   "scale": 1.05782,
+   "chosen_m3": 0.0108812,
+   "part": 7
+  }
+ ],
+ "masses_kg": {
+  "l_world": 10.195,
+  "abstract_1_4": 2.602,
+  "abstract_1_6": 2.602,
+  "abstract_1_7": 2.602
+ },
+ "total_mass_kg": 18.0,
+ "declared_mass_kg": 18.0,
+ "source_adapt": {
+  "declared_no_spec": 0,
+  "dof_dropped_label_claimed": 0,
+  "member_dropped_claimed": 0,
+  "range_missing": 0,
+  "annotated_no_mesh": 0,
+  "multi_dof_groups": 0,
+  "base_from_movable": false,
+  "dimension_reordered": false,
+  "n_parts_annotated": 7,
+  "n_parts_meshed": 7,
+  "n_movable_groups": 3,
+  "n_dofs": 3
+ },
+ "mass_scale_to_declared": 0.333375,
+ "mass_before_declared_kg": 53.993305,
+ "source_origin": {
+  "dataset": "ABO",
+  "original_id": "B07H8PTW71",
+  "license_ref": "ABO"
+ },
+ "self_penetration": {
+  "ok": true,
+  "max_penetration_mm": -0.0,
+  "at_q": 0.0,
+  "joint_type": "slide"
+ },
+ "degenerate_parts": [],
+ "repairs": [
+  "coacd",
+  "frictionloss",
+  "hollow",
+  "joint_direction",
+  "joint_range",
+  "thicken"
+ ],
+ "ladder_order": "v6",
+ "rest_pose": null,
+ "hollow_verified": true,
+ "leaf_carcass_contact": "live_as_shipped",
+ "joint_tune": false,
+ "notes": [
+  "no handle part in any moving subtree; picked the largest leaf",
+  "part 1: 1 degenerate CoACD hull(s) thickened",
+  "part 4: adaptive re-decomposition did not improve (no hull protrudes far enough to grab; retrying unmerged; 13 hull(s), still nothing protrudes); kept original",
+  "part 6: adaptive re-decomposition did not improve (no hull protrudes far enough to grab; retrying unmerged; 15 hull(s), still nothing protrudes); kept original",
+  "part 7: adaptive re-decomposition did not improve (no hull protrudes far enough to grab; retrying unmerged; 14 hull(s), still nothing protrudes); kept original",
+  "hollow carcass: closed-pose penetration 0.0 mm (cavity open, contact left live)"
+ ],
+ "grounding_class": "standing",
+ "grounding_source": "vllm:Qwen/Qwen3.8-27B",
+ "grounding_focused": true,
+ "support": "floor",
+ "mobility": "none",
+ "interactions": [
+  {
+   "part": "Top Drawer Front Panel",
+   "action": "pull_open_by_handle"
+  },
+  {
+   "part": "Middle Drawer Front Panel",
+   "action": "pull_open_by_handle"
+  },
+  {
+   "part": "Bottom Drawer Front Panel",
+   "action": "pull_open_by_handle"
+  }
+ ],
+ "object_class": "furniture",
+ "object_prior_legacy": true,
+ "object_prior_schema": "object_prior/5",
+ "object_prior_problems": [],
+ "part_geoms": {
+  "Cabinet Carcass": [
+   "p1_vis"
+  ],
+  "Bottom Drawer Front Panel": [
+   "p2_vis",
+   "p2_c0"
+  ],
+  "Bottom Drawer Box": [
+   "p7_vis",
+   "p7_c0",
+   "p7_c1",
+   "p7_c2",
+   "p7_c3",
+   "p7_c4",
+   "p7_c5",
+   "p7_c6",
+   "p7_c7"
+  ],
+  "Middle Drawer Front Panel": [
+   "p3_vis",
+   "p3_c0"
+  ],
+  "Middle Drawer Box": [
+   "p4_vis",
+   "p4_c0",
+   "p4_c1",
+   "p4_c2",
+   "p4_c3",
+   "p4_c4",
+   "p4_c5",
+   "p4_c6"
+  ],
+  "Top Drawer Front Panel": [
+   "p5_vis",
+   "p5_c0"
+  ],
+  "Top Drawer Box": [
+   "p6_vis",
+   "p6_c0",
+   "p6_c1",
+   "p6_c2",
+   "p6_c3",
+   "p6_c4",
+   "p6_c5",
+   "p6_c6",
+   "p6_c7",
+   "p6_c8",
+   "p6_c9"
+  ]
+ },
+ "part_dims": {
+  "Cabinet Carcass": {
+   "min_width_m": 0.4236,
+   "has_collider": false
+  },
+  "Bottom Drawer Front Panel": {
+   "min_width_m": 0.0232,
+   "has_collider": true
+  },
+  "Bottom Drawer Box": {
+   "min_width_m": 0.1594,
+   "has_collider": true
+  },
+  "Middle Drawer Front Panel": {
+   "min_width_m": 0.025,
+   "has_collider": true
+  },
+  "Middle Drawer Box": {
+   "min_width_m": 0.1416,
+   "has_collider": true
+  },
+  "Top Drawer Front Panel": {
+   "min_width_m": 0.0241,
+   "has_collider": true
+  },
+  "Top Drawer Box": {
+   "min_width_m": 0.1488,
+   "has_collider": true
+  },
+  "whole object": {
+   "min_width_m": 0.673,
+   "has_collider": true
+  }
+ },
+ "interactions_kept": [
+  {
+   "part": "Top Drawer Front Panel",
+   "action": "pull_open_by_handle"
+  },
+  {
+   "part": "Middle Drawer Front Panel",
+   "action": "pull_open_by_handle"
+  },
+  {
+   "part": "Bottom Drawer Front Panel",
+   "action": "pull_open_by_handle"
+  }
+ ],
+ "interactions_dropped": [],
+ "prior_source": "release",
+ "joint_roles": {
+  "j_1": "closure",
+  "j_2": "closure"
+ },
+ "release": {
+  "movable": [
+   "j_1",
+   "j_2"
+  ],
+  "welded": {
+   "j_target": "welded: vlm_implausible"
+  },
+  "rigid": false,
+  "n_joints": 2,
+  "target": "j_1",
+  "tags": []
+ },
+ "v8_apply": {
+  "run": "v1",
+  "steps": [
+   "vlm_weld",
+   "hull_merge"
+  ],
+  "welded": [
+   {
+    "joint": "j_target",
+    "reason": "vlm_implausible",
+    "step": "D5",
+    "vlm_reasons": [
+     "into_body"
+    ]
+   }
+  ],
+  "hull_merge": "merged",
+  "code_sha": "36f16a54"
+ }
+}
