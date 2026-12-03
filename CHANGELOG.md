@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`finalize` with no step to apply** prints "nothing to do: no final step applies; the
+  input model stands" (exit 0). Before, it printed `untouched steps=[] None
+  keep_released=None`. README says when hull merge runs.
+
 - **`verify` on a URDF** stops with one line pointing to `simsure refine-urdf` (exit 1).
   Before, it tried to load the URDF as MJCF and reported `does_not_load` (exit 3).
 

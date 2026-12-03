@@ -596,6 +596,11 @@ def cmd_finalize(args) -> int:
         print(f"simsure finalize: already finalized, nothing to do: {e}. The final steps run "
               "once, on the model `simsure refine` built.", file=sys.stderr)
         return 1
+    if r.get("outcome") == "untouched":
+        # no step applies; hull merge runs only with another step or on a fresh build
+        print(f"{args.id}: nothing to do: no final step applies; the input model stands "
+              f"(no model written) -> {Path(args.out) / 'records' / (r['key'] + '.json')}")
+        return 0
     nv = (row or {}).get("new_verdict") or r.get("new_verdict") or {}
     print(f"{args.id}: {r.get('outcome')} steps={r.get('steps')} "
           f"{nv.get('ship_tier')} keep_released={(row or {}).get('keep_released')} "

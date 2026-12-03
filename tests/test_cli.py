@@ -300,6 +300,18 @@ def test_finalize_calls_release_run(monkeypatch, tmp_path):
     assert cli.main(["finalize", "m", "--source", "uniphys", "--id", "UP_1", "--out", "o"]) == 1
 
 
+def test_finalize_with_no_step_to_apply_says_nothing_to_do(monkeypatch, tmp_path, capsys):
+    from simsure.runner import release_run
+    monkeypatch.setattr(release_run, "v8", lambda *a, **k: (
+        {"key": "generic_urdf__odd", "outcome": "untouched", "steps": []}, {"id": "odd"}))
+    (tmp_path / "m").mkdir()
+    assert cli.main(["finalize", str(tmp_path / "m"), "--source", "generic_urdf", "--id",
+                     "odd", "--out", str(tmp_path / "o")]) == 0
+    out = capsys.readouterr().out
+    assert "odd: nothing to do: no final step applies; the input model stands" in out
+    assert "None" not in out and str(tmp_path / "o" / "records") in out
+
+
 def test_run_forwards_to_shard_runner(monkeypatch, tmp_path):
     from simsure.runner import dynamic_run, static_run
     got = {}

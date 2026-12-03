@@ -139,7 +139,9 @@ simsure export runs/physxverse --source physxverse --out export/physxverse \
 ```
 
 Apply only the final steps (range rebuild, friction cap, welds, hull merge, lids) to a
-model you already have:
+model you already have. Hull merge runs only when another step changes the model (or on a
+model `simsure refine` just built); when no step applies, `finalize` says "nothing to do"
+and writes no model:
 
 ```bash
 simsure finalize <asset_dir> --source physxverse --id <id> --out runs/final
