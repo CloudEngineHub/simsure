@@ -42,8 +42,9 @@ class Priors:
     """Where one export run finds each asset's prior files and joint flags.
 
     ``prior_dir``: the prior files of the one asset exported (`simsure refine --prior-dir`).
-    ``prior_root``: `<prior_root>/<oid>/` per asset. ``joint_flags``: a JSON file (one
-    asset, copied verbatim) or a `.jsonl` index (`load_flags_index`)."""
+    ``prior_root``: `<prior_root>/<oid>/` per asset, with its `joint_flags.json` when
+    ``joint_flags`` names none for the asset. ``joint_flags``: a JSON file (one asset,
+    copied verbatim) or a `.jsonl` index (`load_flags_index`)."""
 
     def __init__(self, prior_dir: Path | None = None, prior_root: Path | None = None,
                  joint_flags: Path | None = None):
@@ -82,6 +83,12 @@ class Priors:
             f = self.flags_index.get(f"{source}/{oid}", self.flags_index.get(oid))
             if f is not None:
                 return json.dumps(f, indent=1).encode()
+        if self.prior_root is not None and source != "objaverse_rigid":
+            # `<root>/<id>/joint_flags.json`, as `simsure run --prior-root` reads it
+            # (`runner.release_run.batch`; Objaverse rigid takes no joint flags)
+            p = self.prior_root / oid / JOINT_FLAGS
+            if p.is_file():
+                return p.read_bytes()
         return None
 
     def write(self, obj_dir: Path, source: str, oid: str) -> dict:
