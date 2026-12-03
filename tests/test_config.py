@@ -220,7 +220,7 @@ def test_example_documents_every_key():
     doc = _documented(text)
     root_fields = [f.name for f in dataclasses.fields(C.SourceRoot)]
     missing = []
-    for key in C.keys():
+    for key in C.keys(internal=False):
         sec, name = key.rsplit(".", 1)
         if sec.startswith("sources."):
             # [sources.<name>] keys are documented once in the shared comment block

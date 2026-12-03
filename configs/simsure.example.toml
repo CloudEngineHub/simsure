@@ -35,7 +35,6 @@ lid_mode = "joint"                        # "joint" or "detached"
 coacd_budget_s = 60.0                     # CoACD timeout before the GSD fallback
 
 [run]
-# source = "physxverse"                   # source when no CLI <source> is given
 # keep_models = "/data/simsure/models"    # keep every built model here
 # code_sha = "abc1234"                    # sha written into records, over the git HEAD; unset = HEAD, else version
 

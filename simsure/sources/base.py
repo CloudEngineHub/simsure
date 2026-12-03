@@ -219,14 +219,6 @@ def spec(name: str) -> SourceSpec:
     return SPECS[name]
 
 
-def active() -> str:
-    """The release this process runs over (`[run] source`, default PhysXVerse)."""
-    name = (_config.load().run.source or DEFAULT).strip()
-    if name not in RELEASES:
-        raise ValueError(f"unknown [run] source {name!r}; known: {sorted(RELEASES)}")
-    return name
-
-
 @contextlib.contextmanager
 def activated(source: str) -> Iterator[SourceSpec]:
     """Run the block over ``source``'s release (`[run] source`, set above the TOML file

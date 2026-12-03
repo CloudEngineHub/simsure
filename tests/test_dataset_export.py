@@ -935,14 +935,14 @@ def test_an_index_row_keys_the_whole_object_id(tmp_path):
 def test_source_joints_read_the_sources_own_release_whatever_the_config_says(monkeypatch):
     """`[run] source` = physxverse; the PhysX-Mobility export must still stage from
     PhysX-Mobility (a default left all 1,879 objects 'not staged')."""
+    from simsure import config
     from simsure.dataset import corpus
-    from simsure.sources import base
     from simsure.sources.physxmobility import fetch as pmf
-    monkeypatch.setenv("SIMSURE_RUN_SOURCE", "physxverse")
+    monkeypatch.setitem(config._overrides, "run.source", "physxverse")
     seen = []
 
     def is_staged(oid):
-        seen.append(base.active())
+        seen.append(config.load().run.source)
         return False
     monkeypatch.setattr(pmf, "is_staged", is_staged)
     _, _, why = corpus._source_declared("physxmobility", "103996", "S11")

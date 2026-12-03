@@ -13,7 +13,6 @@ from simsure.runner import refine_one
 from simsure.sources import base
 
 TOML = '''[run]
-source = "physxverse"
 keep_models = "/toml/keep"
 [sources.artiverse]
 root = "/toml/artiverse"
@@ -74,7 +73,7 @@ def test_refine_overrides_beat_a_conflicting_toml(toml, runners, tmp_path):
     assert runners["keep_models"] == Path("/toml/keep")      # passed, never via config
     assert runners["root"] == stage
     # and nothing leaks past the call
-    assert base.active() == "physxverse"
+    assert config.load().run.source is None
     assert config.load().run.keep_models == Path("/toml/keep")
 
 
