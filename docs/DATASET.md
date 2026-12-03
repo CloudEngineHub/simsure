@@ -16,8 +16,21 @@ with `hulls/`, `asset.json`, `priors/`, `interaction_profile.json`, `gate_input.
 (`parts/`, `links/`, `textures/`, `images/`) and the USD model are not included. A script
 in the dataset repo downloads the visual meshes from each source and places them on the
 assets (`sim/fixed_main/model_visual.xml`). `simsure usd` writes the USD model
-([Using an asset](#using-an-asset)). The index is `index.parquet`, and the assets come in
-tar files of 1,000. The dataset card has the details.
+([Using an asset](#using-an-asset)). The dataset card has the details.
+
+Files in each repo:
+
+| File | Content |
+|---|---|
+| `index.parquet` | one row per asset: `id` (`<source>/<source id>`), `source`, `license`, `commercial_ok`, `category`, `articulated`, `ship_tier`, `n_joints_verified`, `total_mass_kg`, `has_grasps`, `has_priors`, ..., and `shard`, the tar that holds it |
+| `objects/<source>/<source>_<k>.tar` | 1,000 assets each, members `<id>/...` |
+| `objects/<source>/<source>_<k>.jsonl` | the ids in that tar, with their file count and size |
+| `sample/simsure_sample.tar` | 15 assets (20 MB), from every source in the repo and all six profiles; ids in `sample/ids.txt` (open repo only) |
+| `visuals/<source>.jsonl.gz`, `scripts/simsure_visuals.py` | where each visual mesh comes from, and the script that places it |
+
+`index.parquet` also has `offset` and `length` columns, meant for each asset's byte range
+in its tar. They are empty for now, so one asset cannot be fetched alone yet: download its
+tar, or stream the start of a tar ([below](#try-a-few-assets)).
 
 `simsure export` writes this format from a run directory (`simsure.dataset`), see
 [Writing an export](#writing-an-export). The release added a few files with later steps,
@@ -25,10 +38,19 @@ and the layout below marks them.
 
 ### Try a few assets
 
-A tar holds 1,000 assets (`objects/<source>/<source>_<k>.tar`, members
-`<source>/<id>/...`). To look at a few, read the start of one tar as a stream and stop.
-The rest is never downloaded (5 PhysXVerse assets: about 8 MB). Needs `requests` and
-`huggingface_hub` (the `fetch` extra) and Python 3.11.4+ (`filter=`).
+The quickest start is the sample tar (15 assets, 20 MB). Needs `huggingface_hub` (the
+`fetch` extra) and Python 3.11.4+ (`filter=`):
+
+```python
+import tarfile
+from huggingface_hub import hf_hub_download
+
+tar = hf_hub_download("3dailab/SimSure-100K", "sample/simsure_sample.tar", repo_type="dataset")
+tarfile.open(tar).extractall("sample", filter="data")      # sample/<id>/
+```
+
+To look at a few assets of one source, read the start of one tar as a stream and stop.
+The rest is never downloaded (5 PhysXVerse assets: about 8 MB). Also needs `requests`.
 
 ```python
 import tarfile
@@ -54,10 +76,10 @@ with requests.get(url, stream=True, timeout=60) as r:
 print(seen)
 ```
 
-Then, for example, `simsure verify sample/<source>/<id>/sim/fixed_main/model.xml
---prior-dir sample/<source>/<id>/priors` or `simsure render` on the same file.
-To pick assets first, `index.parquet` lists every asset (source, tier, category, ...)
-with the tar it is in (`shard`).
+(The `<source>/<id>` split above suits sources with flat ids; an Artiverse id has more
+`/` parts.) Then, for example, `simsure verify sample/<id>/sim/fixed_main/model.xml
+--prior-dir sample/<id>/priors --out out` or `simsure render` on the same file.
+To pick assets first, read `index.parquet` ([Using an asset](#using-an-asset)).
 
 ## License
 
@@ -129,8 +151,8 @@ live under `source` / `object`, what we built or measured at the top level.
 | `lids[]`, `lid_modes` | detached-lid entries; only on assets with a passing lift-off lid (from the final steps' record: a `--arm release` export) |
 | `stable_pose` | the rest-pose rotation, when one was applied |
 | `verdict` | `tier`, `ship_tier`, `profile`, `failure`, `failed_gates`, `excused`, `unmeasured`, `undecided`, `welded`, `tags`, `model` |
-| `verdict_extra` | release arm, model, release model (`movable`, `welded`), multi-joint and A5 records, grounding caveat |
-| `ladder` | `null` (no per-step record in a corpus export) |
+| `verdict_extra` | release arm (the set of refinements the model was built with, [REFINEMENTS](REFINEMENTS.md#arms)), model, release model (`movable`, `welded`), multi-joint and A5 records, grounding caveat |
+| `ladder` | `null`. A per-step record (one entry per refinement step) is not written in a corpus export |
 | `provenance` | `run`, `release_arm`, `model_dir` (relative to the asset dir, as are the `v8` paths), `code_sha` (the run's), `v1_code_sha` (the exporter's), `format`; `friction_stamp` when the model is stamped; `v8` (steps, welds, hull merge, mass change) and `verdict_before_v8` when the final steps changed the model |
 | `files` | paths of the URDF, MJCF, parts, links, hulls, textures, images |
 | `no_uv_parts`, `uv_convention` | parts without UVs; UV convention of the OBJ files |
@@ -215,7 +237,7 @@ simsure export runs/<id> --source uniphys --out export/uniphys \
     --prior-dir <prior dir> --joint-flags <prior dir>/joint_flags.json
 # a batch run (`simsure run`: <run>/<id>/ per asset; or --tier static/dynamic records)
 simsure export runs/physxverse --source physxverse --out export/physxverse \
-    --prior-root <root> --joint-flags flags.jsonl --shard 0 --of 16    # one task per shard
+    --prior-root <root> --shard 0 --of 16    # one task per shard
 simsure index export/physxverse --ids ids.txt      # merge: index.jsonl, release.json, README.md
 simsure export --check --out export/physxverse     # re-check every written asset
 ```
@@ -239,7 +261,10 @@ simsure export --check --out export/physxverse     # re-check every written asse
 - `verify` and `refine-urdf` records are not exportable (`--source` has no generic
   choice): they hold one record, not a run.
 - `--joint-flags`: one asset's `joint_flags.json` (copied as is), or a `.jsonl` index
-  with rows `{id, joint_flags}` (`id` = `<source>/<id>`; `null` = no file).
+  with rows `{id, joint_flags}` (`id` = `<source>/<id>`; `null` = no file). With
+  `--prior-root` it is not needed: each `<root>/<id>/joint_flags.json` is read. Use the
+  `.jsonl` only to override flags for some ids; you write it yourself (no command makes
+  it).
 - `--render` writes `images/` (`[render]` extra, EGL or OSMesa). Depth is turned onto X
   by default; `--mjcf-world-frame` keeps the MJCF axes.
 - `simsure neardup <mode> ...` finds near-duplicate geometry across exports (`describe`,
@@ -273,22 +298,46 @@ assets in SimSure-100K are complete as they are. Once the export is out, point
 
 ## Using an asset
 
-```bash
-jq -c 'select(.tier=="verified")' index.jsonl | head    # browse
-python -c "import mujoco; mujoco.MjModel.from_xml_path('objects/<src>/<id>/sim/fixed_main/model.xml')"
-simsure verify objects/<src>/<id>/sim/fixed_main/model.xml --prior-dir objects/<src>/<id>/priors
+Pick assets in `index.parquet`, download their tars and unpack them (needs `pandas` and
+`pyarrow`):
+
+```python
+import tarfile
+import pandas as pd
+from huggingface_hub import hf_hub_download
+
+repo = "3dailab/SimSure-100K"
+idx = pd.read_parquet(hf_hub_download(repo, "index.parquet", repo_type="dataset"))
+pick = idx[(idx.source == "uniphys") & idx.articulated]
+for shard in pick.shard.unique()[:1]:                      # one tar: 0.5-6 GB
+    tar = hf_hub_download(repo, shard, repo_type="dataset")
+    tarfile.open(tar).extractall("simsure", filter="data")  # simsure/<id>/
 ```
+
+Then, with `<id>` from the `id` column (for example `uniphys/UP_00016904`):
+
+```bash
+python -c "import mujoco; mujoco.MjModel.from_xml_path('simsure/<id>/sim/fixed_main/model.xml')"
+simsure verify simsure/<id>/sim/fixed_main/model.xml --prior-dir simsure/<id>/priors --out out
+```
+
+`verify` writes `out/<last part of id>.json`. Without `--out` the record goes into the
+asset dir (`sim/fixed_main/verify/`).
 
 - `sim/fixed_main/model.xml` is the verified artifact. The URDF is a convenience: it
   cannot express noslip, parent-child contacts, excludes or solver settings
   (`urdf_gaps.json` lists what was dropped), and some assets that pass as MJCF fail when
   loaded from the URDF.
+- `verify` tests the model again; `asset.json` `verdict` is the release verdict. Where
+  `provenance.friction_stamp` is set, the geom friction was set after that verdict
+  ([REFINEMENTS](REFINEMENTS.md#friction-stamp)), so a re-test can differ, most likely
+  in I2.
 - The USD model carries the same colliders, masses and joints. See [NEWTON](NEWTON.md)
   for how its verdicts compare.
 
 To verify an asset from Hugging Face in Newton (env: [NEWTON](NEWTON.md#install-and-run)):
 
-1. Download the asset's tar file and unpack it; the asset is `<src>/<id>/`.
+1. Download the asset's tar file and unpack it, as above; the asset is `simsure/<id>/`.
 2. Optional: add the visual meshes with the dataset repo's `scripts/simsure_visuals.py`.
-3. `simsure usd <src>/<id>` writes `model.usdc` (and `Textures/` when step 2 ran).
-4. `simsure verify --engine newton --usd <src>/<id>/model.usdc --export-dir <src>/<id> --out out/`
+3. `simsure usd simsure/<id>` writes `model.usdc` (and `Textures/` when step 2 ran).
+4. `simsure verify --engine newton --usd simsure/<id>/model.usdc --export-dir simsure/<id> --out out/`
