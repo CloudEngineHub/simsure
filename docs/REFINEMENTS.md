@@ -15,9 +15,28 @@ build (S0) → S1 CoACD → S2 thicken → S3 carve → rest pose → joint rang
 ```
 
 Code: `simsure.refine`. `release.py` runs the whole pipeline, `convert/` builds the model,
-and `finalize.py` runs the final steps. An arm is a set of refinements and is named by
-them, never by a step label alone (`core/arms.py`: `NAMED_ARMS`, `RELEASE_STEPS`,
-`RELEASE_ARM`).
+and `finalize.py` runs the final steps.
+
+### Arms
+
+An **arm** is one set of refinements, switched on together for a build. The refinement
+switches (`Repairs` in `core/arms.py`) are `coacd`, `thicken`, `hollow`, `rest_pose`,
+`joint_range`, `joint_direction`, `friction` and `frictionloss`. The arms:
+
+- `release_v6`: the release arm (`RELEASE_ARM`): every switch except `friction`.
+- `prim_release`: the release arm with box colliders ([below](#box-collider-fallback-prim_release)).
+- `release_v7`: `release_v6` plus `friction`; only the Objaverse rigid pipeline uses it.
+- `S0`: no switch on, the asset as its source provides it.
+- A **custom arm**: `release_v6-<switch>[+<switch>...]`, the release arm with those
+  switches off, for example `release_v6-frictionloss`. A switch that is unknown, or off
+  in `release_v6`, is refused.
+
+`refine --arm` and `refine-urdf --arm` take `release` (the whole pipeline, the default),
+`release_v6`, `prim_release` or a custom arm. To build `S0`, switch everything off:
+`release_v6-coacd+thicken+hollow+rest_pose+joint_range+joint_direction+frictionloss`.
+
+The **final steps** are the last stage of the release pipeline. The code and the config
+call them `v8` (`finalize.py`, the `[v8]` section, `provenance.v8`).
 
 ## The build (every arm)
 
@@ -38,14 +57,30 @@ What every arm does before any refinement:
 - **Priors.** The refiner reads the asset's VLM prior files (`priors/`). Without them it
   still runs: scale from the declared size or extent, rest type `unknown` (scored as
   standing), material from the source or a name guess, joint travel from name rules, and
-  no D5 step. Verdicts can then differ from the release (`prior_source: none`).
+  no VLM weld (final step 4). Verdicts can then differ from the release
+  (`prior_source: none`).
+- **Writing priors for a new asset.** Render four views of its GLB, then ask a VLM:
 
-## The release ladder
+  ```bash
+  python -m simsure.priors.author.views <asset>.glb --out <asset_dir>/views.png
+  simsure prior author <asset_dir> --views <asset_dir> --backend agent
+  ```
 
-Each step adds one refinement on top of the one before, so a change in pass rate is
-attributable to that step. `S1`–`S3` label steps, not arms, and are unrelated to the
-test S1 (opens outward). To build one step, name the release arm minus the later
-refinements (a custom arm, `release_v6-hollow+joint_range+...`).
+  `views` needs `pyrender` and `imageio`; `pyrender` is in no extra. `--backend agent`
+  (the default) writes a prompt file beside `views.png` and reads the answer file an
+  agent writes there; re-run once the answer is in place. `--backend anthropic` (`vlm`
+  extra, API key) and `--backend local` (`vlm-local` extra, CUDA) ask a model directly.
+  The prior files are written into `<asset_dir>`. The VLM joint review that writes
+  `joint_flags.json` is not in this code.
+
+## Release steps
+
+Each step adds one refinement on top of the one before, so a change in pass rate can be
+traced to that step. `S1`–`S3` label steps, not arms, and are unrelated to the
+test S1 (opens outward). To build up to one step, use the release arm minus the later
+refinements. For example, up to S2 (thicken) is
+`release_v6-hollow+rest_pose+joint_range+joint_direction+frictionloss`, and up to S1 is
+`release_v6-thicken+hollow+rest_pose+joint_range+joint_direction+frictionloss`.
 
 | Step | Adds | Why | Judged by |
 |---|---|---|---|
@@ -65,7 +100,10 @@ refinements (a custom arm, `release_v6-hollow+joint_range+...`).
   the axis plane that minimises the halves' summed hull volume, until no hull holds empty
   space deeper than ~1.5 mm. Deterministic, no time budget. Unlike one convex hull per
   part, it does not fill a cavity. GSD is also used in S3 below.
-- `S0` → `S1` is the step that makes G3 passable at all.
+- In the refiner's build, `S0` → `S1` is the step that makes G3 passable at all: at `S0`
+  the colliders are the visual meshes (group 2). `simsure verify` on an S0 model saved
+  as MJCF does not see this: it sorts geoms by their contact bits, so a colliding visual
+  mesh counts as a collider ([TESTS](TESTS.md#g3-collider-split)).
 
 ### S2: thicken
 - Two triggers: an axis-aligned degenerate part, and a hull CoACD left thinner than
@@ -161,14 +199,17 @@ The records and the config call these steps `v8` (`provenance.v8`, the `[v8]` se
 and the module is `refine/finalize.py`. `apply_one` runs these on the release model, in this order, then
 re-verifies once. Rule switches are `[v8]` config keys ([CONFIG](CONFIG.md#v8)).
 
+The code names steps 4 and 6 D5 and D2 (`d5_sources`, `"step": "D5"` in records). These
+are not the paper's diagnostic tests D2 and D5 ([TESTS](TESTS.md#paper-test-ids)).
+
 | # | Step | What it does | Default |
 |---|---|---|---|
 | 1 | range rebuild | rebuild at the release arm when the model has a widened or floored joint (new range rule above) | on |
 | 2 | friction cap | cap the frictionloss *floor term* at **20 N at the far rim** (slides: 20 N); the gravity hold is not capped | on |
 | 3 | interior test + welds | weld drawers and doors with no real interior | on |
-| 4 | D5 VLM weld | weld joints the VLM joint review flags, **UniPhys only** | `d5_sources = ["uniphys"]` |
+| 4 | VLM weld (D5) | weld joints the VLM joint review flags, **UniPhys only** | `d5_sources = ["uniphys"]` |
 | 5 | hull merge | fewer, larger hulls, with a fallback to the unmerged model | on |
-| 6 | D2 | an asset whose last movable joint steps 3-4 welded is verified rigid | on |
+| 6 | welded to rigid (D2) | an asset whose last movable joint steps 3-4 welded is verified rigid | on |
 | 7 | lids | release lift-off lids also as a separate free body | unflagged lids only |
 
 An asset that regresses because of these steps keeps its model from before them
@@ -205,7 +246,7 @@ voxel cavity code:
   often wrong, so a passing repair is dropped and the joint stays as it was.
 - Classes can be switched off with `interior_classes`.
 
-### 4. D5: VLM joint flags
+### 4. VLM weld (D5)
 - Input: `joint_flags.json` (from the asset's `priors/`), the result of a VLM review of
   each joint swept over its range.
 - Flagged joints are welded with reason `vlm_implausible` **only for sources in
@@ -227,7 +268,7 @@ voxel cavity code:
 - Why: fewer hulls step faster (median about −9 %, −18 % at ≥ 300 hulls) and some G7
   wafers merge into thicker hulls.
 
-### 6. D2: welded to rigid
+### 6. Welded to rigid (D2)
 - If steps 3-4 welded an asset's last movable joint, the asset counts as
   `verified_rigid`, not as a rigid fallback.
 
@@ -274,14 +315,18 @@ joints, `lids` and `vlm_flag`; `simsure judge <out>` prints the final verdict.
 asset. `release.json` records the `--stage-dir` the pipeline read, so the export finds the
 source joints there.
 
-**Objaverse rigid** has its own pipeline (`release.run_rigid`): g4 at `release_v7`
-(release_v6 with the friction step built in) is released if it verifies, else g4 at
+**Objaverse rigid** has its own pipeline (`release.run_rigid`): the rigid build
+(`rigid_package.build.g4_rigid`; not test G4) at `release_v7` (release_v6 with the
+friction step built in) is released if it verifies, else the rigid build at
 `release_v6` (the release used the release_v7 build only where it verified). No fallback arm,
 no stamp, no final steps. Output: `<out>/{release_v7,release_v6}/`, `model/`, `release.json`.
 Objaverse art runs the main pipeline (it is read through the PhysXVerse converter).
 
-`simsure finalize <asset_dir>` runs step 5 alone on an existing model, with the range
-rebuild (it stages the source; `--prior-dir`, `--stage-dir`). On a bare model dir the
+`simsure finalize <asset_dir>` runs the final steps alone on an existing model, with the
+range rebuild (it stages the source; `--prior-dir`, `--stage-dir`). Unlike item 5 above,
+its input is not a fresh build, so the hull merge runs only when another final step
+changed the model. When no step applies, nothing is written and the record says
+`untouched`. On a bare model dir the
 verdict before the steps (what `keep_released` guards) is its `simsure refine` run's, else
 a re-test of the model. The steps run once: a model that already carries
 `convert_info.v8_apply` is refused (exit 1).
@@ -355,7 +400,7 @@ joint friction sized for the old pose.
 
 - Every arm is built and tested in full; `--static-only` stops after the static tier.
 - The release pipeline was chosen by measuring each step on panels, including how many
-  passing assets it breaks. The paper's supplementary ladder table gives the per-source
+  passing assets it breaks. The paper's supplementary material gives the per-source
   effect of each step.
 - The final steps re-test the final model and compare with the released verdict. Changes
   are recorded per asset (`provenance.v8`: steps, welds with reasons, hulls before and

@@ -3,8 +3,12 @@
 Every behavior test the SimSure Verifier runs. Each test has a code (`G1`, `A6b`, ...).
 The paper numbers the tests differently (C1-C7, M1-M2, J1-J9, N1, D1-D7), and
 [Paper test IDs](#paper-test-ids) maps them. Each asset's **profile** decides which tests
-count toward its verdict ([PROFILES](PROFILES.md)). All thresholds live in
-`simsure/core/thresholds.py`, and the one-line descriptions in `simsure/core/gate_docs.py`.
+count toward its verdict ([PROFILES](PROFILES.md)). Most thresholds live in
+`simsure/core/thresholds.py`. The others: mesh, scale and attachment limits (G7, M1, M3,
+A7) in `simsure/core/static_pure.py`, the A6b/A8b torque levels `K_SWEEP` in
+`simsure/sim/rollouts/protocol.py`, `NOISY_GATES` in `simsure/core/criteria.py`, and the
+interior classes' `TH` in `simsure/verify/mujoco/interior.py`. The one-line descriptions
+are in `simsure/core/gate_docs.py`.
 In the code and the records, tests are called gates (for example `gate_statuses`).
 
 - [How a verdict is made](#how-a-verdict-is-made)
@@ -39,21 +43,24 @@ In the code and the records, tests are called gates (for example `gate_statuses`
   else = `partial`. A verified asset is released as `verified_articulated`,
   `verified_rigid`, or `verified_rigid_fallback` (every joint failed and was welded).
   **A rigid fallback is not counted as verified.** An asset whose last joint the final steps
-  welded (interior test or VLM flag) counts as `verified_rigid` (decision D2).
+  welded (interior test or VLM flag) counts as `verified_rigid` (final step 6,
+  [REFINEMENTS](REFINEMENTS.md#6-welded-to-rigid-d2)).
 
 Code: `simsure.core.criteria` (`judge_object`, `judge`, `gate_statuses`, `ship_tier_of`).
 CLI: `simsure judge <record.json | refine out dir>`.
 
 ## Which tests count, per profile
 
-● required · ○ measured and recorded, not required · – not run (`n/a`)
+● required · ◐ required, but no decider yet (`undecided`, never fails) · ○ measured and
+recorded, not required · – not run (`n/a`)
 
 | Test | Rigid-Standing | Rigid-Unposed | Rigid-Mounted | Art.-Standing | Art.-Unposed | Art.-Mounted |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | G2, G3, G4, G7, M1, M2, M5, N1 | ● | ● | ● | ● | ● | ● |
 | G1, I2 | ● | ● | – | ● | ● | – |
 | G6 | ● | ○ | – | ● | ○ | – |
-| A1, A2, A4, A5, A7 | – | – | – | ● | ● | ● |
+| A1, A5, A7 | – | – | – | ● | ● | ● |
+| A2, A4 | – | – | – | ◐ | ◐ | ◐ |
 | A3, S1 | – | – | – | ● | ○ | ● |
 | A6b \| A8b (one test) | – | – | – | ● (union) | ● (union) | ● (A6b only) |
 | A6 (diagnostic) | – | – | – | ○ | ○ | ○ |
@@ -65,9 +72,9 @@ CLI: `simsure judge <record.json | refine out dir>`.
 Notes:
 - On **unposed** assets G6, A3 and S1 are measured but do not count toward the verdict.
   A loose object has no designed upright and no fixed "into the body" side.
-- **A2 and A4 have no decider yet.** The table lists them for articulated assets, but no
-  record carries a verdict for them yet. They are recorded as `undecided` and never fail
-  an asset. A4's sweep penetration is recorded (`G2_A4_sweep`) but not read.
+- **A2 and A4 have no decider yet.** The profiles list them for articulated assets, but
+  no record carries a verdict for them yet. They are recorded as `undecided` and never
+  fail an asset. A4's sweep penetration is recorded (`G2_A4_sweep`) but not read.
 - G4 needs a cavity that a joint exposes. On an asset without one it is `n/a`.
 
 ## Contact and rest
@@ -102,6 +109,13 @@ Notes:
 - **Pass:** at least one collision geom, and no colliding visual mesh.
 - **Reading:** static finding `G3_collider_split`. Reason on fail: `no_colliders`
   (tier `failed`).
+- **On `simsure verify` of an MJCF**, the model is first put in the verifier's layout
+  (`verify/mujoco/canon.py`): a geom with contact bits becomes a collider (group 3), any
+  other a visual (group 2). A visual mesh that collides therefore counts as a collider,
+  and G3 fails only when no geom collides. The visual-mesh check applies to models the
+  refiner builds, and to an MJCF that sets a non-default `inertiagrouprange` (its groups
+  are kept as written). Example: `examples/bedside_cabinet_raw` collides with its visual
+  meshes and passes G3.
 
 ### G4: collider fidelity
 - **Checks:** the colliders keep function-critical shape: a cavity that a joint exposes
@@ -339,7 +353,8 @@ are exempt from A3 and A5.
 
 ## Paper test IDs
 
-The paper's supplementary Table "All behavior tests" uses its own IDs. Mapping:
+The paper's supplementary Table "All behavior tests" uses its own IDs. Mapping (the
+paper's D2 and D5 are diagnostic tests, not the final steps the code calls D2 and D5):
 
 | Paper | Code | Paper | Code |
 |---|---|---|---|

@@ -47,7 +47,8 @@ A profile is one cell of two independent axes.
 4. **Multi-joint assets** are judged on the release model. If every joint fails and is
    welded, the asset is judged rigid and released as `verified_rigid_fallback`, which does
    not count as verified. If the final steps weld the last joint for a modelling defect
-   (no interior, VLM flag), it counts as `verified_rigid` (decision D2).
+   (no interior, VLM flag), it counts as `verified_rigid`
+   ([final step 6](REFINEMENTS.md#6-welded-to-rigid-d2)).
 5. **No prior.** Without a VLM prior every asset is `unknown`, so standing. Verdicts can
    then differ from the release. The record says `prior_source: none`.
 

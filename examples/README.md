@@ -31,7 +31,7 @@ All ten take about 2.5 minutes in total, run one after another. The slow tests i
 ## Before and after: the bedside cabinet
 
 `bedside_cabinet_raw` is the source asset built as it comes, with no refinement (step S0
-in [REFINEMENTS](../docs/REFINEMENTS.md#the-release-ladder)): each part's collider is
+in [REFINEMENTS](../docs/REFINEMENTS.md#release-steps)): each part's collider is
 the convex hull of its visual mesh. It tests the top drawer; the other two are fixed.
 The cabinet body's hull fills the drawer openings, so the drawer's collider starts
 194 mm inside the body. The verifier reports:
