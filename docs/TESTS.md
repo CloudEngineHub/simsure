@@ -1,11 +1,10 @@
 # Tests
 
-Every test the SimSure Verifier runs, as of verifier v8. A **test** is one behavior test
-with a code (`G1`, `A6b`, ...). The paper calls tests *behavior tests* and numbers them
-differently (C1-C7, M1-M2, J1-J9, N1, D1-D7); the mapping is in
-[Paper test IDs](#paper-test-ids). Each asset's **profile** decides which tests count toward its
-verdict ([PROFILES](PROFILES.md)). All thresholds live in `simsure/core/thresholds.py`;
-the one-line descriptions in `simsure/core/gate_docs.py`.
+Every behavior test the SimSure Verifier runs. Each test has a code (`G1`, `A6b`, ...).
+The paper numbers the tests differently (C1-C7, M1-M2, J1-J9, N1, D1-D7), and
+[Paper test IDs](#paper-test-ids) maps them. Each asset's **profile** decides which tests
+count toward its verdict ([PROFILES](PROFILES.md)). All thresholds live in
+`simsure/core/thresholds.py`, and the one-line descriptions in `simsure/core/gate_docs.py`.
 In the code and the records, tests are called gates (for example `gate_statuses`).
 
 - [How a verdict is made](#how-a-verdict-is-made)
@@ -39,8 +38,8 @@ In the code and the records, tests are called gates (for example `gate_statuses`
 - Tiers: no reason = `verified`; `does_not_load` or `no_colliders` = `failed`; anything
   else = `partial`. A verified asset is released as `verified_articulated`,
   `verified_rigid`, or `verified_rigid_fallback` (every joint failed and was welded).
-  **A rigid fallback is not counted as verified.** An asset whose joints the v8 interior
-  test or the VLM flag welded counts as `verified_rigid` (decision D2).
+  **A rigid fallback is not counted as verified.** An asset whose last joint the final steps
+  welded (interior test or VLM flag) counts as `verified_rigid` (decision D2).
 
 Code: `simsure.core.criteria` (`judge_object`, `judge`, `gate_statuses`, `ship_tier_of`).
 CLI: `simsure judge <record.json | refine out dir>`.
@@ -162,7 +161,7 @@ Notes:
 - **Checks:** units. A cm or mm export of a 1 m object reads 100-1000 m.
 - **Profiles:** all.
 - **Pass:** the longest side of the world collision box is in `SCALE_BAND_M`
-  [0.02, 6] m. **v8:** [0.005, 100] m (`SCALE_BOTTOM_WITH_PRIOR_M`,
+  [0.02, 6] m. The band widens to [0.005, 100] m (`SCALE_BOTTOM_WITH_PRIOR_M`,
   `SCALE_TOP_WITH_PRIOR_M`) when a size prior confirms it: built longest side within
   `SCALE_PRIOR_H_FOLD` (2×) of the prior's longest side, or built height within 2× of a
   height-only prior. A declared box never confirms its own build.
@@ -342,7 +341,7 @@ The paper's supplementary Table "All behavior tests" uses its own IDs. Mapping:
 
 | Paper | Code | Paper | Code |
 |---|---|---|---|
-| C1 | G3 | J3 | VLM joint review: `joint_flags.json`, applied by v8 D5 |
+| C1 | G3 | J3 | VLM joint review: `joint_flags.json`, applied by the D5 final step |
 | C2 | G4 | J4 | S1 |
 | C3 | G7 | J5 | A7 |
 | C4 | G2 | J6 | A3 |

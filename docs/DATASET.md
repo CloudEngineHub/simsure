@@ -90,7 +90,7 @@ live under `source` / `object`, what we built or measured at the top level.
 | `parts[]` | `index`, `geom`, `link`, `mesh`, `name`, `material`, `density_kg_m3`, `mass_kg`, `friction`, `texture`, `source` |
 | `links[]` | `name`, `mesh`, `hulls`, `hull_friction`, `parts`, `mass_kg`, `com_obj`, `inertia_obj`, `frame_origin_obj` |
 | `joints[]` | one row per joint the source declares and per joint we built (below) |
-| `lids[]`, `lid_modes` | detached-lid entries; only on assets with a passing lift-off lid (from the v8 record: a `--arm release` export) |
+| `lids[]`, `lid_modes` | detached-lid entries; only on assets with a passing lift-off lid (from the final steps' record: a `--arm release` export) |
 | `stable_pose` | the rest-pose rotation, when one was applied |
 | `verdict` | `tier`, `ship_tier`, `profile`, `failure`, `failed_gates`, `excused`, `unmeasured`, `undecided`, `welded`, `tags`, `model` |
 | `verdict_extra` | release arm, model, release model (`movable`, `welded`), multi-joint and A5 records, grounding caveat |
@@ -100,7 +100,7 @@ live under `source` / `object`, what we built or measured at the top level.
 | `no_uv_parts`, `uv_convention` | parts without UVs; UV convention of the OBJ files |
 | `images` | with `--render`: the views written (`views`, `files`) |
 
-**`joints[]`** — per row:
+**`joints[]`**, per row:
 - `name`, `type`, `built`, `parent_link`, `child_link`.
 - Built rows: `axis_obj`, `pivot_obj`, `origin_in_parent` (URDF), MJCF range,
   `range_canonical` (rest = 0, + = opening) with `to_source` to map back.
@@ -109,12 +109,12 @@ live under `source` / `object`, what we built or measured at the top level.
   `"not built"`, ...), and `gates` (the opening and A5 readings behind it).
 - `welded`: `true` when the release model welds the joint at rest.
 - `vlm_flag`: present when the VLM joint review flagged a joint that was kept movable
-  (sources outside `d5_sources`; from the v8 record).
+  (sources outside `d5_sources`, from the final steps' record).
 - `source`: the source's own joint (`name`, `type`, `axis_obj`, `pivot_obj`, `range`,
   `range_units`), in the same frame.
 - Declared-but-not-built joints: `built: false`, `verified: null`, only `source`.
 
-**`lids[]`** — per detached lid: `joint`, `lid_link`, `lid_modes: ["joint", "detached"]`,
+**`lids[]`**, per detached lid: `joint`, `lid_link`, `lid_modes: ["joint", "detached"]`,
 `files` (`joint` → `sim/fixed_main/model.xml`, `detached` →
 `sim/fixed_main/model_detached.xml`), `detached_free_joint` (`lid_free`), `lid_hulls`
 (`as_joint` or `uncarved`).
@@ -139,7 +139,7 @@ file the prior dir lacks is not written.
 | `object_grounding.json` | the support / rest-type answer | profile ([PROFILES](PROFILES.md)) |
 | `object_travel.json` | how far each moving part travels | joint range inference |
 | `views.png` | the four views the VLM answered from | (the answers' views hash) |
-| `joint_flags.json` | per-joint VLM review: `{joint: {type, accept, reasons, confidence, orange_part, grey_part, reasoning, judge, released}}`; absent when the asset was not reviewed | v8 D5 weld / `vlm_flag` |
+| `joint_flags.json` | per-joint VLM review: `{joint: {type, accept, reasons, confidence, orange_part, grey_part, reasoning, judge, released}}`; absent when the asset was not reviewed | D5 final step weld / `vlm_flag` |
 
 Without these files the refiner still runs, but verdicts can differ from the release
 ([REFINEMENTS](REFINEMENTS.md#the-build-every-arm)).
@@ -156,9 +156,9 @@ object frame of this asset's `asset.json`; SI units; `null` = not measured, neve
 - Joint: `joint_name`, `joint_type`, `joint_verified`, `joint_range`, `q_rest`,
   `open_sign`, `joint_pivot_obj`, `open_travel`, `open_direction`, `leaf_mass_kg`.
 - Effort: `effort_free`, `effort_welded` (from the A8b / A6b torque sweeps).
-- Pull: `pull_free_*` / `pull_welded_*` — a force applied at `pull_point` in simulation,
+- Pull: `pull_free_*` / `pull_welded_*`, a force applied at `pull_point` in simulation,
   no gripper (joint free / welded); `tips_at_probe_force`, `skates_at_probe_force`.
-- Handle: `handle_*` — handle geometry measured on the released model. Not a grasp.
+- Handle: `handle_*`, handle geometry measured on the released model. Not a grasp.
 - `notes` says the same. The file makes **no grasp claims**; tested grasps are only in
   `grasps.json`.
 
@@ -181,13 +181,13 @@ simsure export --check --out export/physxverse     # re-check every written asse
 ```
 
 - A `refine --arm release` out dir (`release.json`), or a `simsure run` dir of them:
-  the pipeline's final model (`release.json` `model_dir`, stamped and v8-corrected) with
-  the records of the arm it picked; where the v8 model ships, its v8 record sets the
-  verdict, joints, `lids` and `vlm_flag`. Objaverse rigid is not exported here.
-- Other runs, per asset at the release arm (`--arm`; `--fallback-arm prim_release` ships the
+  the pipeline's final model (`release.json` `model_dir`, stamped and through the final steps)
+  with the records of the arm it picked. Where the final steps changed the model, their
+  record sets the verdict, joints, `lids` and `vlm_flag`. Objaverse rigid is not exported here.
+- Other runs, per asset at the release arm (`--arm`; `--fallback-arm prim_release` exports the
   fallback where the release arm fails and it passes): the verdict is
   `criteria.judge_object` on the run's records; the model is the release model (passing
-  joints movable, failing ones welded), else the multi-joint ship model, else the static
+  joints movable, failing ones welded), else the multi-joint model, else the static
   tier's kept model. Nothing is rebuilt or re-tested.
 - Each written asset is re-read and compared with its MJCF (`check`: part meshes, UVs,
   URDF placement, joints, mass, textures); problems go to its index row and

@@ -21,10 +21,10 @@
 
 SimSure tests whether a 3D asset behaves correctly in a physics simulator. For example, a
 cabinet should stay upright when you pull its door, and a door should not swing open on its
-own. Each asset is first assigned a profile, which is rigid or articulated, and standing,
-unposed or mounted. The profile decides which tests the asset must pass. When a test fails,
-SimSure refines the likely cause, such as the colliders, the mass, or the joint range,
-direction or friction, and tests the asset again. We ran SimSure over eight public 3D
+own. Each asset is first assigned a profile (the paper's specification class), which is rigid
+or articulated, and standing, unposed or mounted. The profile decides which tests the asset must pass. When a test fails,
+SimSure refines the likely cause, such as the colliders, the mass, the rest pose, or the
+joint range, direction or friction, and tests the asset again. We ran SimSure over eight public 3D
 datasets to build SimSure-100K.
 
 <div align="center">
@@ -96,6 +96,12 @@ Both should come out `verified`. The exit code is 0 when the asset is verified a
 it is not. `refine-urdf` runs the same refinement steps as the release, and writes the
 verdict to `out/drawer/release.json`.
 
+Verify an asset downloaded from SimSure-100K (a tar unpacks to `<source>/<id>/`):
+
+```bash
+simsure verify physxverse/<id>/sim/fixed_main/model.xml --prior-dir physxverse/<id>/priors --out out
+```
+
 Refine an asset from one of the source datasets:
 
 ```bash
@@ -136,6 +142,14 @@ simsure verify --engine newton --usd <asset_dir>/model.usdc --export-dir <asset_
 
 `simsure <command> --help` lists every option.
 
+## Using SimSure with coding agents
+
+The `simsure` command works well with coding agents. Every command has `--help`, the exit
+code says whether an asset is verified (0) or not (3), and each failed test writes its
+reason and readings to the record. To check or repair an asset, point your agent at this
+README and [TESTS](docs/TESTS.md), and let it run `simsure verify` and `simsure refine`
+until the asset passes.
+
 ## SimSure-100K
 
 SimSure-100K holds the verified assets from eight public 3D datasets. The paper reports
@@ -161,7 +175,7 @@ simsure/
   sim/            rollouts and scenes
   verify/mujoco/  static and dynamic tests
   verify/newton/  the same tests in Newton
-  refine/         model builder and fixes
+  refine/         model builder and refinements
   sources/        one adapter per source dataset, plus generic URDF and MJCF;
                   base.py is the registry of what differs per source
   runner/         batch runs
@@ -177,7 +191,7 @@ tests/fixtures/   small CC0 / CC BY test objects
 
 - `verify` on MJCF always runs both the static and the dynamic tests. `--static-only`
   works with `--engine newton` only.
-- The grasp test I4 is not included.
+- The grasp test (I4) that produced the released `grasps.json` files is not included yet.
 - Rebuilding a released asset does not always give the same model
   ([REFINEMENTS](docs/REFINEMENTS.md#rebuilding-a-released-asset)).
 - `simsure fetch` has not been tested against every download host yet. Please open an
@@ -186,7 +200,7 @@ tests/fixtures/   small CC0 / CC BY test objects
 - Results can differ across MuJoCo versions and CPU types
   ([CONFIG](docs/CONFIG.md#reproducibility)).
 - Release verdicts come from MuJoCo. Newton agrees on 91% of assets, and on 98% without
-  the A3 test. The remaining differences and two workarounds for the Newton engine are
+  the no-auto-opening test (A3). The remaining differences and two workarounds for the Newton engine are
   described in [NEWTON](docs/NEWTON.md#notes).
 
 ## Coming soon
