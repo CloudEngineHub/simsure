@@ -347,6 +347,42 @@ def test_verify_names_a_released_asset_by_its_dir(tmp_path, monkeypatch):
     (n / "model.xml").write_text("<mujoco/>")
     cli.main(["verify", str(n / "model.xml"), "--out", str(tmp_path / "o")])
     assert seen["oid"] == "mine"
+    # `simsure refine` out dir: <out>/model/model.xml
+    r = tmp_path / "bedside" / "model"
+    r.mkdir(parents=True)
+    (r / "model.xml").write_text("<mujoco/>")
+    cli.main(["verify", str(r / "model.xml"), "--out", str(tmp_path / "o")])
+    assert seen["oid"] == "bedside"
+
+
+def test_verify_names_two_models_in_one_dir_apart(tmp_path, monkeypatch, capsys):
+    """a.xml and b.xml in one dir both wrote `<dir>.json`, the second over the first."""
+    import json
+    from simsure.verify.mujoco import gate_mjcf as G
+
+    def fake(model, oid, out, **kw):
+        Path(out).mkdir(parents=True, exist_ok=True)
+        (Path(out) / f"{oid}.json").write_text(json.dumps({"mjcf": str(model)}))
+        return {"verdict": {"tier": "verified", "failure": None, "accepted": True},
+                "seconds": 0}
+    monkeypatch.setattr(G, "gate_mjcf", fake)
+    d = tmp_path / "mine"
+    d.mkdir()
+    for n in ("a", "b"):
+        (d / f"{n}.xml").write_text("<mujoco/>")
+        assert cli.main(["verify", str(d / f"{n}.xml"), "--out", str(tmp_path / "o")]) == 0
+    assert sorted(p.name for p in (tmp_path / "o").iterdir()) == ["a.json", "b.json"]
+    assert cli.main(["verify", str(d / "a.xml"), "--out", str(tmp_path / "o")]) == 0  # re-run
+    # a different model with the same id is refused, the record kept
+    (tmp_path / "other").mkdir()
+    (tmp_path / "other" / "a.xml").write_text("<mujoco/>")
+    capsys.readouterr()
+    assert cli.main(["verify", str(tmp_path / "other" / "a.xml"),
+                     "--out", str(tmp_path / "o")]) == 1
+    assert "--oid" in capsys.readouterr().err
+    assert json.loads((tmp_path / "o" / "a.json").read_text())["mjcf"] == str(d / "a.xml")
+    assert cli.main(["verify", str(tmp_path / "other" / "a.xml"), "--oid", "a2",
+                     "--out", str(tmp_path / "o")]) == 0
 
 
 def test_global_config_reaches_every_subcommand(monkeypatch, tmp_path, capsys):
@@ -430,8 +466,11 @@ def test_verify_names_a_model_in_the_cwd_by_its_dir_never_empty(tmp_path, monkey
     d = tmp_path / "cab"
     d.mkdir()
     (d / "cabinet.xml").write_text("<mujoco/>")
+    (d / "model.xml").write_text("<mujoco/>")
     monkeypatch.chdir(d)
     assert cli.main(["verify", "cabinet.xml"]) == 0
+    assert seen["oid"] == "cabinet"
+    assert cli.main(["verify", "model.xml"]) == 0
     assert seen["oid"] == "cab"
 
 

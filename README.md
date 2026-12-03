@@ -95,6 +95,9 @@ simsure refine-urdf examples/drawer_urdf/drawer.urdf --out out/drawer
 Both should come out `verified`. The exit code is 0 when the asset is verified and 3 when
 it is not. `refine-urdf` runs the same refinement steps as the release, and writes the
 verdict to `out/drawer/release.json`.
+`verify` writes its record to `out/verify/cabinet.json`, named after the file. A file
+named `model.xml` is named after its asset dir (`<id>/sim/fixed_main/model.xml` → `<id>`);
+`--oid` sets the name.
 
 Refine an asset from one of the source datasets:
 

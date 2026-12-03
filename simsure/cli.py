@@ -306,6 +306,42 @@ def _refine_urdf_release(args, oid: str, copy: list[str] | None) -> int:
     return 0 if v.get("accepted") else 3
 
 
+#: model file names that say nothing about the asset: `verify` names the record by the
+#: dir instead (a released asset: `<id>/sim/fixed_main/model.xml`)
+GENERIC_STEMS = ("model", "model_visual", "model_detached", "model_noexclude", "scene")
+#: dirs of a model's layout that are not the asset's name: `sim/fixed_main/` of a released
+#: asset, `model/` of a `simsure refine` out dir
+LAYOUT_DIRS = ("fixed_main", "sim", "model")
+
+
+def verify_oid(model: Path) -> str:
+    """`verify`'s default record id: the file stem (`cabinet.xml` -> `cabinet`), so two
+    models in one dir get two records. A generic stem (:data:`GENERIC_STEMS`) is named by
+    the first dir up that is not a layout dir: `<id>/sim/fixed_main/model.xml` -> `<id>`."""
+    if model.stem not in GENERIC_STEMS:
+        return model.stem
+    for d in model.resolve().parents:
+        if d.name and d.name not in LAYOUT_DIRS:
+            return d.name
+    return model.stem
+
+
+def _other_model(rec: Path, model: Path) -> str | None:
+    """The model ``rec`` (an existing verify record) was written for, when that is not
+    ``model``: a second model with the same record id would overwrite it."""
+    try:
+        old = json.loads(rec.read_text()).get("mjcf")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not old:
+        return None
+    o = Path(old)
+    # a relative path was relative to the cwd of that run: same name, now missing = same
+    if o.name != model.name or (o.exists() and o.resolve() != model.resolve()):
+        return old
+    return None
+
+
 def cmd_verify(args) -> int:
     if args.engine == "newton":
         if not (args.usd and args.export_dir and args.out):
@@ -321,11 +357,13 @@ def cmd_verify(args) -> int:
         return 1
     from simsure.verify.mujoco.gate_mjcf import gate_mjcf
     model = Path(args.model)
-    # a released asset's model sits at <asset>/sim/fixed_main/: name it by the asset
-    rel = model.resolve().parent
-    oid = args.oid or (rel.parent.parent.name if rel.name == "fixed_main"
-                       and rel.parent.name == "sim" else rel.name or model.stem)
+    oid = args.oid or verify_oid(model)
     out = args.out or model.parent / "verify"
+    clash = _other_model(Path(out) / f"{oid}.json", model)
+    if clash:
+        print(f"simsure verify: {Path(out) / (oid + '.json')} already holds the record of "
+              f"{clash}; pass --oid <name> or another --out", file=sys.stderr)
+        return 1
     # the prior files, when --prior-dir holds any, win over these fields (`canon`)
     info_from = args.info_from
     if info_from is None and (model.parent / "convert_info.json").is_file():
@@ -856,8 +894,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="[newton] warp device (default: cpu; only CPU is validated)")
     s.add_argument("--out", type=Path,
                    help="output dir for records (mujoco default: <model dir>/verify; required for newton)")
-    s.add_argument("--oid", help="asset id for the record (default: the model's dir name, "
-                                 "the asset dir's for <asset>/sim/fixed_main/model.xml; "
+    s.add_argument("--oid", help="asset id for the record, <out>/<oid>.json (default: the "
+                                 "file name, cabinet.xml -> cabinet; for model.xml the asset "
+                                 "dir, <asset>/sim/fixed_main/model.xml -> <asset>; "
                                  "newton: the export dir's name)")
     s.add_argument("--info-from", type=Path,
                    help="[mujoco] take the prior fields from this convert_info.json "
