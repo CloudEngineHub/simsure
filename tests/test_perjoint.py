@@ -174,6 +174,12 @@ def _two_door_cabinet(root: Path) -> Path:
     return src
 
 
+def _notes(b) -> list:
+    """The build's convert notes (CoACD timeouts, fallbacks), for assert messages."""
+    info = Path(b["ship_dir"]) / "convert_info.json"
+    return json.loads(info.read_text()).get("notes", []) if info.exists() else []
+
+
 def _opens(b, tmp_path) -> dict:
     out = {}
     for r in b["joints"]:
@@ -183,16 +189,23 @@ def _opens(b, tmp_path) -> dict:
     return out
 
 
-def test_the_release_model_carves_every_leaf_so_both_doors_open(tmp_path):
+def test_the_release_model_carves_every_leaf_so_both_doors_open(tmp_path, monkeypatch):
     """`hollow` on the multi-joint model carves every leaf, not only the target, so a
     non-target door is not left jammed. Uncarved, a door is stuck; carved,
     both open alone, and the build records which repair each leaf got."""
     pytest.importorskip("coacd")
     pytest.importorskip("manifold3d")
     from simsure.sim import cavity as sim_cavity
+    # TODO(hack): one CoACD thread in this test — multi-threaded CoACD sometimes splits the
+    # opening differently (about 1 run in 78), so the uncarved door is not always inside a
+    # carcass hull — real fix: make multi-threaded decomposition reproducible (find the
+    # race; the hull order is already fixed) — unblock: a repro that captures both splits.
+    # CoACD runs in a child process, which reads this at start.
+    monkeypatch.setenv("OMP_NUM_THREADS", "1")
     src = _two_door_cabinet(tmp_path / "src")
     raw = RMJ.build(OID, "S0", src, tmp_path / "raw", cfor=_cfor(coacd=True))
-    assert not all(_opens(raw, tmp_path / "raw_v").values())
+    raw_open = _opens(raw, tmp_path / "raw_v")
+    assert not all(raw_open.values()), (raw_open, _notes(raw))
     b = RMJ.build(OID, "S0", src, tmp_path / "mj", cfor=_cfor(coacd=True, hollow=True))
     ship = Path(b["ship_dir"])
     assert all(r.get("joint") for r in b["joints"]), b   # variants carve only their own leaf: matched by visuals
@@ -200,7 +213,7 @@ def test_the_release_model_carves_every_leaf_so_both_doors_open(tmp_path):
         assert (r["leaf_repair"] or {}).get("repair") in ("carve", "yield"), r
         J = sim_cavity.Joint(ship, r["joint"])
         assert max((p for q in J.grid() for *_, p in J.overlaps(q)), default=0.0) < 1e-4
-    assert all(_opens(b, tmp_path / "v").values())
+    assert all(_opens(b, tmp_path / "v").values()), _notes(b)
 
 
 def test_keep_ship_copies_the_all_joints_model_at_the_release_arm(tmp_path, monkeypatch):
