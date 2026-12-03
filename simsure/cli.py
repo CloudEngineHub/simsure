@@ -278,6 +278,8 @@ def cmd_refine_urdf(args) -> int:
     name = (rec.get("static") or {}).get("name")
     model = out / "work" / rec["arm"] / oid / name / "model.xml" if name else "(not built)"
     print(f"model: {model}\nrecord: {out / rec['arm'] / (oid + '.json')}")
+    if rec.get("name_map"):
+        print(f"names: {Path(model).parent / 'name_map.json'} (URDF link/joint -> model)")
     if not rec["verdict"].get("verified"):
         _print_reason(rec)
     return 0 if rec["verdict"].get("verified") else 3
@@ -289,18 +291,27 @@ def _refine_urdf_release(args, oid: str, copy: list[str] | None) -> int:
     from simsure.runner import release_run
     from simsure.sources.generic_urdf.to_source import to_source
     from simsure.sources.generic_urdf.urdf_tree import UnsupportedURDF
+    from simsure.core.fileio import atomic_json
+    from simsure.sources.generic_urdf import names
     out = Path(args.out)
     try:
-        to_source(args.urdf, out / "src", oid, args.sidecar, copy)
+        layout = to_source(args.urdf, out / "src", oid, args.sidecar, copy)
     except UnsupportedURDF as e:
         print(f"simsure refine-urdf: unsupported URDF: {e}", file=sys.stderr)
         return 1
     rec = release_run.release("generic_urdf", oid, out, static_only=args.static_only,
                               stage_dir=out / "src")
+    md = rec.get("model_dir")
+    if md and (Path(md) / "model.xml").is_file():
+        # the user's link and joint names -> the final model's (`<model_dir>/name_map.json`)
+        rec["name_map"] = names.write(md, layout)
+        atomic_json(out / "release.json", rec)
     v = rec.get("verdict_v8") or rec.get("verdict") or {}
     print(f"{oid} [release: {' -> '.join(rec['steps'])}]: {v.get('ship_tier')} "
-          f"failure={v.get('failure')}\nmodel: {rec.get('model_dir')}\n"
+          f"failure={v.get('failure')}\nmodel: {md}\n"
           f"record: {out / 'release.json'}")
+    if rec.get("name_map"):
+        print(f"names: {Path(md) / names.FILE} (URDF link/joint -> model)")
     if not v.get("accepted"):
         _print_build_error(out / rec.get("arm", "release_v6"), rec.get("arm", "release_v6"))
     return 0 if v.get("accepted") else 3

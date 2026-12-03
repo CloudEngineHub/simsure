@@ -98,6 +98,9 @@ verdict to `out/drawer/release.json`.
 `verify` writes its record to `out/verify/cabinet.json`, named after the file. A file
 named `model.xml` is named after its asset dir (`<id>/sim/fixed_main/model.xml` → `<id>`);
 `--oid` sets the name.
+The refined model renames links and joints (link `drawer` → body `leaf_abstract_1_m`, joint
+`drawer_slide` → `j_target`). `name_map.json` beside the model, and `name_map` in
+`release.json`, map each URDF link and joint to its model name (`null`: welded).
 
 Refine an asset from one of the source datasets:
 

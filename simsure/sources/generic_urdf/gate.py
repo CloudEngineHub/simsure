@@ -133,6 +133,7 @@ def gate_urdf(urdf: str | Path, oid: str, out: str | Path, *, sidecar=None,
               copy_files=None) -> dict:
     """Front end + gate one object. Returns the record, verdict included."""
     from simsure.sources.generic_urdf.to_source import to_source
+    from simsure.sources.generic_urdf import names
     from simsure.sources.generic_urdf.urdf_tree import UnsupportedURDF
 
     out = Path(out)
@@ -149,6 +150,10 @@ def gate_urdf(urdf: str | Path, oid: str, out: str | Path, *, sidecar=None,
         work = out / "work" / arm / oid
         work.mkdir(parents=True, exist_ok=True)
         rec = gate_one(oid, arm, out / "src", work, dynamic_too)
+        md = work / str((rec.get("static") or {}).get("name"))
+        if (md / "model.xml").is_file():
+            # the user's link and joint names -> the model's (also `<model>/name_map.json`)
+            rec["name_map"] = names.write(md, layout)
     rec["source_urdf"] = str(urdf)
     rec["layout"] = layout
     rec["verdict"] = verdict(rec, expected)
