@@ -1,0 +1,27 @@
+<!-- A small cabinet with one door. Z up, front at +X.
+     Verify it with: simsure verify examples/cabinet_mjcf/cabinet.xml -->
+<mujoco model="example_cabinet">
+  <compiler angle="radian"/>
+  <worldbody>
+    <body name="base">
+      <!-- open-front shell, 0.5 x 0.44 x 0.8 m, wood-like density -->
+      <geom name="bottom" type="box" size="0.25 0.22 0.01" pos="0 0 0.01" density="500"/>
+      <geom name="top" type="box" size="0.25 0.22 0.01" pos="0 0 0.79" density="500"/>
+      <geom name="back" type="box" size="0.01 0.22 0.38" pos="-0.24 0 0.4" density="500"/>
+      <geom name="left" type="box" size="0.24 0.01 0.38" pos="0.01 -0.21 0.4" density="500"/>
+      <geom name="right" type="box" size="0.24 0.01 0.38" pos="0.01 0.21 0.4" density="500"/>
+      <body name="door" pos="0.26 -0.22 0.4">
+        <!-- hinge on the door's -Y edge; +q swings the free edge out to +X -->
+        <joint name="door_hinge" type="hinge" axis="0 0 -1" range="0 1.6"
+               damping="0.5" frictionloss="0.2"/>
+        <geom name="leaf" type="box" size="0.01 0.22 0.39" pos="0 0.22 0" density="500"/>
+        <geom name="handle" type="capsule" fromto="0.04 0.38 -0.06 0.04 0.38 0.06"
+              size="0.01" density="2000"/>
+        <geom name="handle_post_top" type="box" size="0.015 0.006 0.006" pos="0.025 0.38 0.05"
+              density="2000"/>
+        <geom name="handle_post_bottom" type="box" size="0.015 0.006 0.006"
+              pos="0.025 0.38 -0.05" density="2000"/>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

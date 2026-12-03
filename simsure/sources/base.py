@@ -1,0 +1,352 @@
+"""The source registry: every source SimSure reads, and the seam between it and the runners.
+
+:data:`SPECS` holds one :class:`SourceSpec` per source: the release its converter and
+records run under, its asset prefix, how it stages, whether its models carry the friction
+stamp and whether it declares joints. Code that asks "which sources ..." reads it.
+
+`static_run` and `dynamic_run` are the experiment: stage, convert in every arm, gate,
+record. A :class:`Dataset` names the per-source part of that (staging and the converter),
+so a new source is a registry entry rather than a forked runner, and an Artiverse S0 and
+a PhysXVerse S0 are the same question asked of different data.
+
+The release a process runs over (`[run] source`) is set with :func:`activated`, a config
+override that ranks above the user's `simsure.toml`.
+"""
+from __future__ import annotations
+
+import contextlib
+import dataclasses
+import importlib
+import os
+import shutil
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from types import ModuleType
+from typing import Callable, Iterator
+
+from simsure import config as _config
+
+
+@dataclass(frozen=True)
+class Dataset:
+    """How to enumerate, stage and convert one corpus.
+
+    ``stage`` returns the directory the converter should read. A dataset already
+    extracted on disk returns that path unchanged and copies nothing.
+    """
+
+    #: the runner name records carry as `source` (PhysX-Mobility rides `physxverse`)
+    name: str
+    #: ``(oid, arm, out_root, src_root) -> Converter``
+    converter_for: Callable
+    #: ``(oid, dst) -> Path`` — the dir holding the raw model
+    stage: Callable
+    #: ``(oid) -> bool`` — is the raw model already local?
+    is_staged: Callable
+    #: ``(limit: int | None) -> list[str]`` — the default object list
+    ids: Callable
+
+
+def _staged_dataset(spec: "SourceSpec", name: str | None = None,
+                    fetch: ModuleType | None = None) -> Dataset:
+    """A source whose stager (default `spec.stager`) writes the staged contract
+    `refine.convert` reads. Each call runs with the spec's release active: the stagers
+    pick their archive and cache roots from it."""
+    fetch = fetch or spec.stager()
+
+    def active(fn):
+        def call(*a):
+            with activated(spec.name):
+                return fn(*a)
+        return call
+
+    @active
+    def ids(limit=None):
+        # The default population is the whole release; anything narrower is asked for by
+        # name, or a partial run gets reported as the dataset.
+        got = list(fetch.all_ids()) if hasattr(fetch, "all_ids") else list(fetch.load_index())
+        return got[:limit] if limit else got
+
+    # `fetch.<fn>` resolves at call time, so `monkeypatch.setattr(fetch, ...)` reaches it
+    return Dataset(
+        name=name or spec.name,
+        converter_for=spec.converter_for,
+        stage=active(lambda oid, dst: fetch.stage_object(oid, dst)),
+        is_staged=active(lambda oid: fetch.is_staged(oid)),
+        ids=ids,
+    )
+
+
+def _physxverse(spec: "SourceSpec") -> Dataset:
+    """PhysXVerse and PhysX-Mobility (its own stager) run as one corpus: PhysX-Mobility
+    records carry `physxverse`."""
+    return _staged_dataset(spec, name="physxverse")
+
+
+def _generic_urdf(spec: "SourceSpec") -> Dataset:
+    """A user's URDF: no registry. `refine-urdf` stages it (`generic_urdf.to_source`) and
+    hands the runners this dataset through `staged_at`."""
+    def stage(oid: str, dst: Path) -> Path:
+        raise ValueError("generic_urdf: stage a URDF with `simsure refine-urdf`")
+
+    return Dataset(name=spec.name, converter_for=spec.converter_for, stage=stage,
+                   is_staged=lambda oid: False, ids=lambda limit=None: [])
+
+
+def _artiverse(spec: "SourceSpec") -> Dataset:
+    from simsure.sources.artiverse import converter as ladder
+
+    def stage(oid: str, dst: Path) -> Path:
+        """No-op: the extraction is already on disk. Returns the dataset root; the
+        converter resolves `<root>/data/<oid>` itself."""
+        return ladder.DATA_ROOT
+
+    def is_staged(oid: str) -> bool:
+        return (ladder.DATA_ROOT / "data" / oid).is_dir()
+
+    def ids(limit=None):
+        got = ladder.roots(subset=False)
+        return got[:limit] if limit else got
+
+    return Dataset(name="artiverse", converter_for=spec.converter_for, stage=stage,
+                   is_staged=is_staged, ids=ids)
+
+
+def _physx_converter(spec: "SourceSpec", oid, arm, out_root, src_root):
+    """The PhysXVerse converter, naming and recording the asset as ``spec``'s release.
+    `convert.converter_for` is looked up per call, so a test's monkeypatch reaches it."""
+    from simsure.refine.convert import build as CB
+    rel = SPECS[spec.release]
+    return CB.converter_for(oid, arm, out_root, src_root=src_root, release=rel.name,
+                                 prefix=rel.prefix)
+
+
+def _own_converter(spec: "SourceSpec", oid, arm, out_root, src_root):
+    """The PhysXVerse converter, naming and recording the asset as ``spec`` itself
+    (a user's URDF is not a PhysXVerse asset)."""
+    from simsure.refine.convert import build as CB
+    return CB.converter_for(oid, arm, out_root, src_root=src_root, release=spec.name,
+                            prefix=spec.prefix)
+
+
+def _artiverse_converter(spec: "SourceSpec", oid, arm, out_root, src_root):
+    from simsure.sources.artiverse import converter as ladder
+    return ladder.converter_for(oid, arm, out_root, src_root=src_root)
+
+
+def _module(name: str) -> Callable[[], ModuleType]:
+    return lambda: importlib.import_module(name)
+
+
+@dataclass(frozen=True)
+class SourceSpec:
+    """One source: what the runners, the refiner and the export need to know about it."""
+
+    name: str
+    #: the release its converter and records run under: `[run] source` while it runs and
+    #: the converter's `source` field. A release names itself.
+    release: str = "physxverse"
+    #: asset-name prefix the converter gives a release's models (`px_`, `pxm_`)
+    prefix: str | None = None
+    #: staged by its :class:`Dataset` into `<root>/<oid>/` (the PhysX staged contract)
+    family: bool = False
+    #: its release models carry the per-material friction stamp (`refine.friction`).
+    #: Objaverse rigid bakes mu into its own converter, so the stamp cannot recover it.
+    stamped: bool = False
+    #: its converter declares the joints the export maps (`dataset.corpus`)
+    jointed: bool = False
+    #: the module that stages one raw object of a release (`stage_object`, `is_staged`,
+    #: `raw_cache_dir`, `load_index`)
+    stager: Callable[[], ModuleType] | None = None
+    #: builds the runner :class:`Dataset`, for sources the corpus runners read
+    dataset: Callable[["SourceSpec"], Dataset] | None = None
+    #: ``(spec, oid, arm, out_root, src_root) -> Converter``
+    converter: Callable = _physx_converter
+    #: the release a range rebuild (`refine.finalize`) converts under. The released Objaverse-art
+    #: models were rebuilt under PhysXVerse (`px_` names, `source: physxverse`), and a
+    #: rebuild reproduces them.
+    rebuild_release: str | None = None
+
+    def converter_for(self, oid: str, arm: str, out_root: Path, src_root: Path | None = None):
+        """``(oid, arm, out_root, src_root) -> Converter`` of this source."""
+        return self.converter(self, oid, arm, out_root, src_root)
+
+    def rebuild_converter_for(self, oid: str, arm: str, out_root: Path,
+                              src_root: Path | None = None):
+        """:meth:`converter_for` under :attr:`rebuild_release` (the range rebuild)."""
+        s = dataclasses.replace(self, release=self.rebuild_release or self.release)
+        return s.converter_for(oid, arm, out_root, src_root)
+
+
+def _release(name: str, prefix: str, stager: str, **kw) -> SourceSpec:
+    return SourceSpec(name, release=name, prefix=prefix, family=True, stamped=True,
+                      jointed=True, stager=_module(stager), dataset=kw.pop("dataset", _staged_dataset), **kw)
+
+
+#: every source `simsure` knows, in CLI order
+SPECS: dict[str, SourceSpec] = {s.name: s for s in (
+    _release("physxverse", "px", "simsure.sources.physxverse.fetch", dataset=_physxverse),
+    _release("physxmobility", "pxm", "simsure.sources.physxmobility.fetch",
+             dataset=_physxverse),
+    _release("uniphys", "up", "simsure.sources.uniphys.fetch"),
+    SourceSpec("artiverse", stamped=True, jointed=True, dataset=_artiverse,
+               converter=_artiverse_converter),
+    SourceSpec("grutopia", stamped=True),
+    # SimReady and Palatial share one package layout and adapter; `simready.paths` picks
+    # the package root from the active release.
+    _release("simready", "sr", "simsure.sources.simready.fetch"),
+    _release("palatial", "pal", "simsure.sources.simready.fetch"),
+    # the Objaverse articulable wave, rebuilt from the joint export by `objaverse.art`
+    _release("objaverse_art", "ova", "simsure.sources.objaverse.art",
+             rebuild_release="physxverse"),
+    SourceSpec("objaverse_rigid"),
+    SourceSpec("generic_urdf", prefix="urdf", stamped=True, dataset=_generic_urdf,
+               converter=_own_converter),
+    SourceSpec("generic_mjcf"),
+)}
+#: the releases: sources with their own `[run] source`, asset prefix and stager
+RELEASES = tuple(n for n, s in SPECS.items() if s.release == n)
+#: the default source and release
+DEFAULT = "physxverse"
+#: sources the corpus runners read (a :class:`Dataset`)
+NAMES = tuple(n for n, s in SPECS.items() if s.dataset is not None)
+
+
+def spec(name: str) -> SourceSpec:
+    if name not in SPECS:
+        raise ValueError(f"unknown source {name!r}; known: {', '.join(SPECS)}")
+    return SPECS[name]
+
+
+def active() -> str:
+    """The release this process runs over (`[run] source`, default PhysXVerse)."""
+    name = (_config.load().run.source or DEFAULT).strip()
+    if name not in RELEASES:
+        raise ValueError(f"unknown [run] source {name!r}; known: {sorted(RELEASES)}")
+    return name
+
+
+@contextlib.contextmanager
+def activated(source: str) -> Iterator[SourceSpec]:
+    """Run the block over ``source``'s release (`[run] source`, set above the TOML file
+    with `config.overrides`)."""
+    s = spec(source)
+    with _config.overrides({"run.source": s.release}):
+        yield s
+
+
+_DATASETS: dict[str, Dataset] = {}
+
+
+def get(name: "str | Dataset | None" = None) -> Dataset:
+    """The source's runner :class:`Dataset`, built once per process (the builders import
+    heavy modules). A :class:`Dataset` passes through: a caller that staged the object
+    itself (`staged_at`) hands the runners that one."""
+    if isinstance(name, Dataset):
+        return name
+    s = spec(name or DEFAULT)
+    if s.dataset is None:
+        raise ValueError(f"{s.name}: no corpus runner; known: {', '.join(NAMES)}")
+    if s.name not in _DATASETS:
+        _DATASETS[s.name] = s.dataset(s)
+    return _DATASETS[s.name]
+
+
+def staged_at(ds: Dataset, root: Path) -> Dataset:
+    """``ds`` reading an already staged ``<root>/<oid>/`` (`--stage-dir`)."""
+    root = Path(root)
+    return dataclasses.replace(ds, stage=lambda _oid, _dst: root, is_staged=lambda _oid: True)
+
+
+# ----------------------------------------------------------------------------- build
+def stage_for_rebuild(row: dict, scratch: Path):
+    """(src_root, oid, converter_for) of a range rebuild: the source's own staging and
+    its :meth:`SourceSpec.rebuild_converter_for`."""
+    s = spec(row["source"])
+    if s.name == "grutopia":
+        from simsure.sources.grutopia import archive as ar, catalog as cat
+        from simsure.sources.grutopia.fetch import stage_object
+        o = cat.find(row["id"])
+        root = stage_object(o, scratch / "stage", src=ar.open_source(o.archive))
+        return root, o.oid, s.rebuild_converter_for
+    ds = get(s.name)
+    return ds.stage(row["id"], scratch / "src"), row["id"], s.rebuild_converter_for
+
+
+# ------------------------------------------------------------------- the CLI registry
+def _copy_tree(src: Path, dst: Path) -> Path:
+    if Path(src).resolve() != Path(dst).resolve():
+        shutil.rmtree(dst, ignore_errors=True)
+        shutil.copytree(src, dst, symlinks=False)
+    return Path(dst)
+
+
+def stage(source: str, oid: str, out: Path | None, *, copy: bool = True) -> Path:
+    """Stage one object of ``source``; returns the dir holding it.
+
+    With ``copy`` and ``out`` the object lands under ``out`` in the layout `simsure refine
+    --stage-dir out` reads: `<out>/<oid>/` (PhysX family, SimReady, Objaverse art,
+    GRUtopia: the oid, plus its row in `<out>/catalog.json`), `<out>/data/<oid>/`
+    (Artiverse, read in place from its root), `<out>/work/<uid>/` +
+    `<out>/intake/routes.json` (Objaverse rigid). Without ``out`` the object only lands in
+    the source's own cache."""
+    s = spec(source)
+    out = Path(out) if out is not None else None
+    if s.family:
+        ds = get(source)
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
+            root = Path(ds.stage(oid, out if out is not None else Path(tmp)))
+            if out is None and root == Path(tmp):
+                raise ValueError(f"{source}: the raw cache is off; give --out")
+            if copy and out is not None and root.resolve() != out.resolve():
+                return _copy_tree(root / oid, out / oid)
+            return root / oid
+    if source == "artiverse":
+        from simsure.sources import artiverse
+        src = artiverse.root() / "data" / oid
+        if not src.is_dir():
+            raise FileNotFoundError(f"artiverse {oid}: not under {src.parent} "
+                                    "(simsure fetch artiverse --ids ...)")
+        return _copy_tree(src, out / "data" / oid) if copy and out is not None else src
+    if source == "grutopia":
+        from simsure.sources.grutopia import catalog as cat
+        from simsure.sources.grutopia.fetch import stage_object
+        o = cat.find(oid)
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
+            # no `src`: the archive is opened by `extract`, only on a cache miss
+            root = Path(stage_object(o, out if out is not None else Path(tmp)))
+            if out is None and root == Path(tmp):
+                raise ValueError("grutopia: the stage cache is off; give --out")
+            if out is not None:
+                cat.add_rows(out / cat.STAGED_CATALOG, [o])
+            if copy and out is not None and root.resolve() != out.resolve():
+                return _copy_tree(root / o.oid, out / o.oid)
+            return root / o.oid
+    if source == "objaverse_rigid":
+        from simsure.sources.objaverse import rigid
+        if not copy or out is None:
+            if not rigid.is_staged(oid):
+                r = rigid.emit_rigid(oid)
+                if not r.get("ok"):
+                    raise RuntimeError(f"objaverse_rigid {oid}: {r.get('why')}")
+            return rigid.work(oid)
+        return rigid.work(oid, rigid.stage(oid, out))
+    if source == "generic_urdf":
+        if out is None:
+            raise ValueError("generic_urdf: give --out")
+        from simsure.sources.generic_urdf.to_source import to_source
+        urdf = Path(oid)
+        to_source(urdf, out, urdf.stem)
+        return out / urdf.stem
+    raise ValueError("generic_mjcf: nothing to stage; pass the model.xml to `simsure verify`")
+
+
+def fetch(source: str, ids: list[str] | None = None, out: Path | None = None) -> dict:
+    """Download ``source`` (or its ``ids``) from where the source itself hosts it
+    (`sources.download`; nothing is re-hosted). Returns a small report."""
+    from simsure.sources import download
+    if source not in download.FETCHERS:
+        raise ValueError(f"{source}: nothing to fetch (bring your own files)")
+    return download.FETCHERS[source](list(ids) if ids else None,
+                                     Path(out) if out is not None else None)

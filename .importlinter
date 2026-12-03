@@ -1,0 +1,55 @@
+; Import-layer contract. Run: lint-imports
+; tests/test_import_layers.py reads the `layers` list below for its AST fallback, and also
+; checks the load-time rule import-linter cannot see: core, priors.reader, priors.records,
+; sim and verify.newton never import mujoco at module load (sim may import it lazily).
+
+[importlinter]
+root_package = simsure
+include_external_packages = True
+
+; Higher layers first. Lower layers never import higher ones, lazy imports included.
+; `a : b` = siblings that may import each other (dataset reads runner.records_io).
+; render sits low so verify (force_probe video), priors.author and dataset can all use it.
+[importlinter:contract:layers]
+name = simsure layers: core < priors < sim < verify < refine < sources < runner, dataset < cli
+type = layers
+containers = simsure
+layers =
+    cli
+    runner : dataset
+    sources
+    refine
+    verify
+    sim
+    priors
+    render
+    core
+    config
+; verify imports neither sources nor refine: it checks built models. Building lives in
+; refine (refine.multijoint builds the all-joints model); the runners and source gates
+; resolve the source's converter and hand it down (`cfor`).
+; refine.finalize gets its stager injected (`runner.release_run`).
+
+[importlinter:contract:verify-not-refine]
+name = verify never imports refine
+type = forbidden
+source_modules =
+    simsure.verify
+forbidden_modules =
+    simsure.refine
+
+[importlinter:contract:engines-independent]
+name = verify.mujoco and verify.newton are independent
+type = independence
+modules =
+    simsure.verify.mujoco
+    simsure.verify.newton
+
+[importlinter:contract:core-no-mujoco]
+name = core never imports mujoco
+type = forbidden
+source_modules =
+    simsure.core
+    simsure.config
+forbidden_modules =
+    mujoco

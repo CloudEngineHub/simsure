@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- A small cabinet with one drawer. Z up, front at +X; meshes in metres.
+     Refine it with: simsure refine-urdf examples/drawer_urdf/drawer.urdf (see README) -->
+<robot name="example_drawer">
+  <link name="carcass">
+    <visual><geometry><mesh filename="meshes/carcass.obj"/></geometry></visual>
+  </link>
+  <link name="drawer">
+    <visual><geometry><mesh filename="meshes/drawer.obj"/></geometry></visual>
+  </link>
+  <joint name="drawer_slide" type="prismatic">
+    <parent link="carcass"/>
+    <child link="drawer"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0" upper="0.3" effort="100" velocity="1"/>
+  </joint>
+</robot>

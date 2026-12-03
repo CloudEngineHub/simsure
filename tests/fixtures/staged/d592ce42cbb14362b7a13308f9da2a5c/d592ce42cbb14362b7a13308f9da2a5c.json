@@ -1,0 +1,124 @@
+{
+  "object_name": "Wall cabinet with a single hinged door",
+  "category": "cabinet",
+  "dimension": "84.5682*51.3219*90",
+  "parts": [
+    {
+      "label": 0,
+      "name": "base"
+    },
+    {
+      "label": 1,
+      "name": "leaf"
+    },
+    {
+      "label": 2,
+      "name": "leaf"
+    }
+  ],
+  "group_info": {
+    "0": [
+      0
+    ],
+    "1": [
+      [
+        1,
+        2
+      ],
+      "0",
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.683362,
+        0.427967,
+        0.462888,
+        0.0,
+        0.5411268065124442
+      ],
+      "C"
+    ]
+  },
+  "authored": {
+    "uid": "d592ce42cbb14362b7a13308f9da2a5c",
+    "package": "pkg",
+    "stage_version": 1,
+    "up_raw": null,
+    "joints": [
+      {
+        "authored": "joint_base_leaf",
+        "type": "revolute",
+        "group": 1,
+        "parent_group": 0,
+        "labels": [
+          1,
+          2
+        ],
+        "review": {
+          "build": "b2",
+          "author": "qwen",
+          "author_model": "qwen3.8-27b",
+          "reviewer": "gpt-6.1-sol",
+          "verdict": "keep",
+          "confidence": 4,
+          "problems": [
+            {
+              "kind": "interpenetration",
+              "severity": "minor",
+              "detail": "Brief overlap near the closed-position jamb reaches 7% of the orange surface, then clears."
+            }
+          ],
+          "reasoning": "The complete door rotates outward about its vertical edge opposite the handle and remains attached throughout the sweep. The brief initial overlap is localized near the jamb, not substantial passage through the cabinet.",
+          "first_review": {
+            "accept": true,
+            "confidence": 5,
+            "by": null
+          },
+          "static_check": "collides",
+          "template": null,
+          "anchor": "rest"
+        }
+      }
+    ],
+    "skipped_joints": [],
+    "welded": [],
+    "zero_travel": [],
+    "limits_swapped": [],
+    "dropped_pieces": [],
+    "parts": [
+      {
+        "label": 0,
+        "name": "base",
+        "source_file": "./meshes/base_P1.glb",
+        "rgba": [
+          0.058823529411764705,
+          0.054901960784313725,
+          0.043137254901960784,
+          1.0
+        ]
+      },
+      {
+        "label": 1,
+        "name": "leaf",
+        "source_file": "./meshes/leaf_P2.glb",
+        "rgba": [
+          0.2823529411764706,
+          0.24705882352941178,
+          0.13725490196078433,
+          1.0
+        ]
+      },
+      {
+        "label": 2,
+        "name": "leaf",
+        "source_file": "./meshes/leaf_P2.glb",
+        "rgba": [
+          0.058823529411764705,
+          0.054901960784313725,
+          0.043137254901960784,
+          1.0
+        ]
+      }
+    ]
+  }
+}

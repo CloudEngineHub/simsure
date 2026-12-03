@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "SimSure"
+type: software
+license: MIT
+version: 0.1.0
+date-released: "2026-12-03"
+url: "https://sjauhri.github.io/simsure/"
+identifiers:
+  - type: url
+    value: "https://arxiv.org/abs/2612.04156"
+    description: arXiv paper
+repository-code: "https://github.com/sjauhri/simsure"
+authors:
+  - family-names: Jauhri
+    given-names: Snehal
+  - family-names: Schmid
+    given-names: Katharina
+  - family-names: Nießner
+    given-names: Matthias
+  - family-names: Dai
+    given-names: Angela
+preferred-citation:
+  type: article
+  title: "SimSure: Towards Behavior Guarantees for Interactive 3D Assets"
+  authors:
+    - family-names: Jauhri
+      given-names: Snehal
+    - family-names: Schmid
+      given-names: Katharina
+    - family-names: Nießner
+      given-names: Matthias
+    - family-names: Dai
+      given-names: Angela
+  year: 2026
+  journal: "arXiv preprint arXiv:2612.04156"
+  url: "https://arxiv.org/abs/2612.04156"
+  identifiers:
+    - type: url
+      value: "https://arxiv.org/abs/2612.04156"
+      description: arXiv
+    - type: url
+      value: "https://sjauhri.github.io/simsure/"
+      description: Project page

@@ -1,0 +1,108 @@
+# simsure.toml: every config key, with its default.
+#
+# Where simsure looks: `--config FILE`, else $SIMSURE_CONFIG, else
+# ~/.config/simsure/simsure.toml (or $XDG_CONFIG_HOME/simsure/simsure.toml).
+#
+# Precedence, highest first:
+#   1. the command's own choices (<source>, --stage-dir, --out)
+#   2. this file
+#   3. SIMSURE_<SECTION>_<KEY> env, e.g. SIMSURE_PATHS_RESULTS, SIMSURE_RUN_BUDGETS_DYN_S,
+#      SIMSURE_SOURCES_GRUTOPIA_CATALOG (lists: comma-separated)
+#
+# Commented keys default to unset (None): the code then uses its own fallback, never a
+# cluster path. Paths expand "~" and $VARS. `simsure doctor` prints which config file it read.
+
+[paths]
+# results = "/data/simsure/results"       # per-run results (records, models)
+# export = "/data/simsure/export"         # dataset export root
+# scratch = "/data/simsure/scratch"       # export scratch
+
+[priors]
+# overlay_root = "/data/simsure/priors"   # per-asset prior overlays, read before <asset>/priors/
+
+[cache]
+root = "~/.cache/simsure"                 # user cache root (default: $XDG_CACHE_HOME/simsure)
+# hulls = "~/.cache/simsure/hulls"        # CoACD hull cache; unset = <root>/hulls; "off" = no disk cache
+readonly = false                          # read hull hits, never store misses
+# write = "/scratch/hulls"                # second tier: new hulls go here and are read first
+coacd_memo = 256                          # in-memory CoACD memo entries
+
+[refine]
+friction_scale = 1.0                      # S12/S13 friction sweep multiplier
+joint_noslip = true                       # no-slip joint fix (A/B switch)
+rest_clear = true                         # rest-pose clearance fix (A/B switch)
+lid_mode = "joint"                        # "joint" or "detached"
+coacd_budget_s = 60.0                     # CoACD timeout before the GSD fallback
+
+[run]
+# source = "physxverse"                   # source when no CLI <source> is given
+# keep_models = "/data/simsure/models"    # keep every built model here
+# code_sha = "abc1234"                    # sha written into records, over the git HEAD; unset = HEAD, else version
+
+[run.budgets]
+convert_s = 3600                          # per-object budget, arms that run CoACD
+object_s = 300                            # per-object budget, other arms
+# dyn_s = 3600                            # dynamic-tier budget; unset = max(900, 225 * n_arms)
+perjoint_s = 600.0                        # per-joint sweep budget
+
+[v8]
+# Rule switches of the v8 apply step; defaults = the release. Recorded per result as `config`.
+d5_sources = ["uniphys"]                  # sources whose job-A joint flags are D5-welded
+interior_classes = ["fused", "handle_only", "panel_no_box", "front_only", "no_interior"]  # item-4 classes repaired/welded
+d5_lid_exempt = false                     # flagged lids passing the detached-lid test skip D5
+repairs = []                              # item-4 repairs that ship: "split", "reseg"
+lids_unflagged_only = true                # detached lid mode only for unflagged lids
+keep_released_regressed = true            # an asset our steps regressed keeps its released model
+one_timeout_s = 10800                     # the final steps' share of one asset's release budget
+
+# [sources.<name>]: where each source's inputs live. Every source accepts every key below;
+# each source reads only the keys noted. Cache keys accept "off".
+#   root         dataset root (artiverse, simready, palatial; objaverse: unpacked export)
+#   parts        parts dir (physxverse, grutopia)
+#   cache        raw download/stage cache (physxverse, uniphys, simready, objaverse)
+#   stage_cache  staged-object cache (grutopia)
+#   catalog      catalog file (grutopia)
+#   work         scratch work dir (grutopia, objaverse)
+#   results      per-source results root (grutopia)
+#   prior_root   per-source prior dir (artiverse)
+#   archive      source archive file (physxmobility)
+#   glb_cache    GLB cache (objaverse)
+#   keep_zips    keep downloaded zips (uniphys), default false
+
+[sources.physxverse]
+# parts = "/data/physxverse/parts"
+# cache = "/data/physxverse/raw"
+
+[sources.physxmobility]
+# archive = "/data/physxmobility/physxmobility.zip"
+# cache = "/data/physxmobility/raw"
+
+[sources.uniphys]
+# cache = "/data/uniphys/raw"
+keep_zips = false
+# HF access token: set HF_TOKEN in the env (read by huggingface_hub), never in this file.
+
+[sources.artiverse]
+# root = "/data/artiverse"
+# prior_root = "/data/artiverse/priors"
+
+[sources.grutopia]
+# catalog = "/data/grutopia/catalog.json"
+# parts = "/data/grutopia/parts"
+# stage_cache = "/data/grutopia/stage"
+# results = "/data/grutopia/results"
+# work = "/tmp/grutopia_work"
+
+[sources.simready]
+# root = "/data/simready"
+# cache = "/data/simready/raw"
+
+[sources.palatial]
+# root = "/data/palatial"
+# cache = "/data/palatial/raw"
+
+[sources.objaverse]
+# root = "/data/objaverse/export"         # unpacked joint export
+# work = "/tmp/objaverse_work"
+# cache = "/data/objaverse/staged"
+# glb_cache = "/data/objaverse/glbs"

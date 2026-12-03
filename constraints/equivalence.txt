@@ -1,0 +1,35 @@
+# Exact versions of the research env (Python 3.11.15) that produced the SimSure-100K
+# release and the equivalence reference outputs. Install with:
+#   pip install -e ".[refine,usd,fetch,render,dev]" -c constraints/equivalence.txt
+# Newton runs in its own env: constraints/newton.txt.
+#
+# base
+numpy==2.4.6
+scipy==1.17.1
+trimesh==4.12.2
+networkx==3.6.1
+mujoco==3.5.0
+pillow==11.3.0
+nltk==3.9.4
+# [refine]
+coacd==1.0.11
+manifold3d==3.5.4
+libigl==2.6.3
+pygltflib==1.16.5
+fast-simplification==0.1.13
+scikit-image==0.26.0
+shapely==2.1.2
+# [usd]
+usd-core==26.8
+# [fetch]
+huggingface_hub==1.21.0
+requests==2.34.2
+# [render]
+imageio==2.37.3
+imageio-ffmpeg==0.6.0
+# [vlm] / [vlm-local]
+anthropic==1.0.0
+torch==2.7.1
+transformers==5.15.1
+# [dev]: pytest 9.1.1 in cgf; pytest-timeout and import-linter are not in cgf, so unpinned
+pytest==9.1.1

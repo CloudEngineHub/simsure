@@ -1,0 +1,195 @@
+{
+  "object_name": "DVD case",
+  "category": "dvd_case",
+  "dimension": "12.8936*2.58299*19",
+  "parts": [
+    {
+      "label": 0,
+      "name": "base"
+    },
+    {
+      "label": 1,
+      "name": "base"
+    },
+    {
+      "label": 2,
+      "name": "base"
+    },
+    {
+      "label": 3,
+      "name": "base"
+    },
+    {
+      "label": 4,
+      "name": "base"
+    },
+    {
+      "label": 5,
+      "name": "leaf"
+    },
+    {
+      "label": 6,
+      "name": "leaf"
+    },
+    {
+      "label": 7,
+      "name": "leaf"
+    }
+  ],
+  "group_info": {
+    "0": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "1": [
+      [
+        5,
+        6,
+        7
+      ],
+      "0",
+      [
+        0.0,
+        -1.0,
+        0.0,
+        -0.060016,
+        0.09493,
+        0.012854,
+        0.0,
+        0.6666682256233312
+      ],
+      "C"
+    ]
+  },
+  "authored": {
+    "uid": "015e1461452a4b4aa79048cd192c52e7",
+    "package": "pkg",
+    "stage_version": 1,
+    "up_raw": null,
+    "joints": [
+      {
+        "authored": "joint_base_leaf",
+        "type": "revolute",
+        "group": 1,
+        "parent_group": 0,
+        "labels": [
+          5,
+          6,
+          7
+        ],
+        "review": {
+          "build": "b1",
+          "author": "opus",
+          "author_model": "opus-5.5",
+          "reviewer": "gpt-6.1-sol",
+          "verdict": "keep",
+          "confidence": 5,
+          "problems": [],
+          "reasoning": "The front cover rotates about its spine-side edge and opens away from the back cover. Across the sweep and close-ups, it stays attached without substantial interpenetration; the textured views show a usable, complete case.",
+          "first_review": null,
+          "static_check": "ok",
+          "template": "side_hinged_door",
+          "anchor": "rest"
+        }
+      }
+    ],
+    "skipped_joints": [],
+    "welded": [],
+    "zero_travel": [],
+    "limits_swapped": [],
+    "dropped_pieces": [],
+    "parts": [
+      {
+        "label": 0,
+        "name": "base",
+        "source_file": "./meshes/base_P1.glb",
+        "rgba": [
+          0.5647058823529412,
+          0.5647058823529412,
+          0.5647058823529412,
+          1.0
+        ]
+      },
+      {
+        "label": 1,
+        "name": "base",
+        "source_file": "./meshes/base_P1.glb",
+        "rgba": [
+          0.4,
+          0.4,
+          0.4,
+          1.0
+        ]
+      },
+      {
+        "label": 2,
+        "name": "base",
+        "source_file": "./meshes/base_P4.glb",
+        "rgba": [
+          0.5647058823529412,
+          0.5647058823529412,
+          0.5647058823529412,
+          1.0
+        ]
+      },
+      {
+        "label": 3,
+        "name": "base",
+        "source_file": "./meshes/base_P4.glb",
+        "rgba": [
+          0.3764705882352941,
+          0.3764705882352941,
+          0.3764705882352941,
+          1.0
+        ]
+      },
+      {
+        "label": 4,
+        "name": "base",
+        "source_file": "./meshes/base_P5.glb",
+        "rgba": [
+          0.4,
+          0.4,
+          0.4,
+          1.0
+        ]
+      },
+      {
+        "label": 5,
+        "name": "leaf",
+        "source_file": "./meshes/leaf_P2.glb",
+        "rgba": [
+          0.4,
+          0.4,
+          0.4,
+          1.0
+        ]
+      },
+      {
+        "label": 6,
+        "name": "leaf",
+        "source_file": "./meshes/leaf_P2.glb",
+        "rgba": [
+          0.4,
+          0.4,
+          0.4,
+          1.0
+        ]
+      },
+      {
+        "label": 7,
+        "name": "leaf",
+        "source_file": "./meshes/leaf_P3.glb",
+        "rgba": [
+          0.5647058823529412,
+          0.5647058823529412,
+          0.5647058823529412,
+          1.0
+        ]
+      }
+    ]
+  }
+}

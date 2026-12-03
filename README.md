@@ -1,0 +1,214 @@
+<div align="center">
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo_dark.png">
+  <img alt="SimSure" src="docs/images/logo_light.png" width="360"/>
+</picture>
+<br/>
+<b>Towards Behavior Guarantees for Interactive 3D Assets</b>
+<br/><br/>
+<a href="https://arxiv.org/pdf/2612.04156"><img alt="Paper" src="docs/images/button_paper.svg"/></a>
+<a href="https://arxiv.org/abs/2612.04156"><img alt="arXiv" src="docs/images/button_arxiv.svg"/></a>
+<a href="https://sjauhri.github.io/simsure/"><img alt="Website" src="docs/images/button_website.svg"/></a>
+<a href="https://huggingface.co/collections/3dailab/simsure"><img alt="Dataset" src="docs/images/button_data.svg"/></a>
+<a href="https://youtu.be/LwmY36Y4wng"><img alt="Video" src="docs/images/button_video.svg"/></a>
+</p>
+</div>
+
+<div align="center">
+<img src="docs/images/teaser.jpg" width="1000"/>
+</div>
+
+SimSure tests whether a 3D asset behaves correctly in a physics simulator. For example, a
+cabinet should stay upright when you pull its door, and a door should not swing open on its
+own. Each asset is first assigned a profile, which is rigid or articulated, and standing,
+unposed or mounted. The profile decides which tests the asset must pass. When a test fails,
+SimSure refines the likely cause, such as the colliders, the mass, or the joint range,
+direction or friction, and tests the asset again. We ran SimSure over eight public 3D
+datasets to build SimSure-100K.
+
+<div align="center">
+<img src="docs/images/spec_refine.jpg" width="1000"/>
+</div>
+
+This repository has code for:
+
+- **Verifier** (MuJoCo): runs the tests and reports why an asset failed.
+  [TESTS](docs/TESTS.md), [PROFILES](docs/PROFILES.md)
+- **Refiner**: builds a simulation model from a source asset and applies the refinements.
+  [REFINEMENTS](docs/REFINEMENTS.md)
+- **Dataset tools**: downloading source assets, batch runs, and the SimSure-100K export.
+  [DATASET](docs/DATASET.md), [CONFIG](docs/CONFIG.md)
+- **Newton verifier**: the same tests on the USD model in Newton.
+  [NEWTON](docs/NEWTON.md)
+
+## Install
+
+Python 3.11+.
+
+```bash
+git clone https://github.com/sjauhri/simsure && cd simsure
+pip install -e .                 # verifier
+pip install -e ".[refine]"       # verifier + refiner
+simsure doctor --fetch-wordnet   # check versions, download WordNet
+```
+
+To reproduce the released assets exactly, install the pinned versions:
+
+```bash
+pip install -e ".[refine,usd,fetch,render,dev]" -c constraints/equivalence.txt
+```
+
+Results depend on the MuJoCo version, so MuJoCo is pinned to 3.5.
+
+Optional extras:
+
+| Extra | For |
+|---|---|
+| `refine` | `refine`, `refine-urdf`, `run`, `finalize` |
+| `usd` | the SimReady, Palatial and GRUtopia sources |
+| `fetch` | `fetch`, and staging PhysXVerse or GRUtopia assets |
+| `render` | images in exports |
+| `vlm`, `vlm-local` | `prior author` (Anthropic API or a local model) |
+| `dev` | tests |
+
+If an extra is missing, the command says which one before it starts.
+Data and cache paths go in a config file: copy `configs/simsure.example.toml`
+([CONFIG](docs/CONFIG.md)).
+
+## Quickstart
+
+`examples/` has two small assets.
+
+Verify an MJCF model:
+
+```bash
+simsure verify examples/cabinet_mjcf/cabinet.xml --out out/verify
+```
+
+Refine and verify a URDF:
+
+```bash
+simsure refine-urdf examples/drawer_urdf/drawer.urdf --out out/drawer
+```
+
+Both should come out `verified`. The exit code is 0 when the asset is verified and 3 when
+it is not. `refine-urdf` runs the same refinement steps as the release, and writes the
+verdict to `out/drawer/release.json`.
+
+Refine an asset from one of the source datasets:
+
+```bash
+simsure fetch physxverse --ids ids.txt
+simsure refine physxverse <id> --out runs/physxverse/<id>
+simsure judge runs/physxverse/<id>                                   # final verdict
+simsure export runs/physxverse/<id> --source physxverse --out export # dataset format
+```
+
+To rebuild a SimSure-100K asset, also pass its priors:
+`--prior-dir <asset>/priors --joint-flags <asset>/priors/joint_flags.json`.
+Most rebuilds match the released asset. The exceptions are listed in
+[REFINEMENTS](docs/REFINEMENTS.md#rebuilding-a-released-asset).
+
+To run many assets, use `run`. It starts one process per asset. Running it again skips
+finished ids and retries failed ones.
+
+```bash
+simsure run physxverse --ids ids.txt --out runs/physxverse --prior-root <priors> --shard 0 --of 8
+simsure export runs/physxverse --source physxverse --out export/physxverse \
+    --prior-root <priors> --joint-flags flags.jsonl
+```
+
+Apply only the final steps (range rebuild, friction cap, welds, hull merge, lids) to a
+model you already have:
+
+```bash
+simsure finalize <asset_dir> --source physxverse --id <id> --out runs/final
+```
+
+Verify in Newton. Newton needs its own environment
+([NEWTON](docs/NEWTON.md#install-and-run)). `simsure usd` writes the asset's USD model first.
+
+```bash
+simsure usd <asset_dir>                     # <asset_dir>/model.usdc (+ Textures/)
+simsure verify --engine newton --usd <asset_dir>/model.usdc --export-dir <asset_dir> --out out/
+```
+
+`simsure <command> --help` lists every option.
+
+## SimSure-100K
+
+SimSure-100K holds the verified assets from eight public 3D datasets. The paper reports
+104,904 distinct assets. The release on Hugging Face has 106,687, of which 24,652 are
+articulated. Each asset comes with an MJCF model for MuJoCo, a URDF, its test results and
+the priors the refiner used, so `simsure refine` can rebuild it. The visual meshes stay
+with the source datasets, and a script in the dataset repo downloads them and places them
+on our assets. Each asset keeps the license of its source dataset.
+
+- [3dailab/SimSure-100K](https://huggingface.co/datasets/3dailab/SimSure-100K): most assets.
+- [3dailab/SimSure-100K-terms](https://huggingface.co/datasets/3dailab/SimSure-100K-terms):
+  assets from ShapeNet-family datasets and 3D-FUTURE, available after you accept their terms.
+
+The file format is described in [DATASET](docs/DATASET.md).
+
+## Repository layout
+
+```
+configs/          example config with every key
+simsure/
+  core/           thresholds, profiles, verdicts (no MuJoCo)
+  priors/         VLM prior files
+  sim/            rollouts and scenes
+  verify/mujoco/  static and dynamic tests
+  verify/newton/  the same tests in Newton
+  refine/         model builder and fixes
+  sources/        one adapter per source dataset, plus generic URDF and MJCF
+  runner/         batch runs
+  dataset/        export, index and the USD writer
+  cli.py          the `simsure` command
+docs/             detailed docs
+examples/         quickstart assets
+tests/
+tests/fixtures/   small CC0 / CC BY test objects
+```
+
+## Notes
+
+- `verify` on MJCF always runs both the static and the dynamic tests. `--static-only`
+  works with `--engine newton` only.
+- The grasp test I4 is not included.
+- Rebuilding a released asset does not always give the same model
+  ([REFINEMENTS](docs/REFINEMENTS.md#rebuilding-a-released-asset)).
+- `simsure fetch` has not been tested against every download host yet. Please open an
+  issue if a download fails.
+- `run grutopia --ids` only runs ids in the GRUtopia sample we used.
+- Results can differ across MuJoCo versions and CPU types
+  ([CONFIG](docs/CONFIG.md#reproducibility)).
+- Release verdicts come from MuJoCo. Newton agrees on 91% of assets, and on 98% without
+  the A3 test. The remaining differences and two workarounds for the Newton engine are
+  described in [NEWTON](docs/NEWTON.md#notes).
+
+## Coming soon
+
+- TaskGen: robot task generation on SimSure assets.
+- Image-to-3D: simulation-ready articulated assets from an image.
+
+## Citation
+
+```bibtex
+@article{jauhri2026simsure,
+  title         = {SimSure: Towards Behavior Guarantees for Interactive 3D Assets},
+  author        = {Jauhri, Snehal and Schmid, Katharina and Nie{\ss}ner, Matthias and Dai, Angela},
+  journal       = {arXiv preprint arXiv:2612.04156},
+  eprint        = {2612.04156},
+  archivePrefix = {arXiv},
+  year          = {2026},
+  url           = {https://arxiv.org/abs/2612.04156}
+}
+```
+
+## License
+
+Code: MIT ([LICENSE](LICENSE)). The dataset is not covered by this license. Each asset
+keeps the license of its source dataset. The test objects in `tests/fixtures/` keep their
+own CC0 / CC BY licenses ([NOTICE](tests/fixtures/NOTICE.md)).

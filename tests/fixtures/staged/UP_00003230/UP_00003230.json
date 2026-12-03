@@ -1,0 +1,213 @@
+{
+    "object_name": "Two-Door Bedside Cabinet",
+    "category": "Furniture/StorageFurniture",
+    "dimension": "45*40*50",
+    "parts": [
+        {
+            "label": 1,
+            "name": "Cabinet Carcass (top & sides)",
+            "material": "wood/MDF_Laminate",
+            "density": "0.75 g/cm^3",
+            "Young's Modulus (GPa)": 3.2,
+            "Poisson's Ratio": 0.3,
+            "priority_rank": 5.0,
+            "Basic_description": "Main structural shell of the cabinet formed by top and two side panels, MDF with dark laminate finish.",
+            "Functional_description": "Provides rigidity and enclosure for the doors and shelves; supports hardware.",
+            "Movement_description": "Acts as the fixed reference frame for door rotations and houses the shelves rigidly.",
+            "uniphys_friction": 0.45,
+            "uniphys_hardness_hv": 25.0,
+            "uniphys_graspable": false,
+            "uniphys_pass_check": true,
+            "uniphys_grasp_description": "Rarely grasped; people interact mostly with the handles and door panels."
+        },
+        {
+            "label": 2,
+            "name": "Lower Door Panel",
+            "material": "wood/MDF_Laminate",
+            "density": "0.75 g/cm^3",
+            "Young's Modulus (GPa)": 3.2,
+            "Poisson's Ratio": 0.3,
+            "priority_rank": 4.0,
+            "Basic_description": "Rectangular MDF door front (approx. 40*35*1.8 cm) with laminate, located at the lower opening.",
+            "Functional_description": "Covers the lower compartment and opens to grant access to storage.",
+            "Movement_description": "Rotates downward about a bottom edge hinge relative to the carcass; typical soft-close damping.",
+            "uniphys_friction": 0.46,
+            "uniphys_hardness_hv": 25.0,
+            "uniphys_graspable": true,
+            "uniphys_pass_check": true,
+            "uniphys_grasp_description": "Pulled open via the lower handle; users may also support the panel edge when closing."
+        },
+        {
+            "label": 3,
+            "name": "Lower Handle",
+            "material": "metal/Aluminum_Alloy_6061",
+            "density": "2.7 g/cm^3",
+            "Young's Modulus (GPa)": 69.0,
+            "Poisson's Ratio": 0.33,
+            "priority_rank": 1.0,
+            "Basic_description": "Curved aluminum pull handle (~12*2*2 cm) fixed to the lower door.",
+            "Functional_description": "Provides ergonomic grip to open/close the lower door.",
+            "Movement_description": "No independent motion; moves rigidly with the lower door panel.",
+            "uniphys_friction": 0.35,
+            "uniphys_hardness_hv": 95.0,
+            "uniphys_graspable": true,
+            "uniphys_pass_check": true,
+            "uniphys_grasp_description": "Users grasp the handle with fingers to actuate the lower door."
+        },
+        {
+            "label": 4,
+            "name": "Upper Door Panel",
+            "material": "wood/MDF_Laminate",
+            "density": "0.75 g/cm^3",
+            "Young's Modulus (GPa)": 3.2,
+            "Poisson's Ratio": 0.3,
+            "priority_rank": 3.0,
+            "Basic_description": "Rectangular MDF door front (approx. 40*35*1.8 cm) covering the upper compartment; shown as the two-panel facade in the views.",
+            "Functional_description": "Covers the upper compartment and opens for access to the top storage space.",
+            "Movement_description": "Rotates downward around its lower edge hinge relative to the carcass.",
+            "uniphys_friction": 0.46,
+            "uniphys_hardness_hv": 25.0,
+            "uniphys_graspable": true,
+            "uniphys_pass_check": true,
+            "uniphys_grasp_description": "Pulled via its handle; the door moves as a single rigid panel."
+        },
+        {
+            "label": 5,
+            "name": "Upper Handle",
+            "material": "metal/Aluminum_Alloy_6061",
+            "density": "2.7 g/cm^3",
+            "Young's Modulus (GPa)": 69.0,
+            "Poisson's Ratio": 0.33,
+            "priority_rank": 2.0,
+            "Basic_description": "Curved aluminum pull handle fixed to the upper door.",
+            "Functional_description": "Primary grip point for opening/closing the upper door.",
+            "Movement_description": "Rigidly moves with the upper door; no independent motion.",
+            "uniphys_friction": 0.35,
+            "uniphys_hardness_hv": 95.0,
+            "uniphys_graspable": true,
+            "uniphys_pass_check": true,
+            "uniphys_grasp_description": "Grasped by fingers to actuate the upper door."
+        },
+        {
+            "label": 6,
+            "name": "Bottom Shelf/Deck Panel",
+            "material": "wood/MDF_Laminate",
+            "density": "0.75 g/cm^3",
+            "Young's Modulus (GPa)": 3.2,
+            "Poisson's Ratio": 0.3,
+            "priority_rank": 7.0,
+            "Basic_description": "Thin laminated MDF panel (~36*35*1.8 cm) forming the base of the lower compartment.",
+            "Functional_description": "Supports stored items; transfers load to the cabinet carcass.",
+            "Movement_description": "Fixed rigidly to the carcass; does not move.",
+            "uniphys_friction": 0.5,
+            "uniphys_hardness_hv": 25.0,
+            "uniphys_graspable": false,
+            "uniphys_pass_check": true,
+            "uniphys_grasp_description": "Not typically grasped; items rest on it."
+        },
+        {
+            "label": 7,
+            "name": "Mid Divider Shelf Panel",
+            "material": "wood/MDF_Laminate",
+            "density": "0.75 g/cm^3",
+            "Young's Modulus (GPa)": 3.2,
+            "Poisson's Ratio": 0.3,
+            "priority_rank": 6.0,
+            "Basic_description": "Laminated MDF shelf (~36*35*1.8 cm) dividing the upper and lower compartments.",
+            "Functional_description": "Creates two compartments, provides structural bracing.",
+            "Movement_description": "Rigidly fixed to the carcass.",
+            "uniphys_friction": 0.5,
+            "uniphys_hardness_hv": 25.0,
+            "uniphys_graspable": false,
+            "uniphys_pass_check": true,
+            "uniphys_grasp_description": "Usually not grasped; acts as a stationary shelf."
+        }
+    ],
+    "group_info": {
+        "0": [
+            1,
+            4,
+            5,
+            6,
+            7
+        ],
+        "1": [
+            [
+                2,
+                3
+            ],
+            "0",
+            [
+                1.0,
+                0.0,
+                0.0,
+                -0.0025125143583863974,
+                0.0037142839282751083,
+                0.12168236821889877,
+                0.0,
+                0.6111104180888124
+            ],
+            "C"
+        ]
+    },
+    "uniphys": {
+        "id": "UP_00003230",
+        "source": {
+            "dataset": "ABO",
+            "original_id": "B079VMH24K",
+            "license_ref": "ABO"
+        },
+        "annotation_version": "v1.0",
+        "mass_kg": 18.0,
+        "mass_rate": 0.5600077186926671,
+        "declared_volume_cm": [
+            45.0,
+            40.0,
+            50.0
+        ],
+        "adapt_version": 3,
+        "adapt": {
+            "declared_no_spec": [
+                {
+                    "part": 4,
+                    "motion": "C"
+                }
+            ],
+            "pos_defaulted": [],
+            "range_missing": [],
+            "range_reversed": [],
+            "dof_dropped_label_claimed": [],
+            "member_dropped_claimed": [],
+            "multi_dof_groups": [],
+            "annotated_no_mesh": [],
+            "empty_mesh": [],
+            "atlas_transcoded": [],
+            "atlas_untranscodable": [],
+            "atlas_unreadable": [],
+            "up_axis_evidence": {
+                "extent": [
+                    0.39999998,
+                    0.47,
+                    0.35999996
+                ],
+                "min": [
+                    -0.19999999,
+                    0.0,
+                    -0.17999998
+                ],
+                "floor_axis": 1,
+                "floor_residual": [
+                    0.5,
+                    0.0,
+                    0.5
+                ],
+                "height_axis": 1,
+                "height_residual": 0.04846343380614648
+            },
+            "n_parts_annotated": 7,
+            "n_parts_meshed": 7,
+            "n_movable_groups": 1,
+            "n_dofs": 1
+        }
+    }
+}

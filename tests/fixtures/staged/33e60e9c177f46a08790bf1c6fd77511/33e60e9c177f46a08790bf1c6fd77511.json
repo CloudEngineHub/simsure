@@ -1,0 +1,422 @@
+{
+  "object_name": "Wardrobe with integrated dresser",
+  "category": "dresser",
+  "dimension": "247.5*62.41*180",
+  "parts": [
+    {
+      "label": 0,
+      "name": "base"
+    },
+    {
+      "label": 1,
+      "name": "base"
+    },
+    {
+      "label": 2,
+      "name": "base"
+    },
+    {
+      "label": 3,
+      "name": "base"
+    },
+    {
+      "label": 4,
+      "name": "base"
+    },
+    {
+      "label": 5,
+      "name": "base"
+    },
+    {
+      "label": 6,
+      "name": "leaf"
+    },
+    {
+      "label": 7,
+      "name": "leaf"
+    },
+    {
+      "label": 8,
+      "name": "leaf_2"
+    },
+    {
+      "label": 9,
+      "name": "leaf_2"
+    },
+    {
+      "label": 10,
+      "name": "leaf_3"
+    },
+    {
+      "label": 11,
+      "name": "leaf_3"
+    },
+    {
+      "label": 12,
+      "name": "leaf_4"
+    },
+    {
+      "label": 13,
+      "name": "leaf_4"
+    }
+  ],
+  "group_info": {
+    "0": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "1": [
+      [
+        6,
+        7
+      ],
+      "0",
+      [
+        0.0,
+        1.0,
+        0.0,
+        2.0025,
+        0.9,
+        0.28125,
+        0.0,
+        0.5411268065124442
+      ],
+      "C"
+    ],
+    "2": [
+      [
+        8,
+        9
+      ],
+      "0",
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.14625,
+        0.225,
+        0.0,
+        0.2025
+      ],
+      "B"
+    ],
+    "3": [
+      [
+        10,
+        11
+      ],
+      "0",
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.900624,
+        0.14625,
+        0.225,
+        0.0,
+        0.2025
+      ],
+      "B"
+    ],
+    "4": [
+      [
+        12,
+        13
+      ],
+      "0",
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.004121,
+        0.410159,
+        0.224821,
+        0.0,
+        0.2025
+      ],
+      "B"
+    ]
+  },
+  "authored": {
+    "uid": "33e60e9c177f46a08790bf1c6fd77511",
+    "package": "pkg",
+    "stage_version": 1,
+    "up_raw": null,
+    "joints": [
+      {
+        "authored": "joint_base_leaf",
+        "type": "revolute",
+        "group": 1,
+        "parent_group": 0,
+        "labels": [
+          6,
+          7
+        ],
+        "review": {
+          "build": "b1",
+          "author": "opus",
+          "author_model": "opus-5.5",
+          "reviewer": "gpt-6.1-sol",
+          "verdict": "keep",
+          "confidence": 5,
+          "problems": [],
+          "reasoning": "The orange door rotates about its outer vertical edge and swings outward, remaining attached throughout the sweep. The 97-degree range is plausible, and the close-up shows only negligible overlap with the body.",
+          "first_review": null,
+          "static_check": "ok",
+          "template": null,
+          "anchor": "rest"
+        }
+      },
+      {
+        "authored": "joint_base_leaf_2",
+        "type": "prismatic",
+        "group": 2,
+        "parent_group": 0,
+        "labels": [
+          8,
+          9
+        ],
+        "review": {
+          "build": "b2",
+          "author": "opus",
+          "author_model": "opus-5.5",
+          "reviewer": "gpt-6.1-sol",
+          "verdict": "keep",
+          "confidence": 4,
+          "problems": [
+            {
+              "kind": "interpenetration",
+              "severity": "minor",
+              "detail": "The drawer has modest overlap with the surrounding frame near the beginning of its travel."
+            }
+          ],
+          "reasoning": "The selected lower-left drawer slides outward from the dresser front along a plausible axis. It stays aligned throughout the sweep; the limited frame overlap does not indicate substantial passage through the body.",
+          "first_review": null,
+          "static_check": "collides",
+          "template": null,
+          "anchor": "rest"
+        }
+      },
+      {
+        "authored": "joint_base_leaf_3",
+        "type": "prismatic",
+        "group": 3,
+        "parent_group": 0,
+        "labels": [
+          10,
+          11
+        ],
+        "review": {
+          "build": "b3",
+          "author": "opus",
+          "author_model": "opus-5.5",
+          "reviewer": "gpt-6.1-sol",
+          "verdict": "keep",
+          "confidence": 4,
+          "problems": [
+            {
+              "kind": "interpenetration",
+              "severity": "minor",
+              "detail": "Some overlap occurs near the closed position, but the drawer clears the housing as it opens."
+            }
+          ],
+          "reasoning": "The drawer slides straight outward along the appropriate axis and remains aligned with its opening. The close-ups show overlap near its seated position, not substantial travel through solid cabinet structure.",
+          "first_review": null,
+          "static_check": "collides",
+          "template": null,
+          "anchor": "rest"
+        }
+      },
+      {
+        "authored": "joint_base_leaf_4",
+        "type": "prismatic",
+        "group": 4,
+        "parent_group": 0,
+        "labels": [
+          12,
+          13
+        ],
+        "review": {
+          "build": "b4",
+          "author": "opus",
+          "author_model": "opus-5.5",
+          "reviewer": "gpt-6.1-sol",
+          "verdict": "keep",
+          "confidence": 5,
+          "problems": [],
+          "reasoning": "The drawer slides straight outward along its opening, maintaining alignment with the dresser throughout the sweep. The modest overlap near the closed position clears during extension and does not indicate substantial passage through the cabinet.",
+          "first_review": null,
+          "static_check": "collides",
+          "template": null,
+          "anchor": "rest"
+        }
+      }
+    ],
+    "skipped_joints": [],
+    "welded": [],
+    "zero_travel": [],
+    "limits_swapped": [],
+    "dropped_pieces": [],
+    "parts": [
+      {
+        "label": 0,
+        "name": "base",
+        "source_file": "./meshes/base_P1.glb",
+        "rgba": [
+          0.0196078431372549,
+          0.0196078431372549,
+          0.0196078431372549,
+          1.0
+        ]
+      },
+      {
+        "label": 1,
+        "name": "base",
+        "source_file": "./meshes/base_P2.glb",
+        "rgba": [
+          0.0196078431372549,
+          0.0196078431372549,
+          0.0196078431372549,
+          1.0
+        ]
+      },
+      {
+        "label": 2,
+        "name": "base",
+        "source_file": "./meshes/base_P4.glb",
+        "rgba": [
+          0.0196078431372549,
+          0.0196078431372549,
+          0.0196078431372549,
+          1.0
+        ]
+      },
+      {
+        "label": 3,
+        "name": "base",
+        "source_file": "./meshes/base_P4.glb",
+        "rgba": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "label": 4,
+        "name": "base",
+        "source_file": "./meshes/base_P5.glb",
+        "rgba": [
+          0.0196078431372549,
+          0.0196078431372549,
+          0.0196078431372549,
+          1.0
+        ]
+      },
+      {
+        "label": 5,
+        "name": "base",
+        "source_file": "./meshes/base_P6.glb",
+        "rgba": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "label": 6,
+        "name": "leaf",
+        "source_file": "./meshes/leaf_P3.glb",
+        "rgba": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "label": 7,
+        "name": "leaf",
+        "source_file": "./meshes/leaf_P3.glb",
+        "rgba": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "label": 8,
+        "name": "leaf_2",
+        "source_file": "./meshes/leaf_2_P7.glb",
+        "rgba": [
+          0.75,
+          0.72,
+          0.68,
+          1.0
+        ]
+      },
+      {
+        "label": 9,
+        "name": "leaf_2",
+        "source_file": "./meshes/leaf_2_P7.glb",
+        "rgba": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "label": 10,
+        "name": "leaf_3",
+        "source_file": "./meshes/leaf_3_P9.glb",
+        "rgba": [
+          0.75,
+          0.72,
+          0.68,
+          1.0
+        ]
+      },
+      {
+        "label": 11,
+        "name": "leaf_3",
+        "source_file": "./meshes/leaf_3_P9.glb",
+        "rgba": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "label": 12,
+        "name": "leaf_4",
+        "source_file": "./meshes/leaf_4_P8.glb",
+        "rgba": [
+          0.75,
+          0.72,
+          0.68,
+          1.0
+        ]
+      },
+      {
+        "label": 13,
+        "name": "leaf_4",
+        "source_file": "./meshes/leaf_4_P8.glb",
+        "rgba": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    ]
+  }
+}

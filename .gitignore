@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.import_linter_cache/
+.coverage
+htmlcov/
+
+# local config and outputs (bulk data lives outside the repo; see configs/simsure.example.toml)
+simsure.toml
+/runs/
+/out/
+/outputs/
+*.log
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store

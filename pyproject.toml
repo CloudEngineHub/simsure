@@ -1,0 +1,78 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "simsure"
+dynamic = ["version"]
+description = "Verify and refine interactive 3D assets for physics simulation (SimSure)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Snehal Jauhri" },
+    { name = "Katharina Schmid" },
+    { name = "Matthias Nießner" },
+    { name = "Angela Dai" },
+]
+keywords = ["simulation", "mujoco", "articulated objects", "3d assets", "verification"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+]
+# Base = verify MJCF without CoACD. Exact research versions: constraints/equivalence.txt.
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "trimesh>=4.0",
+    "networkx>=3.0",        # trimesh needs it to fix hull winding (convex_hull on a degenerate piece)
+    "mujoco>=3.5,<3.6",      # refine and verify numbers change with MuJoCo; 3.5 is the validated one
+    "pillow>=10.0",
+    "nltk>=3.8",            # plus the wordnet corpus: `simsure doctor --fetch-wordnet`
+]
+
+[project.optional-dependencies]
+refine = [
+    "coacd==1.0.11",
+    "manifold3d==3.5.4",
+    "libigl==2.6.3",
+    "pygltflib>=1.16",
+    # trimesh soft deps the research env had; without them trimesh takes other paths
+    "fast-simplification>=0.1",   # simplify_quadric_decimation
+    "scikit-image>=0.22",         # voxel marching cubes
+    "shapely>=2.0",               # sections / polygons
+]
+usd = ["usd-core>=24.0"]
+fetch = ["huggingface_hub>=0.24", "requests>=2.31"]
+render = ["imageio>=2.30", "imageio-ffmpeg>=0.5"]
+vlm = ["anthropic>=0.40"]
+vlm-local = ["torch>=2.3", "transformers>=4.45"]
+dev = ["pytest>=8.0", "pytest-timeout>=2.3", "import-linter>=2.1"]
+
+[project.scripts]
+simsure = "simsure.cli:main"
+
+[project.urls]
+Homepage = "https://sjauhri.github.io/simsure/"
+Repository = "https://github.com/sjauhri/simsure"
+
+[tool.hatch.version]
+path = "simsure/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["simsure"]
+
+[tool.hatch.build.targets.sdist]
+include = ["simsure", "configs", "constraints", "examples", "tests", "LICENSE", "README.md", "CHANGELOG.md", "CITATION.cff", "pyproject.toml", ".importlinter"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: long-running tests (equivalence against the research code's reference outputs); skipped in CI",
+]
+addopts = "-ra"

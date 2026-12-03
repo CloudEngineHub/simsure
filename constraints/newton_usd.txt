@@ -1,0 +1,26 @@
+# The Newton env plus the USD writer (`simsure usd`), as in the research env that wrote
+# SimSure-100K's USD models. Same as newton.txt except pxr: usd-exchange (which
+# mujoco-usd-converter needs) ships its own pxr (USD 0.26.8, the same USD as usd-core 26.8),
+# so it replaces usd-core. Verifying (`simsure verify --engine newton`) works in this env too.
+#   pip install -r constraints/newton_usd.txt && pip install --no-deps -e .
+newton==1.7.0
+warp-lang==1.18.0
+mujoco==3.15.0
+mujoco-warp==3.15.0
+newton-usd-schemas==0.6.0
+mujoco-usd-converter==0.7.0
+usd-exchange==3.0.1
+numpy-stl==4.1.1
+python-utils==4.1.4
+tinyobjloader==2.0.0rc13
+# simsure base deps
+numpy==2.4.6
+scipy==1.17.1
+trimesh==5.2.0
+networkx==3.6.1
+pillow==13.0.0
+nltk==3.10.4
+# tests
+pytest==9.2.0
+pytest-timeout==2.4.0
+import-linter==2.17

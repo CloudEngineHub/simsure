@@ -1,0 +1,151 @@
+{
+  "object_name": "Nightstand with an upper drawer and open lower shelf",
+  "category": "nightstand",
+  "dimension": "67.5359*52.741*60",
+  "parts": [
+    {
+      "label": 0,
+      "name": "base"
+    },
+    {
+      "label": 1,
+      "name": "base"
+    },
+    {
+      "label": 2,
+      "name": "leaf"
+    },
+    {
+      "label": 3,
+      "name": "leaf"
+    },
+    {
+      "label": 4,
+      "name": "leaf"
+    }
+  ],
+  "group_info": {
+    "0": [
+      0,
+      1
+    ],
+    "1": [
+      [
+        2,
+        3,
+        4
+      ],
+      "0",
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.022995,
+        0.567008,
+        0.056043,
+        0.0,
+        0.25
+      ],
+      "B"
+    ]
+  },
+  "authored": {
+    "uid": "c2b22722e149416bacf7420a59cb472b",
+    "package": "pkg",
+    "stage_version": 1,
+    "up_raw": null,
+    "joints": [
+      {
+        "authored": "joint_base_leaf",
+        "type": "prismatic",
+        "group": 1,
+        "parent_group": 0,
+        "labels": [
+          2,
+          3,
+          4
+        ],
+        "review": {
+          "build": "b1",
+          "author": "qwen",
+          "author_model": "qwen3.8-27b",
+          "reviewer": "gpt-6.1-sol",
+          "verdict": "keep",
+          "confidence": 5,
+          "problems": [],
+          "reasoning": "The orange drawer assembly slides straight outward through the upper front opening, with its orientation unchanged. Across the views it remains supported within the cabinet, without substantial interpenetration or any clearly fixed component moving with it.",
+          "first_review": {
+            "accept": true,
+            "confidence": 5,
+            "by": null
+          },
+          "static_check": "ok",
+          "template": "drawer_slide",
+          "anchor": "rest"
+        }
+      }
+    ],
+    "skipped_joints": [],
+    "welded": [],
+    "zero_travel": [],
+    "limits_swapped": [],
+    "dropped_pieces": [],
+    "parts": [
+      {
+        "label": 0,
+        "name": "base",
+        "source_file": "./meshes/base_P1.glb",
+        "rgba": [
+          0.75,
+          0.72,
+          0.68,
+          1.0
+        ]
+      },
+      {
+        "label": 1,
+        "name": "base",
+        "source_file": "./meshes/base_P3.glb",
+        "rgba": [
+          0.75,
+          0.72,
+          0.68,
+          1.0
+        ]
+      },
+      {
+        "label": 2,
+        "name": "leaf",
+        "source_file": "./meshes/leaf_P2.glb",
+        "rgba": [
+          0.41568627450980394,
+          0.8,
+          0.7372549019607844,
+          1.0
+        ]
+      },
+      {
+        "label": 3,
+        "name": "leaf",
+        "source_file": "./meshes/leaf_P2.glb",
+        "rgba": [
+          0.8,
+          0.5254901960784314,
+          0.09411764705882353,
+          1.0
+        ]
+      },
+      {
+        "label": 4,
+        "name": "leaf",
+        "source_file": "./meshes/leaf_P4.glb",
+        "rgba": [
+          0.75,
+          0.72,
+          0.68,
+          1.0
+        ]
+      }
+    ]
+  }
+}

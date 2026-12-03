@@ -1,0 +1,118 @@
+{
+    "object_name": "Writing Desk with Drawer",
+    "category": "Furniture/OfficeFurniture",
+    "dimension": "120*55*75",
+    "parts": [
+        {
+            "label": 1,
+            "name": "Desk Body (top and side panels)",
+            "material": "wood/MDF",
+            "density": "0.74 g/cm^3",
+            "Young's Modulus (GPa)": 3.0,
+            "Poisson's Ratio": 0.3,
+            "priority_rank": 2.0,
+            "Basic_description": "Main desk structure made of MDF panels with a laminated finish; approximate assembled footprint 120*55*75 cm.",
+            "Functional_description": "Provides the tabletop working surface and structural support. Houses a shallow drawer; the drawer front carries the pull handle.",
+            "Movement_description": "Stationary frame. Serves as the parent reference for the drawer assembly; the drawer (accessed via the handle) translates in and out relative to this body.",
+            "uniphys_friction": 0.45,
+            "uniphys_hardness_hv": 20.0,
+            "uniphys_graspable": false,
+            "uniphys_pass_check": true,
+            "uniphys_grasp_description": "Not typically grasped for operation; users rest forearms on the top and may push the body when repositioning the desk."
+        },
+        {
+            "label": 2,
+            "name": "Drawer Pull Handle",
+            "material": "metal/Stainless_Steel_304",
+            "density": "7.95 g/cm^3",
+            "Young's Modulus (GPa)": 193.0,
+            "Poisson's Ratio": 0.29,
+            "priority_rank": 1.0,
+            "Basic_description": "Brushed stainless steel bar-style pull handle, roughly 14*2*2 cm, mounted to the drawer front.",
+            "Functional_description": "Provides a grasp point to open and close the drawer; transmits user force to the drawer slides.",
+            "Movement_description": "Rigidly fixed to the drawer front; as the drawer moves, the handle translates with it relative to the desk body over a travel of about 28 cm.",
+            "uniphys_friction": 0.35,
+            "uniphys_hardness_hv": 190.0,
+            "uniphys_graspable": true,
+            "uniphys_pass_check": true,
+            "uniphys_grasp_description": "Users grasp the handle with fingers to pull or push the drawer; smooth metal finish offers comfortable contact."
+        }
+    ],
+    "group_info": {
+        "0": [
+            1
+        ],
+        "1": [
+            [
+                2
+            ],
+            "0",
+            [
+                1.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.25662
+            ],
+            "B"
+        ]
+    },
+    "uniphys": {
+        "id": "UP_00002282",
+        "source": {
+            "dataset": "ABO",
+            "original_id": "B07GFFKRSD",
+            "license_ref": "ABO"
+        },
+        "annotation_version": "v1.0",
+        "mass_kg": 22.0,
+        "mass_rate": 0.5630510234762653,
+        "declared_volume_cm": [
+            120.0,
+            55.0,
+            75.0
+        ],
+        "adapt_version": 3,
+        "adapt": {
+            "declared_no_spec": [],
+            "pos_defaulted": [],
+            "range_missing": [],
+            "range_reversed": [],
+            "dof_dropped_label_claimed": [],
+            "member_dropped_claimed": [],
+            "multi_dof_groups": [],
+            "annotated_no_mesh": [],
+            "empty_mesh": [],
+            "atlas_transcoded": [],
+            "atlas_untranscodable": [],
+            "atlas_unreadable": [],
+            "up_axis_evidence": {
+                "extent": [
+                    1.0998201399999998,
+                    0.73000052,
+                    0.55981619
+                ],
+                "min": [
+                    -0.54991013,
+                    -4.38e-06,
+                    -0.27990798
+                ],
+                "floor_axis": 1,
+                "floor_residual": [
+                    0.5000000545543748,
+                    5.999995726030442e-06,
+                    0.49999979457543015
+                ],
+                "height_axis": 1,
+                "height_residual": 0.05205347397311702
+            },
+            "n_parts_annotated": 2,
+            "n_parts_meshed": 2,
+            "n_movable_groups": 1,
+            "n_dofs": 1
+        }
+    }
+}
