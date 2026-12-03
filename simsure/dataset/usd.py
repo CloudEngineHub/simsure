@@ -324,7 +324,7 @@ def _patch_newton_mesh_svd() -> None:
     _SVD_PATCHED = True
 
 
-def newton_load(usd: Path, save_to: Path, **solver_kw):
+def newton_load(usd: Path, **solver_kw):
     """(Newton model, SolverMuJoCo on C MuJoCo) for `usd`, on the CPU: a compile check of
     the USD, not a simulation (the verifier steps MuJoCo-Warp; `verify.newton`)."""
     import newton
@@ -337,8 +337,7 @@ def newton_load(usd: Path, save_to: Path, **solver_kw):
         b.add_usd(str(usd), mesh_maxhullvert=MESH_MAXHULLVERT)
         model = b.finalize(device="cpu")
         solver = newton.solvers.SolverMuJoCo(model, use_mujoco_cpu=True,
-                                             skip_visual_only_geoms=False,
-                                             save_to_mjcf=str(save_to), **solver_kw)
+                                             skip_visual_only_geoms=False, **solver_kw)
     return model, solver
 
 
@@ -369,8 +368,7 @@ def convert(asset_dir: str | Path, out: str | Path | None = None, mjcf: str | Pa
         hardened.append(author_body_inertia(usdc, src))
         rec = {"mjcf": str(mx), "hardened": hardened}
         if check:
-            rec.update(_check(usdc, tmp / ".newton_check.xml", src, hardened))
-        (tmp / ".newton_check.xml").unlink(missing_ok=True)
+            rec.update(_check(usdc, src, hardened))
         for name in ("model.usdc", "Textures"):
             dst = out / name
             if dst.is_dir():
@@ -390,7 +388,7 @@ def convert(asset_dir: str | Path, out: str | Path | None = None, mjcf: str | Pa
     return rec
 
 
-def _check(usdc: Path, chk: Path, src, hardened: list[str]) -> dict:
+def _check(usdc: Path, src, hardened: list[str]) -> dict:
     """Newton's load check (see the module doc); appends a balance step to `hardened` when
     MuJoCo's inertia check needs it."""
     import mujoco
@@ -399,7 +397,7 @@ def _check(usdc: Path, chk: Path, src, hardened: list[str]) -> dict:
     mccd = not (src.opt.disableflags & mujoco.mjtDisableBit.mjDSBL_MULTICCD)
 
     def run():
-        model, solver = newton_load(usdc, chk, integrator=integ, enable_multiccd=mccd)
+        model, solver = newton_load(usdc, integrator=integ, enable_multiccd=mccd)
         a, b = _key(src), _key(solver.mj_model)
         # colliders as Newton imported them (shape flag COLLIDE_SHAPES): its MuJoCo model
         # zeroes the contact masks of static shapes nothing else can touch (an asset loaded

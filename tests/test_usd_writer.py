@@ -135,6 +135,8 @@ def test_cabinet_converts_to_a_hardened_usd(tmp_path):
                        env={**os.environ, "PYTHONPATH": str(ROOT)}, cwd=tmp_path)
     assert r.returncode == 0, r.stderr[-2000:]
     rec = json.loads(r.stdout[r.stdout.index("{"):r.stdout.rindex("}") + 1])
+    # the load check compiles Newton's MuJoCo model in memory: no MJCF saved, no log line
+    assert "Saved mujoco model" not in r.stdout + r.stderr
     assert sorted(p.name for p in out.iterdir()) == ["model.usdc"]     # no textures, no temp dir
     src = mujoco.MjModel.from_xml_path(str(mx))
     st = Usd.Stage.Open(str(out / "model.usdc"))
