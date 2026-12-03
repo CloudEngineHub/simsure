@@ -1,0 +1,573 @@
+{
+ "name": "ova_blocky_sunglasses_5f846f",
+ "source": "objaverse_art",
+ "mode": "convert",
+ "object_id": "5f846f26f73b436e8e35c0a1ce6eebc0",
+ "object_name": "Blocky sunglasses",
+ "category": "sunglasses",
+ "declared_dimension_cm": "16.6806*12.6185*5",
+ "axes": {
+  "up": "Y",
+  "depth": "Z",
+  "width": "X",
+  "depth_from": "shallower",
+  "depth_slide_votes": {},
+  "aspect_err": 0.0,
+  "aspect_err_kind": "yup_residual",
+  "frame_rule": "gltf_yup",
+  "declared_residual": 0.0,
+  "scale_source": "declared_height",
+  "scale_rule": "height",
+  "scale_candidates": {
+   "s_height": 1.0,
+   "s_longest": 1.000001,
+   "fit_height": 0.0,
+   "fit_longest": 1e-06
+  },
+  "declared_h_smallest": true,
+  "up_decided_by": "gltf_convention"
+ },
+ "scale_m_per_unit": 1.0000000200000005,
+ "scale_rule": "height",
+ "height_m": 0.05,
+ "object_extent_m": 0.16680599999999998,
+ "degenerate_floor_relaxed": true,
+ "target_joint": "j_target",
+ "target_joint_type": "hinge",
+ "target_joint_range": [
+  0.0,
+  1.0
+ ],
+ "target_joint_source": "urdf_limit",
+ "range_implausible": false,
+ "range_role": null,
+ "range_widened": null,
+ "axis_sign": 1.0,
+ "joint_direction_pick": {
+  "j_target": {
+   "declared": {
+    "q_end": 1.0,
+    "in_hull_rest": 0.175,
+    "in_hull_end": 0.332,
+    "pen_rest_mm": 2.5,
+    "pen_max_mm": 2.5,
+    "depth_rest_mm": 2.2,
+    "depth_max_mm": 5.1,
+    "size_L_m": 0.2069,
+    "inward": false
+   },
+   "reverse_travel": 0.0,
+   "picked": "declared"
+  },
+  "j_1": {
+   "declared": {
+    "q_end": 1.0,
+    "in_hull_rest": 0.175,
+    "in_hull_end": 0.284,
+    "pen_rest_mm": 2.5,
+    "pen_max_mm": 2.5,
+    "depth_rest_mm": 2.2,
+    "depth_max_mm": 4.9,
+    "size_L_m": 0.2069,
+    "inward": false
+   },
+   "reverse_travel": 0.0,
+   "picked": "declared"
+  }
+ },
+ "target_joint_declared_lower": 0.0,
+ "target_joint_declared_upper": 1.0,
+ "target_joint_declared_direction": "one_sided",
+ "target_joint_range_source": "urdf_limit",
+ "target_joint_range_is_ours": false,
+ "target_joint_opposite_travel": 0.0,
+ "target_joint_micro_actuator": false,
+ "target_joint_range_exempt": null,
+ "target_joint_range_floored": null,
+ "target_joint_prior_unit_mismatch": null,
+ "target_chain_dofs": 1,
+ "target_chain_dropped": [],
+ "dropped_dofs": [],
+ "target_chain_dof_index": 0,
+ "target_chain_links": [
+  {
+   "name": "joint_revolute_l_0_abstract_0_6",
+   "type": "revolute",
+   "index": 0,
+   "driven": true
+  }
+ ],
+ "target_priority_rank": 99,
+ "n_articulations": 2,
+ "n_dof_trials": 2,
+ "multi_joint": true,
+ "extra_joints": [
+  {
+   "joint": "j_1",
+   "type": "hinge",
+   "body": "leaf_abstract_0_7",
+   "range": [
+    0.0,
+    1.0
+   ],
+   "range_implausible": false,
+   "source": "urdf_limit",
+   "chain_dofs": 1,
+   "declared_direction": "one_sided",
+   "opposite_travel": 0.0,
+   "leaf_volume_frac": 0.09904,
+   "leaf_role": "unknown",
+   "leaf_spinner": false
+  }
+ ],
+ "leaf_part_names": [
+  "leaf"
+ ],
+ "leaf_volume_frac": 0.09904,
+ "leaf_role": "unknown",
+ "leaf_role_evidence": {
+  "closure": [],
+  "handle": []
+ },
+ "leaf_spinner": false,
+ "leaf_spinner_evidence": [],
+ "leaf_mass_frac": 0.126,
+ "target_body": "leaf_abstract_0_6",
+ "handle_geom": null,
+ "handle_body": "leaf_abstract_0_6_m",
+ "handle_source": "none",
+ "handle_part_names": [],
+ "collider_kind": "coacd",
+ "collision_hulls": 24,
+ "adaptive_refined": [],
+ "cavity_filled": [],
+ "coacd_timeouts": [],
+ "leaf_carve": {
+  "carved_pairs": [
+   [
+    "p6_c0",
+    "p1_gsd0"
+   ]
+  ],
+  "leaf_cover_before": 1.0,
+  "leaf_cover": 0.930375,
+  "n_dropped": 0,
+  "n_pieces": 1,
+  "kept": true,
+  "repair_kind": "carve",
+  "carcass_gsd": {
+   "parts": [
+    {
+     "part": 0,
+     "hulls_before": 9,
+     "hulls_after": 8
+    },
+    {
+     "part": 1,
+     "hulls_before": 9,
+     "hulls_after": 9
+    }
+   ],
+   "cavity_lost_before": {
+    "j_target": false,
+    "j_1": false
+   }
+  }
+ },
+ "leaf_carves": {
+  "j_target": {
+   "repair": "carve",
+   "leaf_cover": 0.930375,
+   "reason": null
+  },
+  "j_1": {
+   "repair": "carve",
+   "leaf_cover": 0.9455,
+   "reason": null
+  }
+ },
+ "rest_overlap_cleared": {
+  "pairs": [],
+  "joints": {},
+  "remaining": []
+ },
+ "coacd_retried": [],
+ "residual_wafers": [],
+ "coacd_volume_parts": [],
+ "mass_build_parts": {
+  "0": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "1": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "2": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "3": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "4": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "5": {
+   "name": "base",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "7": {
+   "name": "leaf_2",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "6": {
+   "name": "leaf",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  }
+ },
+ "mass_source_parts": {
+  "0": {
+   "from": "vlm_material",
+   "material": "plastic",
+   "confidence": "high",
+   "guess": "wood_panel",
+   "guess_evidence": "default",
+   "rho": 1050.0
+  },
+  "1": {
+   "from": "vlm_material",
+   "material": "plastic",
+   "confidence": "high",
+   "guess": "wood_panel",
+   "guess_evidence": "default",
+   "rho": 1050.0
+  },
+  "2": {
+   "from": "vlm_material",
+   "material": "plastic",
+   "confidence": "high",
+   "guess": "wood_panel",
+   "guess_evidence": "default",
+   "rho": 1050.0
+  },
+  "3": {
+   "from": "vlm_material",
+   "material": "plastic",
+   "confidence": "high",
+   "guess": "wood_panel",
+   "guess_evidence": "default",
+   "rho": 1050.0
+  },
+  "4": {
+   "from": "vlm_material",
+   "material": "plastic",
+   "confidence": "high",
+   "guess": "wood_panel",
+   "guess_evidence": "default",
+   "rho": 1050.0
+  },
+  "5": {
+   "from": "vlm_material",
+   "material": "plastic",
+   "confidence": "high",
+   "guess": "wood_panel",
+   "guess_evidence": "default",
+   "rho": 1050.0
+  },
+  "7": {
+   "from": "vlm_material",
+   "material": "plastic",
+   "confidence": "high",
+   "guess": "wood_panel",
+   "guess_evidence": "default",
+   "rho": 1050.0
+  },
+  "6": {
+   "from": "vlm_material",
+   "material": "plastic",
+   "confidence": "high",
+   "guess": "wood_panel",
+   "guess_evidence": "default",
+   "rho": 1050.0
+  }
+ },
+ "vlm_prior_parts": [],
+ "vlm_prior_rejected": [],
+ "prior_name_collisions": {
+  "base": 6
+ },
+ "prior_name_fanout": {},
+ "shipped_collider_parts": [],
+ "shipped_collider_missing": [],
+ "shipped_collider_full_coverage": null,
+ "vlm_size": {
+  "used": false,
+  "declared_h_m": 0.05,
+  "built_h_m": 0.05,
+  "prior_h_m": 0.04,
+  "ratio": 0.8,
+  "ratio_built": 0.8
+ },
+ "joint_resistance": [
+  {
+   "joint": "j_target",
+   "type": "hinge",
+   "m_leaf_kg": 0.0259,
+   "r_cg_m": 0.0451,
+   "tau_gravity": 0.0,
+   "tau_floor": 0.0115,
+   "tau_ref": 0.0115,
+   "sized_by": "floor",
+   "friction_term": "floor",
+   "tau_ref_sized_by": "floor",
+   "frictionloss": 0.0039,
+   "joint_span": 1.0
+  },
+  {
+   "joint": "j_1",
+   "type": "hinge",
+   "m_leaf_kg": 0.0259,
+   "r_cg_m": 0.0445,
+   "tau_gravity": 0.0,
+   "tau_floor": 0.0113,
+   "tau_ref": 0.0113,
+   "sized_by": "floor",
+   "friction_term": "floor",
+   "tau_ref_sized_by": "floor",
+   "frictionloss": 0.0038,
+   "joint_span": 1.0
+  }
+ ],
+ "joint_noslip": false,
+ "volume_terms": [
+  {
+   "shell_m3": 3.43646e-05,
+   "hull_m3": 6.50814e-05,
+   "coacd_m3": 2.57108e-05,
+   "binds": "shell",
+   "coacd_would_bind": true,
+   "hull_over_coacd": 2.531,
+   "area_ratio": 1.145,
+   "scale": 1.0,
+   "chosen_m3": 3.43646e-05,
+   "part": 0
+  },
+  {
+   "shell_m3": 3.43325e-05,
+   "hull_m3": 6.49698e-05,
+   "coacd_m3": 3.21476e-05,
+   "binds": "shell",
+   "coacd_would_bind": true,
+   "hull_over_coacd": 2.021,
+   "area_ratio": 1.144,
+   "scale": 1.0,
+   "chosen_m3": 3.43325e-05,
+   "part": 1
+  },
+  {
+   "shell_m3": 2.40552e-05,
+   "hull_m3": 4.40917e-05,
+   "coacd_m3": 4.64288e-05,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.9497,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 2.40552e-05,
+   "part": 2
+  },
+  {
+   "shell_m3": 2.2281e-05,
+   "hull_m3": 4.05009e-05,
+   "coacd_m3": 4.27111e-05,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.9483,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 2.2281e-05,
+   "part": 3
+  },
+  {
+   "shell_m3": 1.57188e-05,
+   "hull_m3": 1.92335e-05,
+   "coacd_m3": 2.04578e-05,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.9402,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 1.57188e-05,
+   "part": 4
+  },
+  {
+   "shell_m3": 1.57188e-05,
+   "hull_m3": 1.92335e-05,
+   "coacd_m3": 2.04578e-05,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.9402,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 1.57188e-05,
+   "part": 5
+  },
+  {
+   "shell_m3": 2.46717e-05,
+   "hull_m3": 3.12604e-05,
+   "coacd_m3": 3.63846e-05,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.8592,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 2.46717e-05,
+   "part": 7
+  },
+  {
+   "shell_m3": 2.46719e-05,
+   "hull_m3": 3.12609e-05,
+   "coacd_m3": 3.63852e-05,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.8592,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 2.46719e-05,
+   "part": 6
+  }
+ ],
+ "masses_kg": {
+  "l_world": 0.154,
+  "abstract_0_7": 0.026,
+  "abstract_0_6": 0.026
+ },
+ "total_mass_kg": 0.2056,
+ "declared_mass_kg": null,
+ "source_adapt": null,
+ "mass_scale_to_declared": null,
+ "mass_before_declared_kg": null,
+ "source_origin": null,
+ "self_penetration": {
+  "ok": true,
+  "max_penetration_mm": -0.0,
+  "at_q": 0.0,
+  "joint_type": "hinge"
+ },
+ "degenerate_parts": [],
+ "repairs": [
+  "coacd",
+  "frictionloss",
+  "hollow",
+  "joint_direction",
+  "joint_range",
+  "thicken"
+ ],
+ "ladder_order": "v6",
+ "rest_pose": null,
+ "hollow_verified": true,
+ "leaf_carcass_contact": "live_as_shipped",
+ "joint_tune": false,
+ "notes": [
+  "no handle part in any moving subtree; picked the largest leaf",
+  "part 1: 1 degenerate CoACD hull(s) thickened",
+  "hollow carcass: closed-pose penetration 0.0 mm (cavity open, contact left live)"
+ ],
+ "grounding_class": "unposed",
+ "grounding_source": "vllm:Qwen/Qwen3.8-27B",
+ "grounding_focused": true,
+ "support": "loose",
+ "mobility": "none",
+ "interactions": [
+  {
+   "part": "whole object",
+   "action": "pick_up"
+  }
+ ],
+ "object_class": "other",
+ "object_prior_legacy": false,
+ "object_prior_schema": "object_prior/6",
+ "object_prior_problems": [],
+ "part_geoms": {
+  "base": [
+   "p0_vis",
+   "p1_vis",
+   "p2_vis",
+   "p2_c0",
+   "p3_vis",
+   "p3_c0",
+   "p4_vis",
+   "p4_c0",
+   "p5_vis",
+   "p5_c0"
+  ],
+  "leaf": [
+   "p6_vis",
+   "p6_c0"
+  ],
+  "leaf_2": [
+   "p7_vis",
+   "p7_c0"
+  ]
+ },
+ "part_dims": {
+  "base": {
+   "min_width_m": 0.0506,
+   "has_collider": true
+  },
+  "leaf": {
+   "min_width_m": 0.019,
+   "has_collider": true
+  },
+  "leaf_2": {
+   "min_width_m": 0.0173,
+   "has_collider": true
+  },
+  "whole object": {
+   "min_width_m": 0.0535,
+   "has_collider": true
+  }
+ },
+ "interactions_kept": [
+  {
+   "part": "whole object",
+   "action": "pick_up"
+  }
+ ],
+ "interactions_dropped": [],
+ "prior_source": "release",
+ "joint_roles": {
+  "j_target": "unknown",
+  "j_1": "unknown"
+ },
+ "release": {
+  "movable": [
+   "j_1",
+   "j_target"
+  ],
+  "welded": {},
+  "rigid": false,
+  "n_joints": 2,
+  "target": "j_target",
+  "tags": []
+ }
+}

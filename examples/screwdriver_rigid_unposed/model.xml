@@ -1,0 +1,23 @@
+<mujoco model="ovj2_6d723cd51098">
+  <compiler angle="radian" meshdir="meshes" texturedir="meshes" autolimits="true" />
+  <option><flag filterparent="disable" /></option>
+  <asset>
+    <mesh name="obj_vis0" file="obj_vis0.obj" inertia="shell" />
+    <mesh name="obj_vis1" file="obj_vis1.obj" inertia="shell" />
+    <mesh name="obj_vis2" file="obj_vis2.obj" inertia="shell" />
+    <mesh name="obj_vis3" file="obj_vis3.obj" inertia="shell" />
+    <mesh name="car_c0" file="car_c0.obj" />
+    <mesh name="car_c1" file="car_c1.obj" />
+  </asset>
+  <worldbody>
+    <body name="base" pos="0 0 0.0201144">
+      <freejoint name="root" />
+      <geom name="obj_vis0" type="mesh" mesh="obj_vis0" rgba="0.0627 0.0627 0.0627 1" contype="0" conaffinity="0" group="2" density="0" />
+      <geom name="obj_vis1" type="mesh" mesh="obj_vis1" rgba="0.1333 0.1333 0.1333 1" contype="0" conaffinity="0" group="2" density="0" />
+      <geom name="obj_vis2" type="mesh" mesh="obj_vis2" rgba="0.7216 0.7216 0.7216 1" contype="0" conaffinity="0" group="2" density="0" />
+      <geom name="obj_vis3" type="mesh" mesh="obj_vis3" rgba="0.8314 0.0196 0.0471 1" contype="0" conaffinity="0" group="2" density="0" />
+      <geom name="car_c0" type="mesh" mesh="car_c0" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" density="16549" friction="0.5 0.02 0.0005" priority="1" />
+      <geom name="car_c1" type="mesh" mesh="car_c1" group="3" rgba="0.2 0.6 0.9 0.35" solref="0.02 1" density="16549" friction="0.5 0.02 0.0005" priority="1" />
+    </body>
+  </worldbody>
+</mujoco>

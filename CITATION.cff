@@ -3,7 +3,7 @@ message: "If you use this software, please cite the paper below."
 title: "SimSure"
 type: software
 license: MIT
-version: 0.1.1
+version: 0.1.2
 date-released: "2026-12-03"
 url: "https://sjauhri.github.io/simsure/"
 identifiers:

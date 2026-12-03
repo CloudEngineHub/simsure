@@ -1,0 +1,507 @@
+{
+ "name": "ova_standalone_plank_door_with_1ee0a9",
+ "source": "objaverse_art",
+ "mode": "convert",
+ "object_id": "1ee0a9434b7a4fdc94fde9e762252b78",
+ "object_name": "Standalone plank door with handle and hinge brackets",
+ "category": "door",
+ "declared_dimension_cm": "15.9813*120.17*200",
+ "axes": {
+  "up": "Y",
+  "depth": "X",
+  "width": "Z",
+  "depth_from": "shallower",
+  "depth_slide_votes": {},
+  "aspect_err": 3.693,
+  "aspect_err_kind": "yup_residual",
+  "frame_rule": "gltf_yup",
+  "declared_residual": 0.0,
+  "scale_source": "declared_height",
+  "scale_rule": "height",
+  "scale_candidates": {
+   "s_height": 1.0,
+   "s_longest": 1.0,
+   "fit_height": 1e-06,
+   "fit_longest": 1e-06
+  },
+  "declared_h_smallest": false,
+  "up_decided_by": "gltf_convention"
+ },
+ "scale_m_per_unit": 1.0,
+ "scale_rule": "height",
+ "height_m": 2.0,
+ "object_extent_m": 2.0,
+ "degenerate_floor_relaxed": true,
+ "target_joint": "j_target",
+ "target_joint_type": "hinge",
+ "target_joint_range": [
+  0.0,
+  1.57
+ ],
+ "target_joint_source": "urdf_limit",
+ "range_implausible": false,
+ "range_role": null,
+ "range_widened": null,
+ "axis_sign": 1.0,
+ "joint_direction_pick": {
+  "j_target": {
+   "declared": {
+    "q_end": 1.57,
+    "in_hull_rest": 0.0,
+    "in_hull_end": 0.0,
+    "pen_rest_mm": 146.2,
+    "pen_max_mm": 146.2,
+    "depth_rest_mm": 0.0,
+    "depth_max_mm": 0.0,
+    "size_L_m": 0.5401,
+    "inward": false
+   },
+   "reverse_travel": 0.0,
+   "picked": "declared"
+  }
+ },
+ "target_joint_declared_lower": 0.0,
+ "target_joint_declared_upper": 1.57,
+ "target_joint_declared_direction": "one_sided",
+ "target_joint_range_source": "urdf_limit",
+ "target_joint_range_is_ours": false,
+ "target_joint_opposite_travel": 0.0,
+ "target_joint_micro_actuator": false,
+ "target_joint_range_exempt": null,
+ "target_joint_range_floored": null,
+ "target_joint_prior_unit_mismatch": null,
+ "target_chain_dofs": 1,
+ "target_chain_dropped": [],
+ "dropped_dofs": [],
+ "target_chain_dof_index": 0,
+ "target_chain_links": [
+  {
+   "name": "joint_revolute_l_0_abstract_0_2",
+   "type": "revolute",
+   "index": 0,
+   "driven": true
+  }
+ ],
+ "target_priority_rank": 99,
+ "n_articulations": 1,
+ "n_dof_trials": 1,
+ "multi_joint": false,
+ "extra_joints": [],
+ "leaf_part_names": [
+  "leaf",
+  "leaf"
+ ],
+ "leaf_volume_frac": 0.93377,
+ "leaf_role": "unknown",
+ "leaf_role_evidence": {
+  "closure": [],
+  "handle": []
+ },
+ "leaf_spinner": false,
+ "leaf_spinner_evidence": [],
+ "leaf_mass_frac": 0.31072,
+ "target_body": "leaf_abstract_0_2",
+ "handle_geom": null,
+ "handle_body": "leaf_abstract_0_2_m",
+ "handle_source": "none",
+ "handle_part_names": [],
+ "collider_kind": "coacd",
+ "collision_hulls": 7,
+ "adaptive_refined": [],
+ "cavity_filled": [],
+ "coacd_timeouts": [],
+ "leaf_carve": {
+  "carved_pairs": [
+   [
+    "p2_c3",
+    "p0_gsd0"
+   ],
+   [
+    "p2_c3",
+    "p0_gsd1"
+   ],
+   [
+    "p2_c3",
+    "p0_gsd10"
+   ],
+   [
+    "p2_c3",
+    "p0_gsd11"
+   ],
+   [
+    "p2_c3",
+    "p0_gsd12"
+   ],
+   [
+    "p2_c3",
+    "p0_gsd13"
+   ],
+   [
+    "p2_c3",
+    "p0_gsd14"
+   ],
+   [
+    "p2_c3",
+    "p0_gsd15"
+   ],
+   [
+    "p2_c3",
+    "p0_gsd2"
+   ],
+   [
+    "p2_c3",
+    "p0_gsd5"
+   ],
+   [
+    "p2_c3",
+    "p0_gsd6"
+   ],
+   [
+    "p2_c3",
+    "p0_gsd7"
+   ],
+   [
+    "p2_c3",
+    "p0_gsd8"
+   ],
+   [
+    "p2_c3",
+    "p1_gsd0"
+   ],
+   [
+    "p2_c3",
+    "p1_gsd1"
+   ],
+   [
+    "p2_c3",
+    "p1_gsd10"
+   ],
+   [
+    "p2_c3",
+    "p1_gsd11"
+   ],
+   [
+    "p2_c3",
+    "p1_gsd12"
+   ],
+   [
+    "p2_c3",
+    "p1_gsd13"
+   ],
+   [
+    "p2_c3",
+    "p1_gsd14"
+   ],
+   [
+    "p2_c3",
+    "p1_gsd15"
+   ],
+   [
+    "p2_c3",
+    "p1_gsd2"
+   ],
+   [
+    "p2_c3",
+    "p1_gsd5"
+   ],
+   [
+    "p2_c3",
+    "p1_gsd6"
+   ],
+   [
+    "p2_c3",
+    "p1_gsd7"
+   ],
+   [
+    "p2_c3",
+    "p1_gsd8"
+   ]
+  ],
+  "leaf_cover_before": 1.0,
+  "leaf_cover": 0.94525,
+  "n_dropped": 0,
+  "n_pieces": 1,
+  "kept": true,
+  "repair_kind": "carve",
+  "carcass_gsd": {
+   "parts": [
+    {
+     "part": 0,
+     "hulls_before": 1,
+     "hulls_after": 16
+    },
+    {
+     "part": 1,
+     "hulls_before": 1,
+     "hulls_after": 16
+    }
+   ],
+   "cavity_lost_before": false
+  }
+ },
+ "leaf_carves": null,
+ "rest_overlap_cleared": {
+  "pairs": [],
+  "joints": {},
+  "remaining": []
+ },
+ "coacd_retried": [],
+ "residual_wafers": [],
+ "coacd_volume_parts": [],
+ "mass_build_parts": {
+  "0": {
+   "name": "base",
+   "build": "solid",
+   "from": "vlm",
+   "branch": "hull"
+  },
+  "1": {
+   "name": "base",
+   "build": "solid",
+   "from": "vlm",
+   "branch": "hull"
+  },
+  "2": {
+   "name": "leaf",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  },
+  "3": {
+   "name": "leaf",
+   "build": "shell",
+   "from": "vlm",
+   "branch": "shell"
+  }
+ },
+ "mass_source_parts": {
+  "0": {
+   "from": "vlm_material",
+   "material": "metal_hardware",
+   "confidence": "high",
+   "guess": "wood_panel",
+   "guess_evidence": "default",
+   "rho": 7500.0
+  },
+  "1": {
+   "from": "vlm_material",
+   "material": "metal_hardware",
+   "confidence": "high",
+   "guess": "wood_panel",
+   "guess_evidence": "default",
+   "rho": 7500.0
+  },
+  "2": {
+   "from": "vlm_material",
+   "material": "wood_panel",
+   "confidence": "medium",
+   "guess": "wood_panel",
+   "guess_evidence": "default",
+   "rho": 650.0
+  },
+  "3": {
+   "from": "vlm_material",
+   "material": "wood_panel",
+   "confidence": "medium",
+   "guess": "wood_panel",
+   "guess_evidence": "default",
+   "rho": 650.0
+  }
+ },
+ "vlm_prior_parts": [],
+ "vlm_prior_rejected": [],
+ "prior_name_collisions": {
+  "base": 2,
+  "leaf": 2
+ },
+ "prior_name_fanout": {},
+ "shipped_collider_parts": [],
+ "shipped_collider_missing": [],
+ "shipped_collider_full_coverage": null,
+ "vlm_size": {
+  "used": false,
+  "declared_h_m": 2.0,
+  "built_h_m": 2.0,
+  "prior_h_m": 2.0,
+  "ratio": 1.0,
+  "ratio_built": 1.0
+ },
+ "joint_resistance": [
+  {
+   "joint": "j_target",
+   "type": "hinge",
+   "m_leaf_kg": 42.9328,
+   "r_cg_m": 0.585,
+   "tau_gravity": 0.0,
+   "tau_floor": 246.383,
+   "tau_ref": 246.383,
+   "sized_by": "floor",
+   "friction_term": "floor",
+   "tau_ref_sized_by": "floor",
+   "frictionloss": 83.7183,
+   "joint_span": 1.57
+  }
+ ],
+ "joint_noslip": true,
+ "volume_terms": [
+  {
+   "shell_m3": 0.000279241,
+   "hull_m3": 0.00634928,
+   "coacd_m3": 0.00681586,
+   "binds": "hull",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.9315,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 0.00634928,
+   "part": 0
+  },
+  {
+   "shell_m3": 0.000279241,
+   "hull_m3": 0.00634928,
+   "coacd_m3": 0.00681586,
+   "binds": "hull",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.9315,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 0.00634928,
+   "part": 1
+  },
+  {
+   "shell_m3": 0.0632354,
+   "hull_m3": 0.174497,
+   "coacd_m3": 0.201876,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.8644,
+   "area_ratio": 1.039,
+   "scale": 1.0,
+   "chosen_m3": 0.0632354,
+   "part": 2
+  },
+  {
+   "shell_m3": 0.0028151,
+   "hull_m3": 0.00453519,
+   "coacd_m3": 0.00479218,
+   "binds": "shell",
+   "coacd_would_bind": false,
+   "hull_over_coacd": 0.9464,
+   "area_ratio": 1.0,
+   "scale": 1.0,
+   "chosen_m3": 0.0028151,
+   "part": 3
+  }
+ ],
+ "masses_kg": {
+  "l_world": 95.239,
+  "abstract_0_2": 42.933
+ },
+ "total_mass_kg": 138.1718,
+ "declared_mass_kg": null,
+ "source_adapt": null,
+ "mass_scale_to_declared": null,
+ "mass_before_declared_kg": null,
+ "source_origin": null,
+ "self_penetration": {
+  "ok": true,
+  "max_penetration_mm": -0.0,
+  "at_q": 0.0,
+  "joint_type": "hinge"
+ },
+ "degenerate_parts": [],
+ "repairs": [
+  "coacd",
+  "frictionloss",
+  "hollow",
+  "joint_direction",
+  "joint_range",
+  "thicken"
+ ],
+ "ladder_order": "v6",
+ "rest_pose": null,
+ "hollow_verified": true,
+ "leaf_carcass_contact": "live_as_shipped",
+ "joint_tune": false,
+ "notes": [
+  "declared dimension disagrees with mesh aspect (369% mean error after uniform height scale); scaled by height anyway (the longest-side fit was not better by 0.4)",
+  "no handle part in any moving subtree; picked the largest leaf",
+  "part 2: adaptive re-decomposition did not improve (no hull protrudes far enough to grab; retrying unmerged; 7 hull(s), still nothing protrudes); kept original",
+  "hollow carcass: closed-pose penetration 0.0 mm (cavity open, contact left live)"
+ ],
+ "grounding_class": "mounted",
+ "grounding_source": "vllm:Qwen/Qwen3.8-27B",
+ "grounding_focused": true,
+ "support": "builtin",
+ "mobility": "none",
+ "interactions": [
+  {
+   "part": "leaf",
+   "action": "pull_open_by_handle"
+  }
+ ],
+ "object_class": "indoor-environment object",
+ "object_prior_legacy": false,
+ "object_prior_schema": "object_prior/6",
+ "object_prior_problems": [],
+ "part_geoms": {
+  "base": [
+   "p0_vis",
+   "p1_vis"
+  ],
+  "leaf": [
+   "p2_vis",
+   "p2_c0",
+   "p2_c1",
+   "p2_c2",
+   "p2_c3",
+   "p3_vis",
+   "p3_c0"
+  ]
+ },
+ "part_dims": {
+  "base": {
+   "min_width_m": 0.1598,
+   "has_collider": false
+  },
+  "leaf": {
+   "min_width_m": 0.1635,
+   "has_collider": true
+  },
+  "whole object": {
+   "min_width_m": 0.1681,
+   "has_collider": true
+  }
+ },
+ "interactions_kept": [
+  {
+   "part": "leaf",
+   "action": "pull_open_by_handle"
+  }
+ ],
+ "interactions_dropped": [],
+ "prior_source": "release",
+ "joint_roles": {
+  "j_target": null
+ },
+ "release": {
+  "movable": [
+   "j_target"
+  ],
+  "welded": {},
+  "rigid": false,
+  "n_joints": 1,
+  "target": "j_target",
+  "tags": []
+ },
+ "v8_apply": {
+  "run": "v1",
+  "steps": [
+   "friction_cap",
+   "hull_merge"
+  ],
+  "welded": [],
+  "hull_merge": "merged",
+  "code_sha": "36f16a54"
+ }
+}

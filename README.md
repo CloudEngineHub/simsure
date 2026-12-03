@@ -78,7 +78,7 @@ Data and cache paths go in a config file: copy `configs/simsure.example.toml`
 
 ## Quickstart
 
-`examples/` has two small assets.
+`examples/` has ten small assets. Two are hand-built:
 
 Verify an MJCF model:
 
@@ -109,6 +109,9 @@ Verify an asset downloaded from SimSure-100K (a tar unpacks to `<source>/<id>/`)
 ```bash
 simsure verify physxverse/<id>/sim/fixed_main/model.xml --prior-dir physxverse/<id>/priors --out out
 ```
+
+[examples/README.md](examples/README.md) lists all ten examples: one SimSure-100K model
+per profile, and a cabinet before and after refinement.
 
 Refine an asset from one of the source datasets:
 
@@ -168,9 +171,8 @@ until the asset passes.
 
 ## SimSure-100K
 
-SimSure-100K holds the verified assets from eight public 3D datasets. The paper reports
-104,904 distinct assets. The release on Hugging Face has 106,687, of which 24,652 are
-articulated. Each asset comes with an MJCF model for MuJoCo, a URDF, its test results and
+SimSure-100K holds the verified assets from eight public 3D datasets. The release on
+Hugging Face has 106,687, of which 24,652 are articulated. Each asset comes with an MJCF model for MuJoCo, a URDF, its test results and
 the priors the refiner used, so `simsure refine` can rebuild it. The visual meshes stay
 with the source datasets, and a script in the dataset repo downloads them and places them
 on our assets. Each asset keeps the license of its source dataset.
@@ -202,7 +204,7 @@ simsure/
   dataset/        export, index and the USD writer
   cli.py          the `simsure` command
 docs/             detailed docs
-examples/         quickstart assets
+examples/         example assets, one per profile (README.md, NOTICE.md)
 tests/
 tests/fixtures/   small CC0 / CC BY test objects
 ```
@@ -247,3 +249,5 @@ tests/fixtures/   small CC0 / CC BY test objects
 Code: MIT ([LICENSE](LICENSE)). The dataset is not covered by this license. Each asset
 keeps the license of its source dataset. The test objects in `tests/fixtures/` keep their
 own CC0 / CC BY licenses ([NOTICE](tests/fixtures/NOTICE.md)).
+The eight example assets built from upstream models in `examples/` keep their CC BY 4.0
+licenses ([NOTICE](examples/NOTICE.md)).

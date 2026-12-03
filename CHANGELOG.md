@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.2 (2026-12-03)
+
+- **New-user fixes**: `simsure render` (one PNG: closed and open, visual and colliders);
+  `verify` names a record after the model file (`model.xml`: after its asset dir) and
+  refuses to overwrite another model's record; `refine-urdf` writes `name_map.json`
+  (URDF link/joint → model name); `refine`, `refine-urdf` and `finalize` print one
+  progress line per step on stderr (`--quiet`); a `--stage-dir` without the asset exits 1;
+  the verify record's `criteria` names the real judge.
+- **Examples**: eight more in `examples/`, ten in all. Six SimSure-100K models cover the
+  six profiles, and a bedside cabinet comes as its raw build (fails: colliders overlap)
+  and its released model (verified). CC BY 4.0 assets, credited in `examples/NOTICE.md`.
+  See [examples/README.md](examples/README.md).
+
 ## 0.1.1 (2026-12-03)
 
 - **CLI checks**: `--shard` must be below `--of`, and `--of` / `--workers` at least 1
@@ -9,12 +22,6 @@
 - `export --prior-root` copies each asset's `<root>/<id>/joint_flags.json`, as
   `run --prior-root` reads it.
 - `[run] source` is no longer a config key: each command sets it from its `<source>`.
-- **New-user fixes**: `simsure render` (one PNG: closed and open, visual and colliders);
-  `verify` names a record after the model file (`model.xml`: after its asset dir) and
-  refuses to overwrite another model's record; `refine-urdf` writes `name_map.json`
-  (URDF link/joint → model name); `refine`, `refine-urdf` and `finalize` print one
-  progress line per step on stderr (`--quiet`); a `--stage-dir` without the asset exits 1;
-  the verify record's `criteria` names the real judge.
 - **Stage caches** share one implementation (`sources/staging.py`). GRUtopia now evicts
   a stale or half-written stage like the other sources, and every source reads a complete
   stage from a read-only shared cache instead of staging again.

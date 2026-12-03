@@ -1,0 +1,343 @@
+{
+  "name": "up_3_drawer_bedside_cabinet_UP_000",
+  "source": "uniphys",
+  "mode": "convert",
+  "object_id": "UP_00000124",
+  "object_name": "3-Drawer Bedside Cabinet",
+  "category": "Furniture/StorageFurniture",
+  "declared_dimension_cm": "45*40*55",
+  "axes": {
+    "up": "Y",
+    "depth": "Z",
+    "width": "X",
+    "depth_from": "slide",
+    "depth_slide_votes": {
+      "Z": 3
+    },
+    "aspect_err": 0.116,
+    "aspect_err_kind": "yup_residual",
+    "frame_rule": "gltf_yup",
+    "declared_residual": 0.077,
+    "scale_source": "declared_height",
+    "scale_rule": "height",
+    "scale_candidates": {
+      "s_height": 1.057819,
+      "s_longest": 1.057819,
+      "fit_height": 0.072338,
+      "fit_longest": 0.072338
+    },
+    "declared_h_smallest": false,
+    "up_decided_by": "gltf_convention"
+  },
+  "scale_m_per_unit": 1.0578185746133197,
+  "scale_rule": "height",
+  "height_m": 0.55,
+  "object_extent_m": 0.55,
+  "degenerate_floor_relaxed": false,
+  "target_joint": "j_target",
+  "target_joint_type": "slide",
+  "target_joint_range": [
+    0.0,
+    0.2999973477603375
+  ],
+  "range_floored_probe": null,
+  "target_joint_source": "urdf_limit",
+  "range_implausible": false,
+  "range_role": null,
+  "range_widened": null,
+  "axis_sign": 1.0,
+  "joint_direction_pick": null,
+  "target_joint_declared_lower": 0.0,
+  "target_joint_declared_upper": 0.2836,
+  "target_joint_declared_direction": "one_sided",
+  "target_joint_range_source": "urdf_limit",
+  "target_joint_range_is_ours": false,
+  "target_joint_opposite_travel": 0.0,
+  "target_joint_micro_actuator": false,
+  "target_joint_range_exempt": null,
+  "target_joint_range_floored": null,
+  "target_joint_prior_unit_mismatch": null,
+  "target_chain_dofs": 1,
+  "target_chain_dropped": [],
+  "dropped_dofs": [],
+  "target_chain_dof_index": 0,
+  "target_chain_links": [
+    {
+      "name": "joint_prismatic_l_1_abstract_1_6",
+      "type": "prismatic",
+      "index": 0,
+      "driven": true
+    }
+  ],
+  "target_priority_rank": 1,
+  "n_articulations": 3,
+  "n_dof_trials": 3,
+  "multi_joint": false,
+  "extra_joints": [],
+  "leaf_part_names": [
+    "Top Drawer Box",
+    "Top Drawer Front Panel"
+  ],
+  "leaf_volume_frac": 0.11204,
+  "leaf_role": "closure",
+  "leaf_role_evidence": {
+    "closure": [
+      "Top Drawer Box",
+      "Top Drawer Front Panel"
+    ],
+    "handle": []
+  },
+  "leaf_spinner": false,
+  "leaf_spinner_evidence": [],
+  "leaf_mass_frac": 0.14454,
+  "target_body": "leaf_abstract_1_6",
+  "handle_geom": null,
+  "handle_body": "leaf_abstract_1_6_m",
+  "handle_source": "none_convex_hull_absorbed",
+  "handle_part_names": [],
+  "collider_kind": "implicit_convex_hull_per_part",
+  "collision_hulls": 7,
+  "adaptive_refined": [],
+  "cavity_filled": [],
+  "coacd_timeouts": [],
+  "leaf_carve": null,
+  "leaf_carves": null,
+  "rest_overlap_cleared": null,
+  "coacd_retried": [],
+  "residual_wafers": [],
+  "coacd_volume_parts": [],
+  "mass_build_parts": {
+    "1": {
+      "name": "Cabinet Carcass",
+      "build": "shell",
+      "from": "vlm",
+      "branch": "shell"
+    },
+    "3": {
+      "name": "Middle Drawer Front Panel",
+      "build": "shell",
+      "from": "vlm",
+      "branch": "shell"
+    },
+    "4": {
+      "name": "Middle Drawer Box",
+      "build": "shell",
+      "from": "vlm",
+      "branch": "shell"
+    },
+    "2": {
+      "name": "Bottom Drawer Front Panel",
+      "build": "shell",
+      "from": "vlm",
+      "branch": "shell"
+    },
+    "7": {
+      "name": "Bottom Drawer Box",
+      "build": "shell",
+      "from": "vlm",
+      "branch": "shell"
+    },
+    "5": {
+      "name": "Top Drawer Front Panel",
+      "build": "shell",
+      "from": "vlm",
+      "branch": "shell"
+    },
+    "6": {
+      "name": "Top Drawer Box",
+      "build": "shell",
+      "from": "vlm",
+      "branch": "shell"
+    }
+  },
+  "mass_source_parts": {
+    "1": {
+      "from": "source",
+      "rho": 750.0
+    },
+    "3": {
+      "from": "source",
+      "rho": 750.0
+    },
+    "4": {
+      "from": "source",
+      "rho": 650.0
+    },
+    "2": {
+      "from": "source",
+      "rho": 750.0
+    },
+    "7": {
+      "from": "source",
+      "rho": 650.0
+    },
+    "5": {
+      "from": "source",
+      "rho": 750.0
+    },
+    "6": {
+      "from": "source",
+      "rho": 650.0
+    }
+  },
+  "vlm_prior_parts": [],
+  "vlm_prior_rejected": [],
+  "prior_name_collisions": {},
+  "prior_name_fanout": {},
+  "shipped_collider_parts": [],
+  "shipped_collider_missing": [],
+  "shipped_collider_full_coverage": null,
+  "vlm_size": {
+    "used": false,
+    "declared_h_m": 0.55,
+    "built_h_m": 0.55,
+    "prior_h_m": 0.6,
+    "ratio": 1.0909,
+    "ratio_built": 1.0909
+  },
+  "joint_resistance": [],
+  "joint_noslip": false,
+  "volume_terms": [],
+  "masses_kg": {
+    "l_world": 10.195,
+    "abstract_1_4": 2.602,
+    "abstract_1_7": 2.602,
+    "abstract_1_6": 2.602
+  },
+  "total_mass_kg": 18.0,
+  "declared_mass_kg": 18.0,
+  "source_adapt": {
+    "declared_no_spec": 0,
+    "dof_dropped_label_claimed": 0,
+    "member_dropped_claimed": 0,
+    "range_missing": 0,
+    "annotated_no_mesh": 0,
+    "multi_dof_groups": 0,
+    "base_from_movable": false,
+    "dimension_reordered": false,
+    "n_parts_annotated": 7,
+    "n_parts_meshed": 7,
+    "n_movable_groups": 3,
+    "n_dofs": 3
+  },
+  "mass_scale_to_declared": 0.333375,
+  "mass_before_declared_kg": 53.993255,
+  "source_origin": {
+    "dataset": "ABO",
+    "original_id": "B07H8PTW71",
+    "license_ref": "ABO"
+  },
+  "self_penetration": {
+    "ok": true,
+    "max_penetration_mm": 193.65,
+    "at_q": 0.3,
+    "joint_type": "slide"
+  },
+  "degenerate_parts": [],
+  "repairs": [],
+  "ladder_order": "v6",
+  "rest_pose": null,
+  "hollow_verified": null,
+  "leaf_carcass_contact": "live_as_shipped",
+  "joint_tune": false,
+  "notes": [
+    "welded non-target joint joint_prismatic_l_1_abstract_1_4",
+    "welded non-target joint joint_prismatic_l_1_abstract_1_7"
+  ],
+  "grounding_class": "standing",
+  "grounding_source": "vllm:Qwen/Qwen3.8-27B",
+  "grounding_focused": true,
+  "support": "floor",
+  "mobility": "none",
+  "interactions": [
+    {
+      "part": "Top Drawer Front Panel",
+      "action": "pull_open_by_handle"
+    },
+    {
+      "part": "Middle Drawer Front Panel",
+      "action": "pull_open_by_handle"
+    },
+    {
+      "part": "Bottom Drawer Front Panel",
+      "action": "pull_open_by_handle"
+    }
+  ],
+  "object_class": "furniture",
+  "object_prior_legacy": true,
+  "object_prior_schema": "object_prior/5",
+  "object_prior_problems": [],
+  "part_geoms": {
+    "Cabinet Carcass": [
+      "p1"
+    ],
+    "Middle Drawer Front Panel": [
+      "p3"
+    ],
+    "Middle Drawer Box": [
+      "p4"
+    ],
+    "Bottom Drawer Front Panel": [
+      "p2"
+    ],
+    "Bottom Drawer Box": [
+      "p7"
+    ],
+    "Top Drawer Front Panel": [
+      "p5"
+    ],
+    "Top Drawer Box": [
+      "p6"
+    ]
+  },
+  "part_dims": {
+    "Cabinet Carcass": {
+      "min_width_m": 0.4236,
+      "has_collider": true
+    },
+    "Middle Drawer Front Panel": {
+      "min_width_m": 0.0182,
+      "has_collider": true
+    },
+    "Middle Drawer Box": {
+      "min_width_m": 0.1165,
+      "has_collider": true
+    },
+    "Bottom Drawer Front Panel": {
+      "min_width_m": 0.0182,
+      "has_collider": true
+    },
+    "Bottom Drawer Box": {
+      "min_width_m": 0.1165,
+      "has_collider": true
+    },
+    "Top Drawer Front Panel": {
+      "min_width_m": 0.0182,
+      "has_collider": true
+    },
+    "Top Drawer Box": {
+      "min_width_m": 0.1165,
+      "has_collider": true
+    },
+    "whole object": {
+      "min_width_m": 0.4239,
+      "has_collider": true
+    }
+  },
+  "interactions_kept": [
+    {
+      "part": "Top Drawer Front Panel",
+      "action": "pull_open_by_handle"
+    },
+    {
+      "part": "Middle Drawer Front Panel",
+      "action": "pull_open_by_handle"
+    },
+    {
+      "part": "Bottom Drawer Front Panel",
+      "action": "pull_open_by_handle"
+    }
+  ],
+  "interactions_dropped": [],
+  "prior_source": "release"
+}
