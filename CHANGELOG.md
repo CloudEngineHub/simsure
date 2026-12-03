@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 (2026-12-03)
 
 - **`simsure render`** fits the camera to the object: both poses together fill about 80%
   of each tile (before: about a third). The view direction is unchanged.
