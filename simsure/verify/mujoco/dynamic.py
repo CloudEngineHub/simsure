@@ -397,8 +397,8 @@ def run_asset_once(asset_dir: Path, articulated: bool, *, stratum: str | None = 
 DRIVE_GATES = ("A8_free_base", "A8b_free_dof", "A6_force_probe", "A6b_joint_dof")
 
 
-DRIVES_PER_JOINT = ("release model: opening is decided per joint on the ship "
-                    "(`opens_perjoint`), not re-driven here")
+DRIVES_PER_JOINT = ("release model: opening is decided per joint on the all-joints "
+                    "model (`perjoint.release_gate`), not re-driven here")
 
 
 #: What an A6 record drops. Everything else the probe returns is kept.

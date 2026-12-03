@@ -142,9 +142,9 @@ class CacheConfig:
 class RefineConfig:
     """`[refine]`: converter knobs. Defaults = release values."""
 
-    friction_scale: float = _opt(1.0, kind="float", doc="S12/S13 friction sweep multiplier")
-    joint_noslip: bool = _opt(True, kind="bool", doc="no-slip joint weld fix (A/B switch)")
-    rest_clear: bool = _opt(True, kind="bool", doc="rest-pose clearance fix (A/B switch)")
+    friction_scale: float = _opt(1.0, kind="float", doc="multiplier on both joint-friction terms")
+    joint_noslip: bool = _opt(True, kind="bool", doc="write noslip_iterations = 10 on friction arms")
+    rest_clear: bool = _opt(True, kind="bool", doc="carve leaf-carcass hulls that overlap at rest")
     lid_mode: str = _opt("joint", kind="str", choices=LID_MODES, doc="lid model: joint or detached")
     coacd_budget_s: float = _opt(60.0, kind="float", off_zero=True, doc="CoACD subprocess timeout before the GSD fallback")
 
@@ -182,13 +182,13 @@ class V8Config:
     """`[v8]`: rule switches of the final release pass. Defaults = the release values."""
 
     d5_sources: tuple[str, ...] = _opt(("uniphys",), kind="strset",
-                                       doc="sources whose job-A joint flags are D5-welded")
+                                       doc="sources whose VLM-flagged joints are welded (D5)")
     interior_classes: tuple[str, ...] = _opt(INTERIOR_CLASSES, kind="strset", choices=INTERIOR_CLASSES,
-                                             doc="item-4 classes routed to repair/weld")
+                                             doc="interior classes routed to weld or repair")
     d5_lid_exempt: bool = _opt(False, kind="bool", doc="exempt flagged lids that pass the detached-lid test from D5")
     repairs: tuple[str, ...] = _opt((), kind="strset", choices=REPAIR_KINDS,
-                                    doc="item-4 repair kinds that ship (split, reseg)")
-    lids_unflagged_only: bool = _opt(True, kind="bool", doc="detached lid mode only for lids job A did not flag")
+                                    doc="interior repairs that may be released (split, reseg)")
+    lids_unflagged_only: bool = _opt(True, kind="bool", doc="detach only lids the VLM review did not flag")
     keep_released_regressed: bool = _opt(True, kind="bool", doc="an asset our steps regressed keeps its released model")
     one_timeout_s: int = _opt(10800, kind="int", doc="the final steps' share of one asset's release budget")
 

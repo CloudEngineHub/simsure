@@ -69,8 +69,9 @@ def convert_authored(package_dir, out_dir, *, arm: str | None = None,
     links, joints, root_link = _parse_package(urdf)
     target = None if rigid else _pick_authored_target(joints, joint_override)
     if target is not None and target["type"] == "continuous":
-        raise RuntimeError("continuous joint: the author route emits bounded joints "
-                           "only (no joint_range rung on objaverse)")
+        raise RuntimeError("continuous joint: the authored-package route builds bounded "
+                           "joints only (the range comes from the URDF limits, which a "
+                           "continuous joint does not have)")
 
     # world transform of every link at q=0 (all joints at their origin)
     Tw = {root_link: np.eye(4)}

@@ -6,25 +6,27 @@ from __future__ import annotations
 
 def _multi_joint_md(m: dict) -> str:
     st = ", ".join(f"{v:,} {k}" for k, v in sorted(m["status"].items(), key=lambda kv: -kv[1]))
-    return (f"**{m['objects_built']:,} objects ship every joint** "
+    return (f"**{m['objects_built']:,} objects include every joint** "
             f"({m['joints_shipped']:,} joints, {m['joints_verified']:,} verified; "
             f"{m['all_joints_verified']:,} objects with all of them verified). Each joint "
-            f"is gated with the others locked, on the shipped geometry; with all joints "
+            f"is gated with the others locked, on the released geometry; with all joints "
             f"free the object settles in {m['all_free_settles']:,} (recorded, not gated). "
-            f"`verdict` still judges the joint v1 judged (`j_target`). Every other object "
-            f"is v1's, unchanged (multi-joint status per object in `index.jsonl`: {st}).")
+            f"`verdict` still judges one joint per object (`j_target`). Every other object "
+            f"keeps its single-joint model (multi-joint status per object in "
+            f"`index.jsonl`: {st}).")
 
 
 def readme(s: dict) -> str:
     n = s["objects"]
-    L = [f"# {s['source']} — sim-verified dataset, release `{s['release']}` (format v1)", "",
+    L = [f"# {s['source']}: sim-verified dataset, release `{s['release']}` (format v1)", "",
          f"**{s.get('verified_counted', s['accepted']):,} of {n:,} objects are verified**"
          + (": " + ", ".join(f"{s['ship_tiers'].get(k, 0):,} {k}" for k in
                              ("verified_articulated", "verified_rigid")) if s.get("ship_tiers") else "")
-         + ". Every evaluated object ships, whatever its verdict: filter on `tier`.", ""]
+         + ". Every evaluated object is included, whatever its verdict: filter on `tier`.", ""]
     fb = (s.get("ship_tiers") or {}).get("verified_rigid_fallback", 0)
     if fb:
-        L += [f"{fb:,} more ship with `tier` `verified` but `ship_tier` `verified_rigid_fallback`: "
+        L += [f"{fb:,} more are included with `tier` `verified` but `ship_tier` "
+              f"`verified_rigid_fallback`: "
               "declared articulated, every joint failed and was welded (tag `joints_failed`). "
               "They are NOT counted as verified.", ""]
     for c in s.get("caveats") or []:
@@ -46,7 +48,7 @@ def readme(s: dict) -> str:
           "hulls/<l>_<k>.obj   the collision hulls the gates ran with",
           "textures/           the images (shared by parts/ and links/)",
           "sim/fixed_main/     the MJCF the verdict describes, verbatim",
-          "priors/             the VLM prior files the refiner read + job-A joint flags",
+          "priors/             the VLM prior files the refiner read + the VLM joint flags",
           "images/             renders of sim/fixed_main in its stable pose, qpos0 (--render)",
           "```", "",
           "**The object frame** (every mesh, pivot and axis): the stable pose, **+Z up**, "

@@ -371,10 +371,8 @@ def _main(argv: list[str] | None) -> int:
     ap.add_argument("--category", action="append")
     ap.add_argument("--key", action="append",
                     help="restrict to these object keys; repeatable, or one "
-                         "@file.txt holding one key per line. What the fix-"
-                         "attribution ladder uses: running 16 arms over the whole "
-                         "tier to explain 43 clips is 35x the work for the same "
-                         "answer.")
+                         "@file.txt holding one key per line (re-run a few objects "
+                         "without running the whole tier)")
     ap.add_argument("--tier", action="append",
                     help="restrict to a tier, e.g. object/articulated")
     ap.add_argument("--all-articulated", action="store_true",

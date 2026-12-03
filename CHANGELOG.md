@@ -8,6 +8,11 @@
   Newton's `native` field names `simsure.verify.newton`. M2/M4 n/a reasons name
   `simsure.core.materials`. Gate G2 is listed as static in `gate_docs`. No verdict
   changes.
+- **Plain text in records and generated files**: the export README, `views_meta.json`
+  (`rendered_from` is now the true `sim/fixed_main`), the interaction profile notes, the
+  grounding caveat, final-step reasons, converter notes, config help and one CLI help
+  string no longer name internal plans, dates or removed modules. Keys and machine-read
+  values are unchanged.
 
 ## 0.1.4 (2026-12-03)
 

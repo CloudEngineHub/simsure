@@ -619,7 +619,7 @@ def write(state_dir: str | Path, out: str | Path, meta: dict) -> dict:
                 pred = np.array([mc.min(0), mc.max(0)])
                 fit["aabb_residual_mm"] = _f(np.abs(pred - np.array([-ext / 2, ext / 2])).max()
                                              * 1000, 3)
-                fit["aabb_note"] = ("source file AABB vs shipped visuals; large when the "
+                fit["aabb_note"] = ("source file AABB vs released visuals; large when the "
                                     "package dropped parts of the file (rooms, props)")
             except Exception as e:                                  # noqa: BLE001
                 fit["aabb_residual_mm"] = None

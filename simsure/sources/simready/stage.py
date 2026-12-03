@@ -170,7 +170,7 @@ def stage(pkg: str | Path, out_root: str | Path, oid: str | None = None) -> dict
                                         f"author no mass or density")
         else:
             info["declared"] = {"mass_kg": round(float(shipped["mass_kg"]), 6),
-                                "mass_from": "as-shipped MuJoCo payload (to_mjcf)"}
+                                "mass_from": "the MuJoCo payload as published (to_mjcf)"}
         info["simready"] = {"package": p.name, "root_usd": p.root_usd,
                             "stage_version": STAGE_VERSION, "tree_notes": notes,
                             "to_mjcf_notes": shipped["notes"], "semantics": p.semantics,

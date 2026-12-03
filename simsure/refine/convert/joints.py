@@ -696,7 +696,7 @@ class JointMixin:
                               f"a small range is not a defect")
                 elif declared_hi >= floor_u:
                     exempt = (f"declared {shown} is under 15 deg / 5 cm but clears the "
-                              f"probe's degeneracy floor (v6 §5): kept as declared, "
+                              f"probe's degeneracy floor: kept as declared, "
                               f"scored `small_travel`")
                     if prior_travel and declared_hi < prior_travel / PRIOR_TRAVEL_TOLERANCE:
                         # recorded, not applied: widening to the prior mostly makes

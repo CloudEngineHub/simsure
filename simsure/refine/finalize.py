@@ -715,7 +715,7 @@ def apply_one(e: dict, out: Path, *, stage=None, run: str = RUN,
                 continue
             cls = cls_now
         if cls == "no_interior" and j not in flagged:
-            rec.setdefault("interior", []).append({**it, "outcome": "kept (no job A flag)"})
+            rec.setdefault("interior", []).append({**it, "outcome": "kept (no VLM joint flag)"})
             continue
         progress.step(f"final steps: interior repair or weld of {j} ({cls})")
         r = IR.repair_and_retest(None, j, cls, work / f"ir_{i}", arm, ship=cur, oid=oid,
@@ -730,9 +730,9 @@ def apply_one(e: dict, out: Path, *, stage=None, run: str = RUN,
         if r["outcome"] != "welded" and repair_kind(r["outcome"]) not in rules.repairs:
             # the repair passed, but this kind is not released: the released joint stands
             out["outcome_dropped"] = out.pop("outcome")
-            out["outcome"] = "repair dropped (audit_D)"
+            out["outcome"] = "repair dropped (kind not in [v8] repairs)"
             rec.setdefault("repair_dropped", []).append(
-                {"joint": j, "class": cls, "repair": r["outcome"], "why": "audit_D",
+                {"joint": j, "class": cls, "repair": r["outcome"], "why": "kind not in [v8] repairs",
                  **({"new_joint": r["new_joint"]} if r.get("new_joint") else {})})
             continue
         cur = _materialize(Path(r["model_dir"]), work / f"s3_{i}")
@@ -834,7 +834,7 @@ def apply_one(e: dict, out: Path, *, stage=None, run: str = RUN,
     for lid in [x for x in [e.get("lid")] + (e.get("lids_extra") or []) if x]:
         if rules.lids_unflagged_only and lid["joint"] in flagged:
             rec["lids"].append({"joint": lid["joint"], "lid_modes": ["joint"],
-                                "why": "job A flagged: joint mode only (audit C)"})
+                                "why": "the VLM joint review flagged it: joint mode only"})
             continue
         progress.step(f"final steps: lid test ({lid['joint']})")
         rec["lids"].append(_lid(final_root, lid, after, work))

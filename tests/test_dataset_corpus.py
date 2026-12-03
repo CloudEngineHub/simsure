@@ -77,6 +77,14 @@ def test_open_qpos_far_limits():
     assert q[:7] == list(d.qpos[:7])                       # free joint untouched
 
 
+def test_views_meta_names_the_dir_the_export_renders_from():
+    """`rendered_from` in views_meta.json is the export's own model dir."""
+    import inspect
+    from simsure.dataset import render_views, v1
+    assert render_views.STATES["images"][0] == "sim/fixed_main"
+    assert 'render_object(tmp / "sim" / "fixed_main"' in inspect.getsource(v1)
+
+
 # --- priors/ ---------------------------------------------------------------------------
 
 def _prior_dir(d):

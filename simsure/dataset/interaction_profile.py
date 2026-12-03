@@ -31,8 +31,9 @@ from simsure.core.fileio import atomic_write
 DROPPED = ("graspable_width_m", "handle_graspable_default")
 NOTES = {"pull": "pull_*: a force applied at pull_point in simulation (no gripper); "
                  "pull_free_* = joint free, pull_welded_* = joint welded",
-         "handle": "handle_*: handle geometry measured on the shipped model, not a grasp",
-         "grasps": "no grasp in this file; sim-tested grasps ship in grasps.json"}
+         "handle": "handle_*: handle geometry measured on the released model, not a grasp",
+         "grasps": "no grasp in this file; sim-tested grasps are in grasps.json, where "
+                   "a grasp passed"}
 
 
 def clean(doc: dict) -> dict:

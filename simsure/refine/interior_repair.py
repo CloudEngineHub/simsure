@@ -523,7 +523,7 @@ def repair_and_retest(asset_dir: Path | None, joint: str, cls: str, work: Path, 
         row0["class"] = I.classify(row0)
     if row0 is not None and not box_modelled(row0):
         attempts.append({"repair": "reseg", "passed": False,
-                         "why": "box not modelled as its own part (USER 11-27)",
+                         "why": "box not modelled as its own part",
                          "class_now": row0["class"]})
     elif cls in ("handle_only", "panel_no_box", "front_only"):
         d = work / "reseg"

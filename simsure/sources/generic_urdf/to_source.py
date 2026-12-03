@@ -323,16 +323,16 @@ def to_source(urdf: str | Path, out_root: str | Path, oid: str,
         "sidecar": {k: side.get(k) for k in ("length_scale_to_m", "slide_scale_to_m",
                                              "inertial") if k in side},
         "parts_without_density": [p["label"] for p in parts if "density" not in p],
-        "notes": ["collision elements are ignored: the ladder builds its own colliders "
-                  "(the `direct` arm uses the visual as collider)",
+        "notes": ["collision elements are ignored: the refiner builds its own colliders "
+                  "(step S0 uses each part's visual mesh as its collider)",
                   "URDF <inertial> is ignored: mass = density x volume (default density "
                   "where none is declared)"],
     }
     if pred is not None:
         report["pred_colliders"] = {k: pred[k] for k in (
             "hulls_total", "units_without_hulls", "collisions_skipped")}
-        report["notes"].append("collision meshes staged to partobj/<i>/collision/ for "
-                               "the `pred` arm (pred_colliders.json); other arms ignore them")
+        report["notes"].append("collision meshes staged to partobj/<i>/collision/ "
+                               "(listed in pred_colliders.json); no arm reads them")
     # Beside the object, verbatim: e.g. `object_prior.json` / `object_grounding.json`,
     # which the gates read to profile the object (standing, mounted, ...).
     for f in copy_files or []:

@@ -75,14 +75,12 @@ RX_M90 = np.array([[1.0, 0.0, 0.0],
 #: record carries its own justification.
 UP_AXIS_EVIDENCE = (
     "stage upAxis=Y on 100% of objects, but the geometry is Z-up. Measured over 150 "
-    "objects (grutopia.frame_audit, world-frame joint axes): 111 of 114 prismatic "
-    "slides are horizontal with Z up (slides split X 74 / Y 37 / Z 3); Z is the height of every "
+    "objects from their world-frame joint axes: 111 of 114 prismatic slides are "
+    "horizontal with Z up (slides split X 74 / Y 37 / Z 3); Z is the height of every "
     "object whose size is recognisable (desk 0.75 m, microwave 0.27 m, chair 0.81 m, "
-    "plate 1.7 cm thick, architectural door 2.80 m), and staged at Rx(-90) all 24 render "
-    "UPRIGHT, which a wrong up axis does not. (An earlier version of this string said "
-    "\"G1 rests 24/24\"; the 24-object pilot runs the STATIC battery only, so that was "
-    "a number from an instrument that never ran. G1 has run on the showcase roster.) "
-    "NOT evidence: "
+    "plate 1.7 cm thick, architectural door 2.80 m), and staged at Rx(-90) all 24 "
+    "sampled objects render upright, which a wrong up axis does not. "
+    "Not evidence: "
     "the tallest axis (Z on only 44%), the drawer-stack direction (inconclusive, best "
     "38.9% of 18) and the hinge axis (inconclusive, best 35.4% of 130)."
 )

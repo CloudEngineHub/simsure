@@ -34,13 +34,10 @@ from simsure.render import views as pb
 
 #: Where each render goes, and what state it depicts.
 #:
-#: `images/` is the released asset (what `simsure export --render` writes).
-#: `images_as_shipped/` is the same four cameras on the model before any refinement (the
-#: object as the source authored it), to compare the two.
+#: `images/` is the released asset (what `simsure export --render` writes, from the
+#: export's `sim/fixed_main`).
 STATES = {
-    "images": ("fixed/main", "the shipped asset: stable pose, default articulation"),
-    "images_as_shipped": ("converted", "as PhysXVerse authored it: no repairs, so the "
-                                       "pose is theirs and may not be upright"),
+    "images": ("sim/fixed_main", "the released asset: stable pose, default articulation"),
 }
 
 
@@ -122,10 +119,10 @@ def render_object(asset_dir: Path, out_dir: Path, *, state: str = "images",
         "depicts": depicts,
         "pose": ("stable (rest_pose baked into the MJCF; base re-levelled to z=0)"
                  if state == "images" else
-                 "the SOURCE's own pose — no rest_pose repair, so it may not be upright"),
-        "articulation": ("open — every limited hinge/slide at its far limit"
+                 "the pose written in the MJCF (unknown state)"),
+        "articulation": ("open: every limited hinge/slide at its far limit"
                          if articulation == "open" else
-                         "qpos0 — every joint at its rest value, nothing part-open"),
+                         "qpos0: every joint at its rest value, nothing part-open"),
         "qpos0": qpos0,
         "qpos": posed,
         "tile_w": pb.W, "tile_h": pb.H,

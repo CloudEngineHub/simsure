@@ -48,8 +48,9 @@ class NotBuilt(Exception):
     """No kept model: an index row only."""
 
 
-GROUNDING_CAVEAT = ("v5 grounding 'loose' may be a tabletop object (spot check: 19/30 "
-                    "wrong among v3-tabletop→v5-loose); tested in its most stable pose")
+GROUNDING_CAVEAT = ("grounding 'loose' may be wrong for a tabletop object (spot check: "
+                    "wrong on 19 of 30 objects an earlier prior called tabletop); tested "
+                    "in its most stable pose")
 
 
 #: Per source: a file of ids known to be tabletop objects that the grounding prior calls
@@ -517,7 +518,7 @@ def make(oid: str, source: str, st: dict, dy: dict, nested: bool,
             "density_kg_m3": None, "mass_kg": None,
             "source": {k: p.get(k) for k in ("label", "name", "material", "density")}}
     extra = {"release_arm": arm, "model": model,
-             "record": "corpus v6 static + dyn records at the release arm",
+             "record": "static + dynamic records at the release arm",
              **({"source_joints_missing": sj_why} if sj_why else {})}
     if rel is not None:
         extra["release"] = {k: rel.get(k) for k in (
@@ -575,7 +576,7 @@ def caveats(rows: list[dict]) -> list[dict]:
                     "(`verdict_extra.release_arm`), or the re-test after the final steps "
                     "where they ran (`provenance.v8`)."}]
     if welded:
-        out.append({"title": f"{len(welded):,} verified articulated objects ship with some "
+        out.append({"title": f"{len(welded):,} verified articulated objects have some "
                              "joints welded.",
                     "text": "A welded joint failed its own test (or a final step welded it); "
                             "the others stay movable. Per-joint verdicts and the reason are "
