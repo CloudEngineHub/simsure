@@ -5,7 +5,7 @@ and agrees with MuJoCo on most assets ([Validation](#validation), [Notes](#notes
 
 The Newton verifier runs the same tests on an asset's **USD** model in
 [Newton](https://github.com/newton-physics/newton), through Newton's own USD import and
-collision pipeline. Our code never imports `mujoco`; Newton's solver may run
+collision pipeline. Our code never imports `mujoco`, although Newton's solver may run
 MuJoCo-Warp inside. Thresholds, pass rules and the verdict are the shared pure functions
 in `simsure.core` (`thresholds`, `criteria`), so the rules cannot drift between engines.
 
@@ -19,8 +19,8 @@ shares `simsure.core` and `simsure.sim` with the MuJoCo verifier and never impor
 
 1. Download assets from Hugging Face and unpack their tar files ([DATASET](DATASET.md)).
 2. Optional: add the visual meshes with the dataset repo's placement script
-   (`scripts/simsure_visuals.py`). It writes `sim/fixed_main/model_visual.xml`; the USD
-   then carries the textured visual meshes too.
+   (`scripts/simsure_visuals.py`). It writes `sim/fixed_main/model_visual.xml`, and the
+   USD then carries the textured visual meshes too.
 3. Write the USD model: `simsure usd <asset>` ([Writing the USD model](#writing-the-usd-model)).
 4. Verify it: `simsure verify --engine newton --usd <asset>/model.usdc --export-dir <asset> --out out/`.
 
@@ -41,13 +41,13 @@ simsure verify --engine newton --usd <asset>/model.usdc --export-dir <asset> --o
 
 - `--usd`: the asset's USD model, with the release welds baked in (`simsure usd`).
 - `--export-dir`: the asset's export folder. It must contain
-  `sim/fixed_main/convert_info.json`; the run refuses to judge without it (see Notes).
-- `--out`: output dir. The record goes to `<out>/<oid>.json`; `oid` is the export
-  folder's name unless `--oid` is given.
+  `sim/fixed_main/convert_info.json`. The run refuses to judge without it (see Notes).
+- `--out`: output dir. The record goes to `<out>/<oid>.json`, where `oid` is the
+  export folder's name unless `--oid` is given.
 - `--static-only`: only the USD static tests (`static_usd.static_record`), no simulation.
 - `--device`: Warp device, default `cpu` (the only one validated).
 - `--quiet`: no progress lines. Without it, one line per test group goes to stderr as it
-  starts (`[<oid> 1:05] A3 settle`); stdout keeps only the result line.
+  starts (`[<oid> 1:05] A3 settle`). Stdout keeps only the result line.
 - Output: one JSON record per asset with the static tests, the dynamic tests and the
   verdict from `criteria.judge` (`verdict.tier`, `verdict.accepted`). Exit code 0 when
   accepted, 3 when not.
@@ -66,7 +66,8 @@ Runtimes, one asset, Newton 1.7 (MuJoCo `verify` takes 1–30 s on the same asse
 | articulated, 1–2 movable joints | 3.5–9 min | 3–4.5 min |
 | articulated, 6 movable joints | 8–12 min | 7 min |
 
-Measured on 6 assets (one rigid, five articulated), CPU runs on busy shared nodes. The GPU gave the same verdicts on these 6 assets, but GPU runs are not validated
+Measured on 6 assets (one rigid, five articulated), CPU runs on busy shared nodes. The GPU
+gave the same verdicts on these 6 assets, but GPU runs are not validated
 ([Validation](#validation)). Pascal GPUs (GTX 1080) do not work (Notes).
 
 ## Writing the USD model
@@ -118,8 +119,9 @@ Test pose, profile, target joint, roles and spinners come from the asset's
 
 ## Validation
 
-On 540 assets (60 per source, 9 sources), the Newton verdict equals MuJoCo's on
-**91.1 %** (492/540), and on **97.6 %** (527/540) when the A3 check is left out.
+On 540 assets (60 per source, 9 sources with Objaverse rigid and articulated counted
+separately), the Newton verdict equals MuJoCo's on **91.1 %** (492/540), and on
+**97.6 %** (527/540) when the A3 test is left out.
 Excluding A3, the remaining 13 disagreements are I2 friction (6, both directions),
 A6b|A8b (5), and G6/G1/N1 (2). Static tests agree except G4 once (see Notes).
 

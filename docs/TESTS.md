@@ -13,7 +13,7 @@ In the code and the records, tests are called gates (for example `gate_statuses`
 - [Scale and mass: M1-M5](#scale-and-mass)
 - [Articulation: A1-A8b, S1](#articulation)
 - [Numerical health: N1-N6](#numerical-health)
-- [Interaction: I4 (not in this release)](#interaction)
+- [Interaction: I4 (not in this code yet)](#interaction)
 - [Paper test IDs](#paper-test-ids)
 
 ## How a verdict is made
@@ -63,11 +63,11 @@ CLI: `simsure judge <record.json | refine out dir>`.
 | N6 (diagnostic) | – | – | ○ | – | – | ○ |
 
 Notes:
-- On **unposed** assets G6, A3 and S1 are measured but do not count toward the verdict. A loose object has
-  no designed upright and no fixed "into the body" side.
-- **A2 and A4 have no decider yet.** They are listed as required for articulated assets,
-  but no record carries a verdict for them, so they are recorded as `undecided` and are
-  not required. A4's sweep penetration is recorded (`G2_A4_sweep`) but not read.
+- On **unposed** assets G6, A3 and S1 are measured but do not count toward the verdict.
+  A loose object has no designed upright and no fixed "into the body" side.
+- **A2 and A4 have no decider yet.** The table lists them for articulated assets, but no
+  record carries a verdict for them yet. They are recorded as `undecided` and never fail
+  an asset. A4's sweep penetration is recorded (`G2_A4_sweep`) but not read.
 - G4 needs a cavity that a joint exposes. On an asset without one it is `n/a`.
 
 ## Contact and rest
@@ -258,10 +258,10 @@ are exempt from A3 and A5.
   one opening passes). Mounted requires A6b alone.
 - **Drive:** the torque climbs `K_SWEEP` = 0.34, 0.68, 1, 1.5, 2, 3, 5, 8, 12, 16 ×
   τ_ref, with τ_ref = max(|gravity torque at the start pose|, m_leaf · g · r_cg). Each
-  rung is a velocity-limited servo: open (2.5 s) → hold at 95 % → return → settle. The
+  level is a velocity-limited servo: open (2.5 s) → hold at 95 % → return → settle. The
   drive starts at the authored q after a pinned settle. If the far direction does not
   open, the reverse direction is tried when ≥ 25 % of the span lies that way.
-- **Pass (`opens`):** at some rung, open fraction (signed peak travel / travel available)
+- **Pass (`opens`):** at some level, open fraction (signed peak travel / travel available)
   ≥ `OPEN_FRAC` (0.667), cleanly: no divergence, penetration growth ≤ `PEN_GROWTH_MM`
   (15 mm), the other DOFs settle (RMS speed ≤ 0.1 √(gL), drift ≤ 1 % L), and the bbox
   grows ≤ 10×. A8b also fails when the carcass moves: slide > `A8_SKATE_FRAC` (5 %) × L,
@@ -326,9 +326,10 @@ are exempt from A3 and A5.
 
 ## Interaction
 
-### I4: graspable as intended (diagnostic, not in this release)
-- **Not in this release:** no code here runs I4; its status reads `needs-rollout`. The
-  definition below is the paper's.
+### I4: graspable as intended (diagnostic, not in this code yet)
+- **Not in this code yet:** no code here runs I4, so its status reads `needs-rollout`.
+  The released `grasps.json` files come from this test. The definition below is the
+  paper's.
 - For each interaction intent in the asset's profile, a floating Robotiq 2F-85 (gravity
   on) picks the part up and holds it through a shake, or pulls the handle's joint open
   ≥ 50 %. Up to 8 antipodal grasps. `n/a` with no intents, outside the gripper

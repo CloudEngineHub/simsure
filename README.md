@@ -21,11 +21,11 @@
 
 SimSure tests whether a 3D asset behaves correctly in a physics simulator. For example, a
 cabinet should stay upright when you pull its door, and a door should not swing open on its
-own. Each asset is first assigned a profile (the paper's specification class), which is rigid
-or articulated, and standing, unposed or mounted. The profile decides which tests the asset must pass. When a test fails,
-SimSure refines the likely cause, such as the colliders, the mass, the rest pose, or the
-joint range, direction or friction, and tests the asset again. We ran SimSure over eight public 3D
-datasets to build SimSure-100K.
+own. Each asset is first assigned a profile (the paper's specification class), which is
+rigid or articulated, and standing, unposed or mounted. The profile decides which tests the
+asset must pass. When a test fails, SimSure refines the likely cause, such as the
+colliders, the mass, the rest pose, or the joint range, direction or friction, and tests
+the asset again. We ran SimSure over eight public 3D datasets to build SimSure-100K.
 
 <div align="center">
 <img src="docs/images/spec_refine.jpg" width="1000"/>
@@ -78,7 +78,7 @@ Data and cache paths go in a config file: copy `configs/simsure.example.toml`
 
 ## Quickstart
 
-`examples/` has ten small assets. Two are hand-built:
+`examples/` has ten small assets. The two hand-built ones make a quick first test.
 
 Verify an MJCF model:
 
@@ -93,16 +93,18 @@ simsure refine-urdf examples/drawer_urdf/drawer.urdf --out out/drawer
 ```
 
 Both should come out `verified`. The exit code is 0 when the asset is verified and 3 when
-it is not. `refine-urdf` runs the same refinement steps as the release, and writes the
-verdict to `out/drawer/release.json`.
-`verify` writes its record to `out/verify/cabinet.json`, named after the file. A file
-named `model.xml` is named after its asset dir (`<id>/sim/fixed_main/model.xml` → `<id>`);
-`--oid` sets the name.
-The refined model renames links and joints (link `drawer` → body `leaf_abstract_1_m`, joint
-`drawer_slide` → `j_target`). `name_map.json` beside the model, and `name_map` in
-`release.json`, map each URDF link and joint to its model name (`null`: welded).
-`refine`, `refine-urdf` and `finalize` take minutes per asset. They print one line per step
-on stderr as it starts (`--quiet` turns this off); stdout keeps only the result.
+it is not.
+
+- `verify` writes its record to `out/verify/cabinet.json`, named after the file. A file
+  named `model.xml` is named after its asset dir (`<id>/sim/fixed_main/model.xml` → `<id>`).
+  `--oid` sets the name.
+- `refine-urdf` runs the same refinement steps as the release and writes the verdict to
+  `out/drawer/release.json`.
+- The refined model renames links and joints (link `drawer` → body `leaf_abstract_1_m`,
+  joint `drawer_slide` → `j_target`). `name_map.json` beside the model, and `name_map` in
+  `release.json`, map each URDF link and joint to its model name (`null`: welded).
+- `refine`, `refine-urdf` and `finalize` take minutes per asset. They print one line per
+  step on stderr as it starts (`--quiet` turns this off). Stdout keeps only the result.
 
 Verify an asset downloaded from SimSure-100K (a tar unpacks to `<source>/<id>/`):
 
@@ -143,8 +145,8 @@ model you already have:
 simsure finalize <asset_dir> --source physxverse --id <id> --out runs/final
 ```
 
-Verify in Newton. `verify` takes an MJCF model (MuJoCo); `verify --engine newton` takes
-the asset's USD model, which `simsure usd` writes from the MJCF. Newton needs its own
+Verify in Newton. `verify` takes an MJCF model (MuJoCo), while `verify --engine newton`
+takes the asset's USD model, which `simsure usd` writes from the MJCF. Newton needs its own
 environment ([NEWTON](docs/NEWTON.md#install-and-run)).
 
 ```bash
@@ -173,8 +175,9 @@ until the asset passes.
 ## SimSure-100K
 
 SimSure-100K holds the verified assets from eight public 3D datasets. The release on
-Hugging Face has 106,687, of which 24,652 are articulated. Each asset comes with an MJCF model for MuJoCo, a URDF, its test results and
-the priors the refiner used, so `simsure refine` can rebuild it. The visual meshes stay
+Hugging Face has 106,687, of which 24,652 are articulated. Each asset comes with an MJCF
+model for MuJoCo, a URDF, its test results and the priors the refiner used, so
+`simsure refine` can rebuild it. The visual meshes stay
 with the source datasets, and a script in the dataset repo downloads them and places them
 on our assets. Each asset keeps the license of its source dataset.
 
@@ -223,8 +226,8 @@ tests/fixtures/   small CC0 / CC BY test objects
 - Results can differ across MuJoCo versions and CPU types
   ([CONFIG](docs/CONFIG.md#reproducibility)).
 - Release verdicts come from MuJoCo. Newton agrees on 91% of assets, and on 98% without
-  the no-auto-opening test (A3). The remaining differences and two workarounds for the Newton engine are
-  described in [NEWTON](docs/NEWTON.md#notes).
+  the no-auto-opening test (A3). The remaining differences and two workarounds for the
+  Newton engine are described in [NEWTON](docs/NEWTON.md#notes).
 
 ## Coming soon
 

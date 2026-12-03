@@ -12,23 +12,22 @@ UniPhys-40K, SimReadyCentral and Palatial. Download from Hugging Face:
 The Hugging Face release does not re-host source files, so it holds a subset of the
 layout below. Each asset has `sim/fixed_main/` (MJCF and collider meshes), `model.urdf`
 with `hulls/`, `asset.json`, `priors/`, `interaction_profile.json`, `gate_input.json`,
-`urdf_gaps.json`, and `grasps.json` where a grasp passed. The visual meshes and textures (`parts/`, `links/`, `textures/`,
-`images/`) and the USD model are not included. A script in the dataset repo downloads
-the visual meshes from each source and places them on the assets
-(`sim/fixed_main/model_visual.xml`). `simsure usd` writes the USD model
-([Using an asset](#using-an-asset)). The index is
-`index.parquet`, and the assets come in tar files of 1,000. The dataset card has the
-details.
+`urdf_gaps.json`, and `grasps.json` where a grasp passed. The visual meshes and textures
+(`parts/`, `links/`, `textures/`, `images/`) and the USD model are not included. A script
+in the dataset repo downloads the visual meshes from each source and places them on the
+assets (`sim/fixed_main/model_visual.xml`). `simsure usd` writes the USD model
+([Using an asset](#using-an-asset)). The index is `index.parquet`, and the assets come in
+tar files of 1,000. The dataset card has the details.
 
-`simsure export` writes this format from a run directory (`simsure.dataset`); see
-[Writing an export](#writing-an-export). The release added a few files with later steps;
-the layout below marks them.
+`simsure export` writes this format from a run directory (`simsure.dataset`), see
+[Writing an export](#writing-an-export). The release added a few files with later steps,
+and the layout below marks them.
 
 ### Try a few assets
 
 A tar holds 1,000 assets (`objects/<source>/<source>_<k>.tar`, members
-`<source>/<id>/...`). To look at a few, read the start of one tar as a stream and stop;
-the rest is never downloaded (5 PhysXVerse assets: about 8 MB). Needs `requests` and
+`<source>/<id>/...`). To look at a few, read the start of one tar as a stream and stop.
+The rest is never downloaded (5 PhysXVerse assets: about 8 MB). Needs `requests` and
 `huggingface_hub` (the `fetch` extra) and Python 3.11.4+ (`filter=`).
 
 ```python
@@ -96,9 +95,10 @@ Check each asset's `source` block in `asset.json` before use.
     grasps.json                 [release only] only when a grasp passed the I4 test
 ```
 
-`[release only]`: added to SimSure-100K by steps outside `simsure export`: the USD
-writer (`simsure usd`), TaskGen's profiler (written in with
-`python -m simsure.dataset.interaction_profile`) and the I4 grasp test (coming soon).
+`[release only]` files were added to SimSure-100K by steps outside `simsure export`. The
+USD writer (`simsure usd`) writes the USD model, TaskGen's profiler writes the interaction
+profile (`python -m simsure.dataset.interaction_profile`), and the I4 grasp test writes
+`grasps.json` (the grasp test is not in this code yet).
 
 ## Object frame
 
@@ -130,8 +130,8 @@ live under `source` / `object`, what we built or measured at the top level.
 | `stable_pose` | the rest-pose rotation, when one was applied |
 | `verdict` | `tier`, `ship_tier`, `profile`, `failure`, `failed_gates`, `excused`, `unmeasured`, `undecided`, `welded`, `tags`, `model` |
 | `verdict_extra` | release arm, model, release model (`movable`, `welded`), multi-joint and A5 records, grounding caveat |
-| `ladder` | `null` (no per-rung record in a corpus export) |
-| `provenance` | `run`, `release_arm`, `model_dir` (relative to the asset dir, as are the `v8` paths), `code_sha` (the run's), `v1_code_sha` (the exporter's), `format`; `friction_stamp` when the model is stamped; `v8` (steps, welds, hull merge, mass change) and `verdict_before_v8` when the v8 model ships |
+| `ladder` | `null` (no per-step record in a corpus export) |
+| `provenance` | `run`, `release_arm`, `model_dir` (relative to the asset dir, as are the `v8` paths), `code_sha` (the run's), `v1_code_sha` (the exporter's), `format`; `friction_stamp` when the model is stamped; `v8` (steps, welds, hull merge, mass change) and `verdict_before_v8` when the final steps changed the model |
 | `files` | paths of the URDF, MJCF, parts, links, hulls, textures, images |
 | `no_uv_parts`, `uv_convention` | parts without UVs; UV convention of the OBJ files |
 | `images` | with `--render`: the views written (`views`, `files`) |
@@ -200,8 +200,12 @@ object frame of this asset's `asset.json`; SI units; `null` = not measured, neve
 
 ## `grasps.json`
 
-Present only when a grasp passed the gravity-on I4 pick-up test on this exact model
-(the model's hash is checked). Assets without a passing grasp have no file.
+Present only when a grasp passed the I4 pick-up test on this exact model (the model's
+hash is checked). Assets without a passing grasp have no file. The file lists every grasp
+that passed, out of 8 candidates tried. In the test, a floating Robotiq 2F-85 gripper
+closes on the grasp with gravity on, lifts the asset 0.15 m, holds it and shakes it. A
+grasp passes when the asset is lifted at least 10 cm, slips at most 1 cm or 10°, and keeps
+at least 90 % contact.
 
 ## Writing an export
 

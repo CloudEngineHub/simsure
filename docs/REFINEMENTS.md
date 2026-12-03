@@ -1,10 +1,10 @@
 # Refinements
 
 The SimSure Refiner turns a source asset into a simulation model and refines it where
-the tests find a problem. A **refinement** targets one cause of failure. Every refinement keeps its
-parameters within physical bounds that scale with the asset (for example with the mass
+the tests find a problem. A **refinement** targets one cause of failure. Every refinement
+keeps its parameters within physical bounds that scale with the asset (for example with the mass
 of a moving part). After each one, the asset is tested again with the same tests
-([TESTS](TESTS.md)); a refinement never changes a test or a threshold.
+([TESTS](TESTS.md)). A refinement never changes a test or a threshold.
 
 `simsure refine <source> <id> --arm release` runs the whole release pipeline:
 
@@ -14,9 +14,10 @@ build (S0) → S1 CoACD → S2 thicken → S3 carve → rest pose → joint rang
   → prim_release fallback (only if release_v6 fails) → friction stamp → final steps
 ```
 
-Code: `simsure.refine` (`release.py` is the composite; `convert/` the builder;
-`finalize.py` the final steps). Arms are named by their repair set, never by a rung letter alone:
-`core/arms.py` (`NAMED_ARMS`, `RELEASE_STEPS`, `RELEASE_ARM`).
+Code: `simsure.refine`. `release.py` runs the whole pipeline, `convert/` builds the model,
+and `finalize.py` runs the final steps. An arm is a set of refinements and is named by
+them, never by a step label alone (`core/arms.py`: `NAMED_ARMS`, `RELEASE_STEPS`,
+`RELEASE_ARM`).
 
 ## The build (every arm)
 
@@ -43,7 +44,8 @@ What every arm does before any refinement:
 
 Each step adds one refinement on top of the one before, so a change in pass rate is
 attributable to that step. `S1`–`S3` label steps, not arms, and are unrelated to the
-test S1 (opens outward). To build one step, name the release arm minus the later repairs (a custom arm, `release_v6-hollow+joint_range+...`).
+test S1 (opens outward). To build one step, name the release arm minus the later
+refinements (a custom arm, `release_v6-hollow+joint_range+...`).
 
 | Step | Adds | Why | Judged by |
 |---|---|---|---|
@@ -236,21 +238,21 @@ voxel cavity code:
 
 ## The release pipeline (`--arm release`)
 
-`refine/release.py` runs these per asset, in this order. The research ran each as a
-separate pass over the corpus; the order and arguments are theirs.
+`refine/release.py` runs these per asset, in this order. The release was built by running
+each as a separate pass over the corpus, in the same order and with the same arguments.
 
 1. **release_v6**: build, static tier, dynamic tier with the per-joint sweep and the
    multi-joint release model.
 2. **prim_release**: built only when release_v6 is not accepted. The verdict is
    `verdict.release_of(cells, "release_v6", fallback="prim_release")`.
 3. **Released model** of the picked arm: the release model, else the kept all-joints
-   model, else the static tier's kept model (the research export's rule).
+   model, else the static tier's kept model (the rule the release export used).
 4. **Friction stamp** on a copy of that model (`friction.stamp_dir`), no re-verify.
 5. **Final steps** on the stamped model (`finalize.apply_one`, `entry_for(fresh=True)`), accepted
    assets with a movable joint only. Today's converter already runs the range rule and
    the 20 N friction cap, so the range rebuild is skipped and the friction cap finds
-   nothing. Interior and lids are planned on the model (`plan_at_apply`); D5 reads
-   `--joint-flags`. The hull merge always runs (the research merged only assets another
+   nothing. Interior and lids are planned on the model (`plan_at_apply`), and D5 reads
+   `--joint-flags`. The hull merge always runs (the release merged only assets another
    step touched). A rigid model gets no final step. If they regress the asset, the
    stamped model is released.
 
@@ -263,8 +265,8 @@ asset. `release.json` records the `--stage-dir` the pipeline read, so the export
 source joints there.
 
 **Objaverse rigid** has its own pipeline (`release.run_rigid`): g4 at `release_v7`
-(release_v6 + the friction rung, built in) is released if it verifies, else g4 at `release_v6`
-(research: the release_v7 rebuild swapped in only where it verified). No fallback arm,
+(release_v6 with the friction step built in) is released if it verifies, else g4 at
+`release_v6` (the release used the release_v7 build only where it verified). No fallback arm,
 no stamp, no final steps. Output: `<out>/{release_v7,release_v6}/`, `model/`, `release.json`.
 Objaverse art runs the main pipeline (it is read through the PhysXVerse converter).
 
@@ -289,7 +291,7 @@ the asset dir inside it. A dir without the asset exits 1 before any work.
 
 Checked on 43 released assets, about 5 per source (today's code, budgets lifted, hull
 cache replayed).
-The verdict and the joint ranges matched on all 43; mass and frictionloss on 42; every
+The verdict and the joint ranges matched on all 43, mass and frictionloss on 42, and every
 field (also collider count and friction) on 30. Each difference has one of these causes,
 all in how the release was built, none in the pipeline:
 
@@ -302,7 +304,7 @@ all in how the release was built, none in the pipeline:
 | Build route: a CoACD call that timed out in the release build, or a release model rebuilt by `multijoint.build` (range rebuild) where ours is the single-joint kept model | a few hulls | 2 | rare |
 
 The rest-pose step was added after this check. It changes only a standing asset that does
-not settle as authored; a released standing asset passed G1 as authored.
+not settle as authored, and every released standing asset passed G1 as authored.
 
 `prior_source` in `convert_info` may read `release` where the release says `overlay`
 or `prior_root`: same files, another place.
