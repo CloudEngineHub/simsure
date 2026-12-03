@@ -3,7 +3,8 @@
 A 2 x 2 sheet: columns = closed (the model's rest pose) and open (every limited hinge and
 slide at the end of its range farther from rest); rows = the visual geoms and the
 colliders (each body in its own colour). The camera is `multiview.ThreeView`'s front
-three-quarter view, the same for all four tiles.
+three-quarter view, the same for all four tiles, fit so the object (both poses) spans
+:data:`FILL` of a tile.
 
 Rendering needs OpenGL. Headless, MuJoCo uses EGL (GPU) or OSMesa (CPU) through
 `MUJOCO_GL`; :func:`pick_gl` finds one that works before mujoco is imported.
@@ -123,18 +124,88 @@ def _poses(m, d) -> list:
     return [m.qpos0.copy(), open_qpos(m)]
 
 
-def _box(m, d, geoms, poses) -> tuple:
-    """(centre, diagonal) of the bounding spheres of ``geoms`` over ``poses``."""
+#: share of the tile the object's projected bounding box spans (larger side)
+FILL = 0.8
+
+
+def _points(m, d, geoms, poses) -> np.ndarray:
+    """World points of ``geoms`` over every pose in ``poses``: mesh vertices, else the
+    corners of the geom's local box. Only the convex hull's vertices are kept: a
+    projection's extremes lie on them."""
     import mujoco
-    lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
+    corners = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float)
+    local = []
+    for g in geoms:
+        mid = int(m.geom_dataid[g])
+        if int(m.geom_type[g]) == mujoco.mjtGeom.mjGEOM_MESH and mid >= 0:
+            a, n = int(m.mesh_vertadr[mid]), int(m.mesh_vertnum[mid])
+            v = np.asarray(m.mesh_vert[a:a + n], float)
+            local.append(v)
+        else:
+            box = np.asarray(m.geom_aabb[g], float)
+            local.append(box[:3] + corners * box[3:])
+    out = []
     for q in poses:
         d.qpos[:] = q
         mujoco.mj_forward(m, d)
-        for g in geoms:
-            r = m.geom_rbound[g] if m.geom_rbound[g] > 0 else 0.0
-            lo = np.minimum(lo, d.geom_xpos[g] - r)
-            hi = np.maximum(hi, d.geom_xpos[g] + r)
-    return (lo + hi) / 2, float(np.linalg.norm(hi - lo))
+        for g, v in zip(geoms, local):
+            out.append(v @ d.geom_xmat[g].reshape(3, 3).T + d.geom_xpos[g])
+    if not out:
+        return np.zeros((1, 3))
+    pts = np.concatenate(out)
+    try:
+        from scipy.spatial import ConvexHull
+        return pts[ConvexHull(pts).vertices]
+    except Exception:                      # noqa: BLE001  flat or tiny sets: keep all
+        return pts
+
+
+def _axes(azimuth: float, elevation: float) -> tuple:
+    """(forward, up, right) of a MuJoCo free camera at these angles (degrees)."""
+    a, e = np.radians(azimuth), np.radians(elevation)
+    f = np.array([np.cos(e) * np.cos(a), np.cos(e) * np.sin(a), np.sin(e)])
+    u = np.array([-np.sin(e) * np.cos(a), -np.sin(e) * np.sin(a), np.cos(e)])
+    return f, u, np.cross(f, u)
+
+
+def project(pts, lookat, distance, azimuth, elevation, fovy, aspect=1.0) -> np.ndarray:
+    """``pts`` in normalized image coordinates ([-1, 1] spans the tile) for a free
+    camera with this lookat, distance and angles, and vertical field of view ``fovy``
+    (degrees)."""
+    f, u, r = _axes(azimuth, elevation)
+    rel = np.asarray(pts, float) - np.asarray(lookat, float)
+    z = distance + rel @ f
+    t = np.tan(np.radians(fovy) / 2)
+    return np.stack([rel @ r / (z * t * aspect), rel @ u / (z * t)], 1)
+
+
+def fit_camera(pts, azimuth, elevation, fovy, aspect=1.0, fill=FILL) -> tuple:
+    """(lookat, distance) that centre ``pts`` in the tile and make their projected
+    bounding box span ``fill`` of it along its larger side, the view direction kept."""
+    pts = np.asarray(pts, float)
+    f, u, r = _axes(azimuth, elevation)
+    t = np.tan(np.radians(fovy) / 2)
+    c = (pts.min(0) + pts.max(0)) / 2
+    dist = 1.0
+    for _ in range(8):
+        near = float(np.max(-(pts - c) @ f))        # every point must stay in front
+        span = float(np.max(np.linalg.norm(pts - c, axis=1))) or 1e-3
+
+        def extent(dd):
+            p = project(pts, c, dd, azimuth, elevation, fovy, aspect)
+            return max(np.ptp(p[:, 0]), np.ptp(p[:, 1])) / 2
+
+        lo, hi = max(near, 0.0) + 1e-3 * span, near + 1e3 * span
+        for _ in range(60):                          # extent falls as the camera backs off
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if extent(mid) > fill else (lo, mid)
+        dist = hi
+        p = project(pts, c, dist, azimuth, elevation, fovy, aspect)
+        off = (p.min(0) + p.max(0)) / 2
+        if np.abs(off).max() < 1e-4:
+            break
+        c = c + r * off[0] * t * aspect * dist + u * off[1] * t * dist
+    return c, dist
 
 
 def _opening_azimuth(m, d, bid: int | None, poses) -> float | None:
@@ -182,19 +253,23 @@ def render(model_xml: str | Path, out_png: str | Path, tile: int = TILE) -> Path
         d = mujoco.MjData(m)
         poses = _poses(m, d)
         bid = _target_body(m)
-        # framed on both poses, so the open leaf stays in the tile
-        ctr, diag = _box(m, d, np.flatnonzero(show), poses)
         d.qpos[:] = poses[0]
         try:
             view = ThreeView(m, d, target_body=mujoco.mj_id2name(
                 m, mujoco.mjtObj.mjOBJ_BODY, bid) if bid is not None else None,
-                lookat=ctr, distance=1.3 * diag, w=tile, h=tile)
+                w=tile, h=tile)
         except Exception as e:                                       # noqa: BLE001
             raise NoGL(f"{no_gl_message()}; MuJoCo said: {type(e).__name__}: {e}") from e
         cam = view.cams[0]                             # ThreeView's front three-quarter
         front = _opening_azimuth(m, d, bid, poses)
         if front is not None:
             cam.azimuth = front + 18.0
+        # Framed on every geom in both poses, so the open leaf stays in the tile and all
+        # four tiles share one scale.
+        lookat, dist = fit_camera(_points(m, d, np.flatnonzero(~planes), poses),
+                                  cam.azimuth, cam.elevation, float(m.vis.global_.fovy))
+        cam.lookat[:] = lookat
+        cam.distance = dist
         opt = mujoco.MjvOption()
         opt.geomgroup[:] = 1
         opt.geomgroup[5] = 0

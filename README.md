@@ -153,8 +153,8 @@ simsure verify --engine newton --usd <asset_dir>/model.usdc --export-dir <asset_
 ```
 
 Render a model to one PNG: closed and open (each joint at the far end of its range), visual
-geoms and colliders. Without a display it needs EGL or OSMesa (`MUJOCO_GL=egl` or `osmesa`;
-it tries both).
+geoms and colliders. The object fills about 80% of each tile, at one scale in all four.
+Without a display it needs EGL or OSMesa (`MUJOCO_GL=egl` or `osmesa`; it tries both).
 
 ```bash
 simsure render out/drawer/model/model.xml --out drawer.png

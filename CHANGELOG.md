@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **`simsure render`** fits the camera to the object: both poses together fill about 80%
+  of each tile (before: about a third). The view direction is unchanged.
+
 ## 0.1.3 (2026-12-03)
 
 - **Newton**: `verify --engine newton` prints one progress line per test group on stderr
