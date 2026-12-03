@@ -50,7 +50,7 @@ put it elsewhere ([NEWTON](NEWTON.md#install-and-run)).
 
 | Key | Meaning | Default |
 |---|---|---|
-| `overlay_root` | a directory of prior files that overrides the staged ones per asset (used only when its file matches the staged one; a mismatch is recorded) | none |
+| `overlay_root` | a directory of prior files that overrides the staged ones per asset, laid out `<root>/<store>/<id>/` (`<store>`: any name, for example the source's; each dir holds `<id>.json`, a copy of the staged record, plus the prior files). Used only when that `<id>.json` matches the staged one; a mismatch is recorded | none |
 
 The VLM backends that write priors (`simsure.priors.author.backends`, `[vlm]` extra) read
 three environment variables, not config keys:
@@ -71,7 +71,7 @@ One table per source: `physxverse`, `physxmobility`, `uniphys`, `artiverse`, `gr
 
 | Key | Sources | Meaning |
 |---|---|---|
-| `root` | all | where the source's files live |
+| `root` | artiverse, simready, palatial | where the source's files live (default `<cache root>/<source>`) |
 | `parts` | physxverse, grutopia | staged per-part meshes |
 | `cache` | physxverse, physxmobility, uniphys, simready, palatial, objaverse | staged-object cache (`off` = stage per run) |
 | `keep_zips` | uniphys | keep downloaded archives |

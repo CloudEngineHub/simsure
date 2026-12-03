@@ -18,47 +18,47 @@
 # scratch = "/data/simsure/scratch"       # export scratch
 
 [priors]
-# overlay_root = "/data/simsure/priors"   # per-asset prior overlays, read before <asset>/priors/
+# overlay_root = "/data/simsure/priors"   # per-asset prior overlays (<root>/<store>/<id>/), read before the asset's own priors/
 
 [cache]
 root = "~/.cache/simsure"                 # user cache root (default: $XDG_CACHE_HOME/simsure)
 # hulls = "~/.cache/simsure/hulls"        # CoACD hull cache; unset = <root>/hulls; "off" = no disk cache
-readonly = false                          # read hull hits, never store misses
-# write = "/scratch/hulls"                # second tier: new hulls go here and are read first
-coacd_memo = 256                          # in-memory CoACD memo entries
+readonly = false                          # read hull cache hits, never store misses
+# write = "/scratch/hulls"                # second-tier hull cache: new entries go here, read first
+coacd_memo = 256                          # in-memory CoACD memo entries (0/off = the default 256)
 
 [refine]
-friction_scale = 1.0                      # S12/S13 friction sweep multiplier
-joint_noslip = true                       # no-slip joint fix (A/B switch)
-rest_clear = true                         # rest-pose clearance fix (A/B switch)
-lid_mode = "joint"                        # "joint" or "detached"
-coacd_budget_s = 60.0                     # CoACD timeout before the GSD fallback
+friction_scale = 1.0                      # multiplier on both joint-friction terms
+joint_noslip = true                       # write noslip_iterations = 10 on friction arms
+rest_clear = true                         # carve leaf-carcass hulls that overlap at rest
+lid_mode = "joint"                        # lid model: "joint" or "detached"
+coacd_budget_s = 60.0                     # CoACD subprocess timeout before the GSD fallback
 
 [run]
-# keep_models = "/data/simsure/models"    # keep every built model here
+# keep_models = "/data/simsure/models"    # keep every built model under this dir
 # code_sha = "abc1234"                    # sha written into records, over the git HEAD; unset = HEAD, else version
 
 [run.budgets]
-convert_s = 3600                          # per-object budget, arms that run CoACD
-object_s = 300                            # per-object budget, other arms
+convert_s = 3600                          # per-object budget for arms that run CoACD
+object_s = 300                            # per-object budget for the other arms
 # dyn_s = 3600                            # dynamic-tier budget; unset = max(900, 225 * n_arms)
 perjoint_s = 600.0                        # per-joint sweep budget
 
 [v8]
-# Rule switches of the v8 apply step; defaults = the release. Recorded per result as `config`.
-d5_sources = ["uniphys"]                  # sources whose job-A joint flags are D5-welded
-interior_classes = ["fused", "handle_only", "panel_no_box", "front_only", "no_interior"]  # item-4 classes repaired/welded
-d5_lid_exempt = false                     # flagged lids passing the detached-lid test skip D5
-repairs = []                              # item-4 repairs that ship: "split", "reseg"
-lids_unflagged_only = true                # detached lid mode only for unflagged lids
+# Rule switches of the final steps (`v8`); defaults = the release. Recorded per result as `config`.
+d5_sources = ["uniphys"]                  # sources whose VLM-flagged joints are welded (D5)
+interior_classes = ["fused", "handle_only", "panel_no_box", "front_only", "no_interior"]  # interior classes routed to weld or repair
+d5_lid_exempt = false                     # exempt flagged lids that pass the detached-lid test from D5
+repairs = []                              # interior repairs that may be released: "split", "reseg"
+lids_unflagged_only = true                # detach only lids the VLM review did not flag
 keep_released_regressed = true            # an asset our steps regressed keeps its released model
 one_timeout_s = 10800                     # the final steps' share of one asset's release budget
 
 # [sources.<name>]: where each source's inputs live. Every source accepts every key below;
 # each source reads only the keys noted. Cache keys accept "off".
-#   root         dataset root (artiverse, simready, palatial; objaverse: unpacked export)
+#   root         dataset root (artiverse, simready, palatial; objaverse: the unpacked export)
 #   parts        parts dir (physxverse, grutopia)
-#   cache        raw download/stage cache (physxverse, uniphys, simready, objaverse)
+#   cache        raw download/stage cache (physxverse, physxmobility, uniphys, simready, palatial, objaverse)
 #   stage_cache  staged-object cache (grutopia)
 #   catalog      catalog file (grutopia)
 #   work         scratch work dir (grutopia, objaverse)
