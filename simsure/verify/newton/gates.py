@@ -91,6 +91,47 @@ def _authored_integrator(stage) -> bool:
     return False
 
 
+def mjcf_name(prim) -> str:
+    """The MJCF name of a prim `simsure usd` wrote: mujoco-usd-converter names the prim
+    after the MJCF element and keeps the MJCF name as `displayName` when it had to make the
+    prim name USD-safe."""
+    return prim.GetDisplayName() or prim.GetName()
+
+
+def joint_names(st) -> dict[str, str]:
+    """{joint prim path: MJCF name} for every joint prim on the stage."""
+    from pxr import UsdPhysics
+    return {str(p.GetPath()): mjcf_name(p) for p in st.Traverse() if p.IsA(UsdPhysics.Joint)}
+
+
+def mjcf_rename(rows: dict[str, tuple[str, str]]) -> dict[str, str]:
+    """{Newton-layout joint name: MJCF name} from ``rows`` ({Newton-layout name: (MJCF
+    name, prim path)}). The Newton layout names a joint by its prim path
+    (`_obj_Geometry_base_door_j_1`); records use the MJCF name (`j_1`), as MuJoCo's do. A
+    name two joints would share keeps its Newton-layout form."""
+    want: dict[str, list[str]] = {}
+    for long, (short, _path) in rows.items():
+        if short:
+            want.setdefault(short, []).append(long)
+    return {longs[0]: short for short, longs in want.items()
+            if len(longs) == 1 and longs[0] != short}
+
+
+def rename_joints(x, ren: dict[str, str]):
+    """``x`` (a record part) with every dict key and string equal to a key of ``ren``
+    replaced by its value."""
+    if not ren:
+        return x
+    if isinstance(x, dict):
+        return {(ren.get(k, k) if isinstance(k, str) else k): rename_joints(v, ren)
+                for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return type(x)(rename_joints(v, ren) for v in x)
+    if isinstance(x, str):
+        return ren.get(x, x)
+    return x
+
+
 def open_stage(usd, fix_root: bool = True, variant: str = "Newton"):
     """(stage, defects): the USD in memory. A SimReady package root gets ``variant``
     enabled (default `Newton`; `MuJoCo` loads the convex hulls the MuJoCo arm gates, so
@@ -508,6 +549,7 @@ class Sim:
         self.seeds = align_mesh_seeds(st)
         self.hull_mass = hull_mass_properties(st)
         self.welded = weld_usd_joints(st, weld) if weld else []
+        self._mjcf_names = joint_names(st)
         integ = None if _authored_integrator(st) else INTEGRATOR_DEFAULT
         with wp.ScopedDevice(device):
             b = builder()
@@ -560,9 +602,14 @@ class Sim:
                 self.free_jid = j
             if t not in MP.HINGE_SLIDE:
                 continue
+            label = self.model.joint_label[row["newton_joint"]]
+            mjcf = self._mjcf_names.get(label)
+            base = label.replace("/", "_")
+            if mjcf is not None and m.jnt_names[j].startswith(base):
+                mjcf += m.jnt_names[j][len(base):]        # a multi-DOF joint's _lin0/_ang1
             self.hs.append({
                 "jid": j, "jname": m.jnt_names[j],
-                "label": self.model.joint_label[row["newton_joint"]],
+                "label": label, "mjcf": mjcf,
                 "jtype": "hinge" if t == MP.JNT_HINGE else "slide",
                 "qadr": int(m.jnt_qposadr[j]), "dadr": int(m.jnt_dofadr[j]),
                 "ndof": int(row["ndof"]),
@@ -2006,6 +2053,7 @@ def gate_usd(usd, ref: dict, *, device: str = "cpu", contacts: str = "newton",
     gates). Returns a `gate_mjcf`-shaped record plus `native` provenance."""
     from simsure.core import readings as RD
     from simsure.core import criteria
+    from simsure.core.progress import step
     ref, weld_ref = release_reference(ref)
     static, rdyn, art, prof = _ref_profile(ref)
     codes = _gated(prof)
@@ -2027,6 +2075,7 @@ def gate_usd(usd, ref: dict, *, device: str = "cpu", contacts: str = "newton",
                                     "articulated", "n_articulations", "test_pose")
            if k in rdyn}
     secs, defects = {}, []
+    jrows: dict[str, tuple[str, str]] = {}      # Newton-layout joint name -> (MJCF, path)
 
     def na(code):
         return {"n/a": f"{code} is not gated for profile {prof}", "profile": prof}
@@ -2049,7 +2098,12 @@ def gate_usd(usd, ref: dict, *, device: str = "cpu", contacts: str = "newton",
         for x in s.defects:
             if x not in defects:
                 defects.append(x)
+        for r in s.hs:
+            jrows.setdefault(r["jname"], (r["mjcf"], r["label"]))
         return s
+
+    def jn(r):
+        return r.get("mjcf") or r["jname"]
 
     if weld_ref is None or weld_ref:
         # the release model's welds, found on the unwelded model (names via name_map)
@@ -2069,6 +2123,7 @@ def gate_usd(usd, ref: dict, *, device: str = "cpu", contacts: str = "newton",
     # rollout and N1 reads "no rollout ran" (unmeasured) where the reference passes
     if {"G1", "G6", "I2"} & set(gates):
         fb = {}
+        step("floor scene: G1, G6, I2, N5")
 
         def floor():
             if not fb:
@@ -2111,6 +2166,7 @@ def gate_usd(usd, ref: dict, *, device: str = "cpu", contacts: str = "newton",
             defects.append(f"rotating_parts_error:{type(e).__name__}")
     if art:
         if "A3" in gates:
+            step("A3 settle" + (" + N6" if mounted else ""))
             n6 = {} if mounted else None
             timed("A3_auto_actuation",
                   (lambda: a3_settle(welded(parent_f=mounted), roles=_remap(roles, hs, jmap),
@@ -2122,9 +2178,11 @@ def gate_usd(usd, ref: dict, *, device: str = "cpu", contacts: str = "newton",
                 dyn["A3_auto_actuation"]["exempt_from"] = exempt_from
         if "A4" in gates:
             # A4: no verdict reads it (`criteria.NO_DECIDER`); recorded as MuJoCo does
+            step("A4 sweep")
             timed("G2_A4_sweep", lambda: a4_sweep(welded(strip_filters=True), mounted))
         opened, per = {}, []
-        for r in rows:
+        for i, r in enumerate(rows):
+            step(f"opening {jn(r)} ({i + 1}/{len(rows)}): A8b, A6b")
             row = {"joint": r["jname"], "jtype": r["jtype"]}
             if "A8b" in gates and "A8b" in codes:
                 t = time.time()
@@ -2166,6 +2224,8 @@ def gate_usd(usd, ref: dict, *, device: str = "cpu", contacts: str = "newton",
                 # MuJoCo runs a diagnostic only where `profiles.MEASURED` lists it
                 dyn["A8_free_base"] = na("A8")
             elif "A8" in gates:
+                step("A8 free-base probe")
+
                 def _a8():
                     s = make(True, True, quat_wxyz=_test_quat(rdyn))
                     return handle_pull(s, s.joint(r0["jname"]), info, free=True,
@@ -2180,6 +2240,8 @@ def gate_usd(usd, ref: dict, *, device: str = "cpu", contacts: str = "newton",
                     dyn["A6_force_probe"] = {"not_run": "a free-base probe opened it",
                                              "diagnostic": True}
                 else:
+                    step("A6 force probe")
+
                     def _a6():
                         s = welded()
                         return handle_pull(s, s.joint(r0["jname"]), info, free=False)
@@ -2200,6 +2262,8 @@ def gate_usd(usd, ref: dict, *, device: str = "cpu", contacts: str = "newton",
                 if g in gates:
                     dyn[key] = {"per_joint": True, "see": "perjoint_native"}
         if "A5" in gates:
+            if "A5" in codes and len(rows) >= 2:
+                step("A5 isolation")
             timed("A5_isolation", (lambda: a5(welded, rows, opened,
                                               _remap(exempt_ref, hs, jmap)))
                   if "A5" in codes and len(rows) >= 2 else
@@ -2211,6 +2275,7 @@ def gate_usd(usd, ref: dict, *, device: str = "cpu", contacts: str = "newton",
     st = dict(static)
     st["gates"] = dict(static.get("gates") or {})
     if "G2" in gates:
+        step("G2 contacts at rest")
         t = time.time()
         try:
             g2 = g2_rest(make(False, False, strip_filters=True))
@@ -2220,6 +2285,7 @@ def gate_usd(usd, ref: dict, *, device: str = "cpu", contacts: str = "newton",
             st["g2_native"] = {"error": f"{type(e).__name__}: {str(e)[:300]}"}
         secs["G2"] = round(time.time() - t, 2)
     if "S1" in gates and art and rows:
+        step("S1 inward")
         t = time.time()
         try:
             s = make(False, False, strip_filters=True)
@@ -2235,6 +2301,9 @@ def gate_usd(usd, ref: dict, *, device: str = "cpu", contacts: str = "newton",
         secs["S1"] = round(time.time() - t, 2)
     dyn["N1_divergence"] = RD.n1_reading(dyn)
     dyn["_seconds"] = secs
+    # joints by their MJCF names, as the MuJoCo record names them (no verdict reads a name)
+    ren = mjcf_rename(jrows)
+    st, dyn = rename_joints(st, ren), rename_joints(dyn, ren)
     import dataclasses
     v = criteria.judge(st, dyn, articulated=art)
     return {"object_id": ref.get("object_id"), "usd": str(usd), "arm": "newton_native",
@@ -2244,6 +2313,7 @@ def gate_usd(usd, ref: dict, *, device: str = "cpu", contacts: str = "newton",
                        "reference": ref.get("arm"), "reference_mjcf": ref.get("mjcf"),
                        "release_model": bool(ref.get("release_model")),
                        "welded": list(weld_paths),
+                       "joint_paths": {ren.get(k, k): p for k, (_m, p) in sorted(jrows.items())},
                        "static_from": "reference (geometry gates); G2/S1 native",
                        "seconds": round(time.time() - t0, 1)}}
 

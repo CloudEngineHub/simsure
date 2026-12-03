@@ -46,10 +46,17 @@ simsure verify --engine newton --usd <asset>/model.usdc --export-dir <asset> --o
   folder's name unless `--oid` is given.
 - `--static-only`: only the USD static tests (`static_usd.static_record`), no simulation.
 - `--device`: Warp device, default `cpu` (the only one validated).
+- `--quiet`: no progress lines. Without it, one line per test group goes to stderr as it
+  starts (`[<oid> 1:05] A3 settle`); stdout keeps only the result line.
 - Output: one JSON record per asset with the static tests, the dynamic tests and the
   verdict from `criteria.judge` (`verdict.tier`, `verdict.accepted`). Exit code 0 when
   accepted, 3 when not.
+- Joint names: the record names joints by their MJCF names (`j_target`, `j_1`), as the
+  MuJoCo record does. `native.joint_paths` maps each name to its USD prim path.
 - From Python: `simsure.verify.newton.verify.verify(usd, export_dir)` returns the record.
+- Warp kernel cache: Warp compiles its kernels once and keeps them in
+  `~/.cache/warp/<version>` (about 350 MB after a few assets). Set `WARP_CACHE_PATH`
+  to keep them elsewhere.
 
 ## Writing the USD model
 
@@ -113,7 +120,11 @@ All known differences from the MuJoCo verifier:
 
 1. **A3: no noslip.** Newton / MuJoCo-Warp has no noslip solver, so joint friction stays
    soft and parts creep where MuJoCo holds them still. This is most of the remaining
-   disagreement (A3 pass in MuJoCo → fail in Newton).
+   disagreement (A3 pass in MuJoCo → fail in Newton). Example: `physxverse/004d1e9e…`
+   (a turret) is `verified` in MuJoCo. In Newton its joint `j_1` sags 0.149 rad in the
+   10 s settle (the bar is 0.087 rad), although its joint friction (9.0 N·m) is larger
+   than the gravity torque on it (7.5 N·m). A3 fails (`opens_by_itself`) and the asset is
+   `partial`. The thresholds are the same in both engines.
 2. **I2: friction model differences**, in both directions. Slip onset on the ramp can
    land on either side of the band where MuJoCo's lands inside.
 3. **Newton 1.7 MPR seed bug.** For a thin, slanted convex hull, MPR seeds from the

@@ -192,10 +192,15 @@ def build_reference(usd, export_dir, *, static: dict | None = None) -> dict:
            "leaf_spinner": info.get("leaf_spinner"), "range_role": info.get("range_role"),
            "profile": axes.profile, "articulated": bool(movable),
            "n_articulations": len(movable)}
-    tp = test_pose(usd, info)
+    from simsure.core.progress import step
+    tp = None
+    if profiles.test_support(info) == "loose":
+        step("test pose")
+        tp = test_pose(usd, info)
     if tp is not None:
         dyn["test_pose"] = tp
     if static is None:
+        step("static tests")
         from simsure.verify.newton import static_usd
         static = static_usd.static_record(usd, info, x["interaction_profile"])
     return {"arm": "usd_native", "object_id": Path(export_dir).name, "usd": str(usd),

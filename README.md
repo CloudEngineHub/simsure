@@ -143,8 +143,9 @@ model you already have:
 simsure finalize <asset_dir> --source physxverse --id <id> --out runs/final
 ```
 
-Verify in Newton. Newton needs its own environment
-([NEWTON](docs/NEWTON.md#install-and-run)). `simsure usd` writes the asset's USD model first.
+Verify in Newton. `verify` takes an MJCF model (MuJoCo); `verify --engine newton` takes
+the asset's USD model, which `simsure usd` writes from the MJCF. Newton needs its own
+environment ([NEWTON](docs/NEWTON.md#install-and-run)).
 
 ```bash
 simsure usd <asset_dir>                     # <asset_dir>/model.usdc (+ Textures/)

@@ -407,10 +407,15 @@ def _verify_newton(args) -> int:
         print(f"simsure verify --engine newton: {', '.join(miss)} not installed; install {how}",
               file=sys.stderr)
         return 1
+    from simsure.core import progress
     from simsure.verify.newton import verify as NV
     oid = args.oid or Path(args.export_dir).name
     out = Path(args.out) / f"{oid}.json"
+    # minutes on the CPU: one line per test group on stderr
+    if not args.quiet:
+        progress.enable(oid)
     if args.static_only:
+        progress.step("static tests")
         from simsure.verify.newton import static_usd
         x = NV.export_inputs(args.export_dir)
         rec = static_usd.static_record(args.usd, x["convert_info"], x["interaction_profile"])
@@ -940,6 +945,8 @@ def build_parser() -> argparse.ArgumentParser:
                         "(default: the one beside the model, if any)")
     s.add_argument("--object-name", help="[mujoco] object name hint for the profile")
     s.add_argument("--category", help="[mujoco] category hint for the profile")
+    s.add_argument("--quiet", action="store_true",
+                   help="[newton] no progress lines on stderr (one per test group as it starts)")
     s.set_defaults(func=cmd_verify)
 
     s = sub.add_parser("usd", help="write an asset's USD model (model.usdc + Textures/) for Newton")
@@ -1140,7 +1147,8 @@ def main(argv: list[str] | None = None) -> int:
         os.environ[CONFIG_ENV] = str(Path(args.config).expanduser())
     from simsure.core import progress
     # refine / refine-urdf / finalize run for minutes: say which step is running
-    if getattr(args, "quiet", True) is False:
+    # (`verify --engine newton` turns it on itself, with the record's id)
+    if getattr(args, "quiet", True) is False and args.func is not cmd_verify:
         progress.enable(getattr(args, "id", None) or getattr(args, "oid", None)
                         or Path(args.urdf).stem)
     try:

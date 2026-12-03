@@ -42,6 +42,10 @@ below there.
 | `write` | second-tier hull cache: new entries go here, and it is read first | none |
 | `coacd_memo` | in-memory CoACD memo entries | `256` |
 
+Newton's kernel cache is Warp's, not a simsure key: compiled kernels go to
+`~/.cache/warp/<version>` (about 350 MB after a few assets). Set `WARP_CACHE_PATH` to
+put it elsewhere ([NEWTON](NEWTON.md#install-and-run)).
+
 ## `[priors]`
 
 | Key | Meaning | Default |

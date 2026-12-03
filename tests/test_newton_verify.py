@@ -138,7 +138,7 @@ def test_cli_verify_engine_newton_with_mujoco_blocked(tmp_path):
         from simsure.cli import main
         base = ["verify", "--engine", "newton", "--usd", {str(usd)!r},
                 "--export-dir", {str(exp)!r}, "--out", {str(out)!r}]
-        rc = main(base + ["--static-only", "--oid", "static"])
+        rc = main(base + ["--static-only", "--oid", "static", "--quiet"])
         rc2 = main(base)
         print("RC", rc, rc2)
     """)
@@ -151,6 +151,12 @@ def test_cli_verify_engine_newton_with_mujoco_blocked(tmp_path):
     assert st["profile"] == "Rigid-Unposed" and "gates" in st
     rec = json.loads((out / "export.json").read_text())
     assert rec["arm"] == "newton_native" and "verdict" in rec
+    # progress on stderr for the full run, one line per test group; none under --quiet;
+    # stdout keeps its one result line per run
+    assert "[export 0:" in r.stderr and "] floor scene: G1, G6, I2, N5" in r.stderr, r.stderr
+    assert "] G2 contacts at rest" in r.stderr
+    assert "[static " not in r.stderr
+    assert "[export " not in r.stdout and "\nexport: " in "\n" + r.stdout, r.stdout
 
 
 def test_verify_simulates_with_mujoco_refused_to_simsure(tmp_path):
@@ -181,3 +187,70 @@ def test_verify_simulates_with_mujoco_refused_to_simsure(tmp_path):
     assert "error" not in g1 and g1["rests"] is True, g1
     assert "error" not in rec["dynamic"]["I2_slip"], rec["dynamic"]["I2_slip"]
     assert rec["verdict"]["tier"] == "verified", rec["verdict"]
+
+
+def _two_doors(tmp_path: Path) -> tuple[Path, Path]:
+    """A box carcass with two hinged doors whose joint prims sit deep in the tree, as
+    mujoco-usd-converter writes them: `j_1` keeps its MJCF name as the prim name; the
+    other's MJCF name `door-b` is not a valid prim name, so the prim is `door_b` and the
+    MJCF name is its displayName."""
+    from pxr import Gf, Usd, UsdGeom, UsdPhysics
+    usd = tmp_path / "doors.usda"
+    st = Usd.Stage.CreateNew(str(usd))
+    UsdGeom.SetStageUpAxis(st, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(st, 1.0)
+    a = UsdGeom.Xform.Define(st, "/obj").GetPrim()
+    st.SetDefaultPrim(a)
+    UsdPhysics.ArticulationRootAPI.Apply(a)
+
+    def body(path, mass, pos, size):
+        b = UsdGeom.Xform.Define(st, path)
+        b.AddTranslateOp().Set(Gf.Vec3d(*pos))
+        UsdPhysics.RigidBodyAPI.Apply(b.GetPrim())
+        UsdPhysics.MassAPI.Apply(b.GetPrim()).CreateMassAttr(mass)
+        c = UsdGeom.Cube.Define(st, path + "/c")
+        c.CreateSizeAttr(1.0)
+        c.AddScaleOp().Set(Gf.Vec3f(*size))
+        UsdPhysics.CollisionAPI.Apply(c.GetPrim())
+
+    body("/obj/Geometry/base", 5.0, (0, 0, 0.25), (0.4, 0.4, 0.5))
+    for k, (name, y) in enumerate((("j_1", -0.1), ("door_b", 0.1))):
+        d = f"/obj/Geometry/base/door{k}"
+        body(d, 0.5, (-0.21, y, 0.25), (0.01, 0.19, 0.45))
+        j = UsdPhysics.RevoluteJoint.Define(st, f"{d}/{name}")
+        j.CreateBody0Rel().SetTargets(["/obj/Geometry/base"])
+        j.CreateBody1Rel().SetTargets([d])
+        j.CreateAxisAttr("Z")
+        j.CreateLocalPos0Attr(Gf.Vec3f(-0.21, y - 0.095, 0.0))
+        j.CreateLocalPos1Attr(Gf.Vec3f(0.0, -0.095, 0.0))
+        j.CreateLowerLimitAttr(-90.0)
+        j.CreateUpperLimitAttr(0.0)
+        if name == "door_b":
+            j.GetPrim().SetDisplayName("door-b")
+    st.Save()
+    exp = tmp_path / "export"
+    (exp / "sim" / "fixed_main").mkdir(parents=True)
+    (exp / "sim" / "fixed_main" / "convert_info.json").write_text(
+        json.dumps({"support": "floor", "grounding_class": "standing"}))
+    return usd, exp
+
+
+def test_record_names_joints_by_their_mjcf_names(tmp_path):
+    """The Newton record names joints as the MuJoCo record does (`j_1`, not
+    `_obj_Geometry_base_door0_j_1`); the prim paths are in `native.joint_paths`."""
+    pytest.importorskip("pxr")
+    pytest.importorskip("newton")
+    pytest.importorskip("trimesh")
+    from simsure.verify.newton import gates as G
+    from simsure.verify.newton import verify as V
+    usd, exp = _two_doors(tmp_path)
+    s = G.Sim(usd, floating=False, ground=False)
+    assert sorted(r["mjcf"] for r in s.hs) == ["door-b", "j_1"]
+    ref = V.build_reference(usd, exp, static={"gates": {}})
+    rec = G.gate_usd(usd, ref, gates=("A3",))
+    a3 = rec["dynamic"]["A3_auto_actuation"]
+    assert "error" not in a3, a3
+    assert set(a3["joint_drift"]) == {"j_1", "door-b"}, a3["joint_drift"]
+    assert rec["native"]["joint_paths"] == {
+        "j_1": "/obj/Geometry/base/door0/j_1", "door-b": "/obj/Geometry/base/door1/door_b"}
+    assert "_obj_" not in json.dumps(rec["dynamic"]) + json.dumps(rec["static"])

@@ -212,6 +212,35 @@ def test_refine_prints_progress_on_stderr_unless_quiet(monkeypatch, tmp_path, ca
         assert cli.build_parser().parse_args(cmd + ["--quiet"]).quiet
 
 
+def test_verify_newton_prints_progress_on_stderr_unless_quiet(monkeypatch, tmp_path, capsys):
+    """`verify --engine newton` runs minutes on the CPU: one line per test group on
+    stderr, labelled with the record id; none under --quiet; stdout unchanged."""
+    from simsure.core import progress
+    from simsure.verify.newton import verify as NV
+
+    def fake(usd, export_dir, device="cpu"):
+        progress.step("A3 settle")
+        return {"verdict": {"tier": "verified", "failure": None, "failed_gates": [],
+                            "profile": "Rigid-Standing", "accepted": True},
+                "native": {"seconds": 1.0}}
+    monkeypatch.setattr(NV, "verify", fake)
+    real = cli.importlib.util.find_spec
+    monkeypatch.setattr(cli.importlib.util, "find_spec",
+                        lambda n, *a: object() if n in cli.NEWTON_MODULES else real(n, *a))
+    (tmp_path / "m.usdc").write_bytes(b"")
+    (tmp_path / "cab").mkdir()
+    argv =["verify", "--engine", "newton", "--usd", str(tmp_path / "m.usdc"),
+            "--export-dir", str(tmp_path / "cab"), "--out", str(tmp_path / "out")]
+    assert cli.main(argv) == 0
+    loud = capsys.readouterr()
+    assert loud.err.startswith("[cab 0:00] A3 settle")
+    assert cli.main(argv + ["--quiet"]) == 0
+    quiet = capsys.readouterr()
+    assert quiet.err == "" and quiet.out == loud.out
+    progress.step("after the command")
+    assert capsys.readouterr().err == ""
+
+
 def test_refine_objaverse_rigid_runs_its_own_builder(monkeypatch, tmp_path):
     from simsure.refine import release as R
     from simsure.runner import refine_one

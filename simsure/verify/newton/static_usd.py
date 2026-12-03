@@ -179,7 +179,8 @@ class UsdAsset:
                     SLIDE if p.IsA(UsdPhysics.PrismaticJoint) else
                     FIXED if p.IsA(UsdPhysics.FixedJoint) else
                     BALL if p.IsA(UsdPhysics.SphericalJoint) else OTHER)
-            J = Joint(str(p.GetPath()), p.GetName(), kind, par, ch)
+            # the MJCF name (`gates.mjcf_name`): the record names joints as MuJoCo does
+            J = Joint(str(p.GetPath()), p.GetDisplayName() or p.GetName(), kind, par, ch)
             if kind in (HINGE, SLIDE):
                 tj = UsdPhysics.RevoluteJoint(p) if kind == HINGE else UsdPhysics.PrismaticJoint(p)
                 lo, hi = tj.GetLowerLimitAttr().Get(), tj.GetUpperLimitAttr().Get()

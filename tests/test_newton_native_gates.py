@@ -63,6 +63,26 @@ def test_remap_reference_names():
         "zz": 1}
 
 
+def test_records_rename_joints_to_mjcf_names():
+    rows = {"_obj_Geometry_base_leaf_j_target": ("j_target", "/obj/Geometry/base/leaf/j_target"),
+            "_obj_Geometry_base_d_j_1": ("j_1", "/obj/Geometry/base/d/j_1"),
+            "_a_x_j_2": ("j_2", "/a/x/j_2"), "_a_y_j_2": ("j_2", "/a/y/j_2"),
+            "j_3": ("j_3", "/j_3")}
+    ren = G.mjcf_rename(rows)
+    # a name two joints share keeps the Newton-layout form; an unchanged name is no entry
+    assert ren == {"_obj_Geometry_base_leaf_j_target": "j_target",
+                   "_obj_Geometry_base_d_j_1": "j_1"}
+    dyn = {"A3": {"joint_drift": {"_obj_Geometry_base_d_j_1": 0.1, "_a_x_j_2": 0.0},
+                  "worst_drift_joint": "_obj_Geometry_base_d_j_1", "pe_J": [1.0, 2.0]},
+           "perjoint": [{"joint": "_obj_Geometry_base_leaf_j_target", "k": 1}],
+           "movable": ("_obj_Geometry_base_leaf_j_target",), "n": 3, "other": "text"}
+    assert G.rename_joints(dyn, ren) == {
+        "A3": {"joint_drift": {"j_1": 0.1, "_a_x_j_2": 0.0}, "worst_drift_joint": "j_1",
+               "pe_J": [1.0, 2.0]},
+        "perjoint": [{"joint": "j_target", "k": 1}], "movable": ("j_target",), "n": 3,
+        "other": "text"}
+
+
 def test_reference_joint_map_through_canon_names():
     """A SimReady reference ran on canon's renamed model (`name_map.joints`)."""
     hs = [{"jname": "_RootNode_Joints_joint_pulley_01_joint_00",

@@ -1,5 +1,6 @@
 """One short line on stderr as each long step of a single-asset command starts
-(`simsure refine`, `refine-urdf`, `finalize`: minutes with no other output).
+(`simsure refine`, `refine-urdf`, `finalize`, `verify --engine newton`: minutes with no
+other output).
 
 Off unless a command turns it on (:func:`enable`, with the asset id it prints); `--quiet`
 keeps it off. Batch runs (`simsure run`) and library calls never print it. stdout is

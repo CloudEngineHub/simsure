@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Newton**: `verify --engine newton` prints one progress line per test group on stderr
+  (`--quiet` turns it off). Its records name joints by their MJCF names (`j_1`), as
+  MuJoCo records do, and list the USD prim paths in `native.joint_paths`. `simsure usd`
+  no longer writes or logs a temporary MJCF during its load check. NEWTON.md gives
+  runtimes and how to move Warp's kernel cache (`WARP_CACHE_PATH`).
+
 ## 0.1.2 (2026-12-03)
 
 - **New-user fixes**: `simsure render` (one PNG: closed and open, visual and colliders);
