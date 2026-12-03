@@ -183,8 +183,8 @@ def _opens(b, tmp_path) -> dict:
     return out
 
 
-def test_the_ship_carves_every_leaf_so_both_doors_open(tmp_path):
-    """`hollow` on the multi-joint ship carves every leaf, not only the target, so a
+def test_the_release_model_carves_every_leaf_so_both_doors_open(tmp_path):
+    """`hollow` on the multi-joint model carves every leaf, not only the target, so a
     non-target door is not left jammed. Uncarved, a door is stuck; carved,
     both open alone, and the build records which repair each leaf got."""
     pytest.importorskip("coacd")
