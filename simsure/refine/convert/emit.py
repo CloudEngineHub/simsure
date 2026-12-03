@@ -182,7 +182,6 @@ class EmitMixin:
                         f'<geom name="{hn}" type="mesh" mesh="{hn}" group="3" rgba="0.2 0.6 0.9 0.35" '
                         f'contype="0" conaffinity="0" density="0"/>'
                     )
-                    self.hull_count += 1
                 except Exception as e:
                     self.notes.append(f"hull viz geom failed for part {p}: {e}")
                 continue
@@ -313,7 +312,6 @@ class EmitMixin:
                     f'<geom name="{hn}" type="mesh" mesh="{hn}" group="3" rgba="0.2 0.6 0.9 0.35" '
                     f'{mattr}{self._friction_attr(p, static, is_handle)} solref="0.02 1"/>'
                 )
-                self.hull_count += 1
 
         self.group_links[grp] = self.group_links.get(grp, 0) + emitted
         # No mass clamp, on any of these paths: a clamp would report our bound, not the

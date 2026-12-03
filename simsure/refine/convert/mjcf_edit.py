@@ -246,6 +246,16 @@ def rest_clear() -> bool:
     return bool(_config.load().refine.rest_clear)
 
 
+def collision_hulls(model) -> int:
+    """Collider meshes (group 3) in a finished model: an ``MjModel`` or a ``model.xml``
+    path. Count from the written model, not during emit: the leaf carve, the hull merge
+    and the rest-overlap clear split or drop colliders after emit."""
+    if not hasattr(model, "geom_group"):
+        import mujoco
+        model = mujoco.MjModel.from_xml_path(str(model))
+    return int(sum(1 for g in range(model.ngeom) if model.geom_group[g] == 3))
+
+
 def clear_rest_overlap(asset: Path, repairs) -> dict | None:
     """The no-slip pass (:func:`noslip_option`) makes a leaf-carcass collider overlap at
     rest a hard lock: clear every such pair first (`colliders.clear_rest_overlap`).

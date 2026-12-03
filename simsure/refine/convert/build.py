@@ -17,7 +17,8 @@ from simsure.refine.convert.roles import (
     COACD_MAX_HULLS, COACD_THRESHOLD, HANDLE_RE, HOLLOW_PEN_MM, LeafGeometryDropped, _UNSET,
 )
 from simsure.refine.convert.mjcf_edit import (
-    FILTERPARENT, _fmt, _round_or_none, _xml_name, clear_rest_overlap, friction_scale,
+    FILTERPARENT, _fmt, _round_or_none, _xml_name, clear_rest_overlap, collision_hulls,
+    friction_scale,
     joint_noslip, raise_slides_to_probe_floor,
 )
 from simsure.refine.convert.urdf import DroppedArticulation, check_tree
@@ -275,7 +276,6 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
         mesh_dir = self.out / "meshes"
         mesh_dir.mkdir(parents=True)
         self.assets: list[str] = []
-        self.hull_count = 0
         self._textures: dict[str, str] = {}   # atlas content hash -> texture name
         self.group_mass: dict[str, float] = {}
         self.group_links: dict[str, int] = {}
@@ -560,13 +560,6 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
                 target_spinner=bool(self.leaf_share(target_art).get("leaf_spinner")))
         return model, lo, hi
 
-    def _collision_hulls(self) -> int:
-        """Collider meshes (group 3) in the written model. Counted from the file, not
-        during emit: the carve and the hull merge re-split colliders after emit."""
-        import mujoco
-        m = mujoco.MjModel.from_xml_path(str(self.out / "model.xml"))
-        return int(sum(1 for g in range(m.ngeom) if m.geom_group[g] == 3))
-
     def _carve(self, model: str) -> str:
         """`hollow`: carve the leaves' colliders clear of the carcass over their travel."""
         # `hollow`: clear the leaf's colliders of the carcass over the whole travel, so
@@ -786,7 +779,7 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
             "collider_kind": ("prim_boxes" if self.prim_colliders
                               else "implicit_convex_hull_per_part" if self.visual_as_collider
                               else "coacd"),
-            "collision_hulls": self._collision_hulls(),
+            "collision_hulls": collision_hulls(self.out / "model.xml"),
             **({"prim_parts": self.log.prim_parts, "prim_sweep": self.prim_sweep}
                if self.prim_colliders else {}),
             # Which parts needed a second CoACD pass and what it bought. Empty is
@@ -984,7 +977,7 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
             "collider_kind": ("prim_boxes" if self.prim_colliders
                               else "implicit_convex_hull_per_part" if self.visual_as_collider
                               else "coacd"),
-            "collision_hulls": self._collision_hulls(),
+            "collision_hulls": collision_hulls(self.out / "model.xml"),
             **({"prim_parts": self.log.prim_parts, "prim_sweep": self.prim_sweep}
                if self.prim_colliders else {}),
             # Which parts needed a second CoACD pass and what it bought. Empty is
