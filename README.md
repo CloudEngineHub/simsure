@@ -162,7 +162,8 @@ simsure/
   verify/mujoco/  static and dynamic tests
   verify/newton/  the same tests in Newton
   refine/         model builder and fixes
-  sources/        one adapter per source dataset, plus generic URDF and MJCF
+  sources/        one adapter per source dataset, plus generic URDF and MJCF;
+                  base.py is the registry of what differs per source
   runner/         batch runs
   dataset/        export, index and the USD writer
   cli.py          the `simsure` command

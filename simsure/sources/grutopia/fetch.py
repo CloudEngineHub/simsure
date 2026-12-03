@@ -102,3 +102,26 @@ def stage_object(o: cat.Obj, fallback_root: Path,
         o.oid, fallback_root, cache_root=stage_cache_dir(),
         stage_fn=lambda oid, root: stage_one(o, root, src=src),
         is_complete=lambda d: _marker_ok(d, o.oid), mark=mark)
+
+
+def stage_out(key: str, out: Path | None, copy: bool) -> Path:
+    """`simsure stage grutopia`: `<out>/<oid>/` plus its row in `<out>/catalog.json`."""
+    import tempfile
+    from simsure.sources.staging import copy_tree
+    o = cat.find(key)
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
+        # no `src`: the archive is opened by `extract`, only on a cache miss
+        root = Path(stage_object(o, out if out is not None else Path(tmp)))
+        if out is None and root == Path(tmp):
+            raise ValueError("grutopia: the stage cache is off; give --out")
+        if out is not None:
+            cat.add_rows(out / cat.STAGED_CATALOG, [o])
+        if copy and out is not None and root.resolve() != out.resolve():
+            return copy_tree(root / o.oid, out / o.oid)
+        return root / o.oid
+
+
+def stage_rebuild(key: str, scratch: Path) -> tuple[Path, str]:
+    """(src_root, oid) of a range rebuild: staged from the archive by oid."""
+    o = cat.find(key)
+    return stage_object(o, Path(scratch) / "stage", src=ar.open_source(o.archive)), o.oid

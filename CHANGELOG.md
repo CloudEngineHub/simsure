@@ -6,6 +6,9 @@
   carve): a standing asset that does not settle as authored is turned by at most 15° onto
   the first of up to six support faces that rests. Records fill `convert_info.rest_pose`
   and the `rest_*` fields. See [REFINEMENTS](docs/REFINEMENTS.md#rest-pose).
+- **Stage caches** share one implementation (`sources/staging.py`). GRUtopia now evicts
+  a stale or half-written stage like the other sources, and every source reads a complete
+  stage from a read-only shared cache instead of staging again.
 
 ## 0.1.0 (2026-12-03)
 

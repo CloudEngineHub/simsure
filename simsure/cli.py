@@ -111,11 +111,7 @@ def _all_staged(source: str, ids: list[str] | None) -> bool:
         return False
     from simsure.sources import base
     with base.activated(source):
-        if source == "grutopia":
-            from simsure.sources.grutopia import fetch
-            return all(fetch.is_staged(i) for i in ids)
-        ds = base.get(source)
-        return all(ds.is_staged(i) for i in ids)
+        return all(base.is_staged(source, i) for i in ids)
 
 
 def _run_ids(path: Path | None) -> list[str] | None:
@@ -162,8 +158,9 @@ def cmd_stage(args) -> int:
 
 
 def cmd_refine(args) -> int:
-    if args.source == "objaverse_rigid" and (args.static_only or args.joint_flags is not None):
-        print("simsure refine objaverse_rigid: builds both tiers; --static-only and "
+    src = _sources.spec(args.source)
+    if src.rigid and (args.static_only or args.joint_flags is not None):
+        print(f"simsure refine {args.source}: builds both tiers; --static-only and "
               "--joint-flags do not apply", file=sys.stderr)
         return 1
     if args.source.startswith("generic"):
@@ -173,7 +170,7 @@ def cmd_refine(args) -> int:
     if _require("refine", "refine", *_source_extras(
             args.source, [args.id] if args.stage_dir is None else [])):
         return 1
-    if args.source == "objaverse_rigid" and args.arm != "release":
+    if src.rigid and args.arm != "release":
         from simsure.runner import refine_one
         res = refine_one.refine_objaverse_rigid(args.id, args.arm, args.out,
                                                 stage_dir=args.stage_dir,
@@ -199,7 +196,7 @@ def cmd_refine(args) -> int:
         print("simsure refine: --joint-flags applies to --arm release only", file=sys.stderr)
         return 1
     from simsure.runner import refine_one
-    if args.source == "grutopia":
+    if src.catalog:
         row = refine_one.refine_grutopia(args.id, args.arm, args.out,
                                          static_only=args.static_only,
                                          stage_dir=args.stage_dir, prior_dir=args.prior_dir)
@@ -443,9 +440,9 @@ def _judge_inputs(path: Path, arm: str | None) -> tuple[dict | None, dict | None
 
 
 def cmd_finalize(args) -> int:
-    if args.source == "objaverse_rigid":
-        print("simsure finalize: objaverse_rigid has no final steps; its release is `simsure refine "
-              "objaverse_rigid <id> --arm release`", file=sys.stderr)
+    if _sources.spec(args.source).rigid:
+        print(f"simsure finalize: {args.source} has no final steps; its release is `simsure "
+              f"refine {args.source} <id> --arm release`", file=sys.stderr)
         return 1
     if _require("finalize", "refine"):
         return 1
@@ -478,7 +475,8 @@ def cmd_run(args) -> int:
     if args.tier == "release":
         return _run_release(args)
     args.arms = args.arms or ["release_v6"]
-    if args.source == "grutopia":
+    src = _sources.spec(args.source)
+    if src.catalog:
         return _run_grutopia(args)
     if args.out is None:
         from simsure import config
@@ -495,7 +493,7 @@ def cmd_run(args) -> int:
         argv.append("--merge")
     if args.keep_models is not None:
         argv += ["--keep-models", str(args.keep_models)]
-    if args.source == "objaverse_rigid":
+    if src.rigid:
         # one build runs both tiers (`g4_rigid`); --tier does not split it
         from simsure.runner import objaverse_rigid_run
         return objaverse_rigid_run.main(argv)

@@ -106,6 +106,15 @@ def _rescue_added_files(old: Path, new: Path) -> None:
         pass          # best effort: never fail a stage over a carried-forward file
 
 
+def copy_tree(src: Path, dst: Path) -> Path:
+    """``dst`` replaced by a copy of ``src`` (no-op when they are the same dir): how
+    `simsure stage --out` hands over a cached object."""
+    if Path(src).resolve() != Path(dst).resolve():
+        shutil.rmtree(dst, ignore_errors=True)
+        shutil.copytree(src, dst, symlinks=False)
+    return Path(dst)
+
+
 def stage_into(oid: str, fallback_root: Path, *, cache_root: Path | None,
                fetch_fn, version: int) -> Path:
     """:func:`stage_cached` with this module's marker (:func:`marker_ok`, written after
