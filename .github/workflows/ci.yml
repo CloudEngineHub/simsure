@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.12"]
+        python: ["3.11", "3.12", "3.13"]
         # base = verify only, no CoACD; refine adds CoACD/manifold3d/libigl
         extras: ["dev", "refine,dev"]
     name: py${{ matrix.python }} [${{ matrix.extras }}]
@@ -33,6 +33,6 @@ jobs:
         run: lint-imports
       - name: Tests (slow equivalence tests skipped)
         env:
-          # tests never render; hosted runners have no EGL/GL libraries
+          # no GL on hosted runners: the one render test skips
           MUJOCO_GL: disable
         run: pytest -m "not slow" -q

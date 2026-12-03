@@ -266,7 +266,8 @@ def to_source(urdf: str | Path, out_root: str | Path, oid: str,
                      f'<child link="{ab}"/><origin xyz="{_fmt(p - here_pos)}" rpy="0 0 0"/>'
                      f'<axis xyz="{_fmt(a)}"/>{lim}</joint>')
             report_joints.append({"name": j.name, "type": j.type, "parent_link": j.parent,
-                                  "child_link": j.child, "pivot_m": p.round(6).tolist(),
+                                  "child_link": j.child, "pivot_link": ab,
+                                  "pivot_m": p.round(6).tolist(),
                                   "axis": a.round(6).tolist(), "range": [lo, hi]})
             emit(find(j.child), ab, p)
 
@@ -310,6 +311,9 @@ def to_source(urdf: str | Path, out_root: str | Path, oid: str,
         "source_urdf": str(urdf), "oid": oid,
         "links": len(links), "mesh_links": len(mesh_links), "parts": len(part_rows),
         "units": len(members), "movable_joints": report_joints,
+        # each URDF link's part labels (`partobj/<i>/`, model geoms `p<i>_*`): `names`
+        "link_parts": {n: parts_of.get(n, []) for n in order},
+        "part_names": [q["name"] for q in parts],
         "fixed_joints_folded": sum(1 for j in joints if j.type == "fixed"),
         # declared `floating` (a free part) and gated welded: the verdict does not test it
         "floating_welded": [j.name for j in joints if j.declared_type == "floating"],

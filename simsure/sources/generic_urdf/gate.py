@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
+from simsure.core import progress
 from simsure.core.fileio import atomic_json
 
 def default_arm() -> str:
@@ -35,10 +36,12 @@ def gate_one(oid: str, arm: str, src_root: Path, work: Path, dynamic_too: bool) 
     t0 = time.time()
     rec: dict = {"object_id": oid, "arm": arm, "src_root": str(src_root)}
     cfor = datasets.spec("generic_urdf").converter_for
+    progress.step(f"{arm}: build the model + static checks")
     static = corpus._record_arm(oid, arm, src_root, work, cfor)
     rec["static"] = static
     if dynamic_too and static.get("outcome", "failed") != "failed" and static.get("name"):
         d = work / static["name"]
+        progress.step(f"{arm}: dynamic checks (rollouts, per-joint sweep)")
         try:
             info = json.loads((d / "convert_info.json").read_text())
             articulated = bool(info.get("target_joint"))
@@ -133,6 +136,7 @@ def gate_urdf(urdf: str | Path, oid: str, out: str | Path, *, sidecar=None,
               copy_files=None) -> dict:
     """Front end + gate one object. Returns the record, verdict included."""
     from simsure.sources.generic_urdf.to_source import to_source
+    from simsure.sources.generic_urdf import names
     from simsure.sources.generic_urdf.urdf_tree import UnsupportedURDF
 
     out = Path(out)
@@ -149,6 +153,10 @@ def gate_urdf(urdf: str | Path, oid: str, out: str | Path, *, sidecar=None,
         work = out / "work" / arm / oid
         work.mkdir(parents=True, exist_ok=True)
         rec = gate_one(oid, arm, out / "src", work, dynamic_too)
+        md = work / str((rec.get("static") or {}).get("name"))
+        if (md / "model.xml").is_file():
+            # the user's link and joint names -> the model's (also `<model>/name_map.json`)
+            rec["name_map"] = names.write(md, layout)
     rec["source_urdf"] = str(urdf)
     rec["layout"] = layout
     rec["verdict"] = verdict(rec, expected)

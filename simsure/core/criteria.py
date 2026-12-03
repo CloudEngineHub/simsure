@@ -474,6 +474,12 @@ def release_block(dynamic: dict | None) -> dict | None:
     return rel if isinstance(rel, dict) else None
 
 
+def qualname(fn) -> str:
+    """``fn``'s import path (`simsure.core.criteria.judge_object`): the `criteria` field
+    of a record, taken from the function itself so a move or rename cannot leave it stale."""
+    return f"{fn.__module__}.{fn.__qualname__}"
+
+
 def judge_object(static: dict | None, dynamic: dict | None, *, articulated: bool,
                  gate_on_noisy: bool = True) -> Verdict:
     """The object verdict: a multi-joint object is judged on the model that is

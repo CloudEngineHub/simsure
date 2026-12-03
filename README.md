@@ -95,6 +95,14 @@ simsure refine-urdf examples/drawer_urdf/drawer.urdf --out out/drawer
 Both should come out `verified`. The exit code is 0 when the asset is verified and 3 when
 it is not. `refine-urdf` runs the same refinement steps as the release, and writes the
 verdict to `out/drawer/release.json`.
+`verify` writes its record to `out/verify/cabinet.json`, named after the file. A file
+named `model.xml` is named after its asset dir (`<id>/sim/fixed_main/model.xml` → `<id>`);
+`--oid` sets the name.
+The refined model renames links and joints (link `drawer` → body `leaf_abstract_1_m`, joint
+`drawer_slide` → `j_target`). `name_map.json` beside the model, and `name_map` in
+`release.json`, map each URDF link and joint to its model name (`null`: welded).
+`refine`, `refine-urdf` and `finalize` take minutes per asset. They print one line per step
+on stderr as it starts (`--quiet` turns this off); stdout keeps only the result.
 
 Verify an asset downloaded from SimSure-100K (a tar unpacks to `<source>/<id>/`):
 
@@ -140,6 +148,14 @@ simsure usd <asset_dir>                     # <asset_dir>/model.usdc (+ Textures
 simsure verify --engine newton --usd <asset_dir>/model.usdc --export-dir <asset_dir> --out out/
 ```
 
+Render a model to one PNG: closed and open (each joint at the far end of its range), visual
+geoms and colliders. Without a display it needs EGL or OSMesa (`MUJOCO_GL=egl` or `osmesa`;
+it tries both).
+
+```bash
+simsure render out/drawer/model/model.xml --out drawer.png
+```
+
 `simsure <command> --help` lists every option.
 
 ## Using SimSure with coding agents
@@ -159,9 +175,13 @@ the priors the refiner used, so `simsure refine` can rebuild it. The visual mesh
 with the source datasets, and a script in the dataset repo downloads them and places them
 on our assets. Each asset keeps the license of its source dataset.
 
-- [3dailab/SimSure-100K](https://huggingface.co/datasets/3dailab/SimSure-100K): most assets.
+The 106,687 assets are in two repos:
+
+- [3dailab/SimSure-100K](https://huggingface.co/datasets/3dailab/SimSure-100K): 85,879
+  assets, open to everyone.
 - [3dailab/SimSure-100K-terms](https://huggingface.co/datasets/3dailab/SimSure-100K-terms):
-  assets from ShapeNet-family datasets and 3D-FUTURE, available after you accept their terms.
+  20,808 assets from ShapeNet-family datasets and 3D-FUTURE, available after you accept
+  their terms.
 
 The file format is described in [DATASET](docs/DATASET.md).
 

@@ -24,6 +24,42 @@ details.
 [Writing an export](#writing-an-export). The release added a few files with later steps;
 the layout below marks them.
 
+### Try a few assets
+
+A tar holds 1,000 assets (`objects/<source>/<source>_<k>.tar`, members
+`<source>/<id>/...`). To look at a few, read the start of one tar as a stream and stop;
+the rest is never downloaded (5 PhysXVerse assets: about 8 MB). Needs `requests` and
+`huggingface_hub` (the `fetch` extra) and Python 3.11.4+ (`filter=`).
+
+```python
+import tarfile
+from pathlib import Path
+
+import requests
+from huggingface_hub import hf_hub_url
+
+N = 5                                             # assets to keep
+url = hf_hub_url("3dailab/SimSure-100K", "objects/physxverse/physxverse_0000.tar",
+                 repo_type="dataset")
+seen = []
+with requests.get(url, stream=True, timeout=60) as r:
+    r.raise_for_status()
+    with tarfile.open(fileobj=r.raw, mode="r|") as tar:    # "r|": read in order, no seek
+        for m in tar:
+            asset = "/".join(m.name.split("/")[:2])        # <source>/<id>
+            if asset not in seen:
+                if len(seen) == N:
+                    break
+                seen.append(asset)
+            tar.extract(m, "sample", filter="data")
+print(seen)
+```
+
+Then, for example, `simsure verify sample/<source>/<id>/sim/fixed_main/model.xml
+--prior-dir sample/<source>/<id>/priors` or `simsure render` on the same file.
+To pick assets first, `index.parquet` lists every asset (source, tier, category, ...)
+with the tar it is in (`shard`).
+
 ## License
 
 Each asset, with our annotations for it, keeps the **license and terms of its source

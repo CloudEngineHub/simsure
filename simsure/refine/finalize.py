@@ -54,6 +54,7 @@ from pathlib import Path
 
 from simsure import config as _config
 from simsure.config import INTERIOR_CLASSES
+from simsure.core import progress
 from simsure.core.fileio import atomic_write
 
 #: total-mass change that counts as a regression (relative)
@@ -647,6 +648,7 @@ def apply_one(e: dict, out: Path, *, stage=None, run: str = RUN,
     range_changed: set[str] = set()
     # ---- 1. range rebuild
     if e["range"]:
+        progress.step("final steps: range rebuild")
         b = rebuild(e, work / "build", stage)
         rows = b.pop("build_rows")
         cur = _materialize(Path(b.pop("ship_dir")), work / "s1")
@@ -715,6 +717,7 @@ def apply_one(e: dict, out: Path, *, stage=None, run: str = RUN,
         if cls == "no_interior" and j not in flagged:
             rec.setdefault("interior", []).append({**it, "outcome": "kept (no job A flag)"})
             continue
+        progress.step(f"final steps: interior repair or weld of {j} ({cls})")
         r = IR.repair_and_retest(None, j, cls, work / f"ir_{i}", arm, ship=cur, oid=oid,
                                  box_rule=True, weld_why=cls, retest_weld=False,
                                  build_rows=rows)
@@ -771,6 +774,7 @@ def apply_one(e: dict, out: Path, *, stage=None, run: str = RUN,
     from simsure.refine.convert import mjcf_edit
     floored = {"unmerged": mjcf_edit.raise_slides_to_probe_floor(cur, stage="v8_unmerged")}
     merged = _materialize(cur, work / "s5_merged")
+    progress.step("final steps: hull merge")
     try:
         rec["hull_merge"] = {k: v for k, v in HM.merge_hulls(merged).items()
                              if k in ("hulls_before", "hulls_after", "merged", "dropped",
@@ -780,6 +784,7 @@ def apply_one(e: dict, out: Path, *, stage=None, run: str = RUN,
         rec["hull_merge"] = {"error": f"{type(ex).__name__}: {str(ex)[:300]}"}
         merged = None
     rec["range_floored_probe"] = {k: v for k, v in floored.items() if v}
+    progress.step("final steps: re-test the merged and the unmerged model")
     rt_u = _safe_retest(cur, work / "rt_unmerged", arm, oid, rows)
     rt_m = _safe_retest(merged, work / "rt_merged", arm, oid, rows) if merged else \
         {"error": "merge failed", "accepted": None}
@@ -831,6 +836,7 @@ def apply_one(e: dict, out: Path, *, stage=None, run: str = RUN,
             rec["lids"].append({"joint": lid["joint"], "lid_modes": ["joint"],
                                 "why": "job A flagged: joint mode only (audit C)"})
             continue
+        progress.step(f"final steps: lid test ({lid['joint']})")
         rec["lids"].append(_lid(final_root, lid, after, work))
     if any(x.get("lid_modes") == ["joint", "detached"] for x in rec["lids"]):
         rec["steps"].append("lids")
@@ -839,6 +845,7 @@ def apply_one(e: dict, out: Path, *, stage=None, run: str = RUN,
     rec["verdict_change"] = "same" if old_t == new_t else f"{old_t}->{new_t}"
     rec["change_kind"] = change_kind(rec)
     if rec["change_kind"] not in ("same", "d2_rigid"):
+        progress.step("final steps: re-test the input model (verdict changed)")
         bl = _safe_retest(src, work / "rt_baseline", arm, oid, _build_rows(e))
         rec["baseline"] = _verdict(bl)
     rec["outcome"] = "done"

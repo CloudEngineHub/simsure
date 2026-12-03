@@ -44,7 +44,7 @@ def test_every_subcommand_has_help(capsys):
     sub = next(a for a in parser._actions if a.dest == "command")
     names = set(sub.choices)
     assert names == {"fetch", "stage", "refine", "refine-urdf", "verify", "judge", "finalize", "run",
-                     "export", "index", "neardup", "prior", "doctor", "usd"}
+                     "export", "index", "neardup", "prior", "doctor", "usd", "render"}
     for name in names:
         with pytest.raises(SystemExit) as e:
             cli.main([name, "--help"])
@@ -187,6 +187,29 @@ def test_refine_release_calls_release_run(monkeypatch, tmp_path, capsys):
                      "--joint-flags", "f.json"]) == 0
     assert seen["source"] == "uniphys" and str(seen["joint_flags"]) == "f.json"
     assert "verified_rigid" in capsys.readouterr().out
+
+
+def test_refine_prints_progress_on_stderr_unless_quiet(monkeypatch, tmp_path, capsys):
+    from simsure.core import progress
+    from simsure.runner import release_run
+
+    def fake(source, oid, out, **kw):
+        progress.step("release_v6: build the model")
+        return {"steps": ["release_v6"], "model_dir": "m",
+                "verdict": {"accepted": True, "ship_tier": "verified_rigid"}}
+    monkeypatch.setattr(release_run, "release", fake)
+    argv = ["refine", "uniphys", "UP_1", "--out", str(tmp_path)]
+    assert cli.main(argv) == 0
+    loud = capsys.readouterr()
+    assert loud.err.startswith("[UP_1 0:00] release_v6: build the model")
+    assert cli.main(argv + ["--quiet"]) == 0
+    quiet = capsys.readouterr()
+    assert quiet.err == "" and quiet.out == loud.out          # stdout unchanged
+    progress.step("after the command")                # off again afterwards
+    assert capsys.readouterr().err == ""
+    for cmd in (["refine-urdf", "a.urdf", "--out", "o"],
+                ["finalize", "m", "--source", "uniphys", "--id", "a", "--out", "o"]):
+        assert cli.build_parser().parse_args(cmd + ["--quiet"]).quiet
 
 
 def test_refine_objaverse_rigid_runs_its_own_builder(monkeypatch, tmp_path):
@@ -347,6 +370,42 @@ def test_verify_names_a_released_asset_by_its_dir(tmp_path, monkeypatch):
     (n / "model.xml").write_text("<mujoco/>")
     cli.main(["verify", str(n / "model.xml"), "--out", str(tmp_path / "o")])
     assert seen["oid"] == "mine"
+    # `simsure refine` out dir: <out>/model/model.xml
+    r = tmp_path / "bedside" / "model"
+    r.mkdir(parents=True)
+    (r / "model.xml").write_text("<mujoco/>")
+    cli.main(["verify", str(r / "model.xml"), "--out", str(tmp_path / "o")])
+    assert seen["oid"] == "bedside"
+
+
+def test_verify_names_two_models_in_one_dir_apart(tmp_path, monkeypatch, capsys):
+    """a.xml and b.xml in one dir both wrote `<dir>.json`, the second over the first."""
+    import json
+    from simsure.verify.mujoco import gate_mjcf as G
+
+    def fake(model, oid, out, **kw):
+        Path(out).mkdir(parents=True, exist_ok=True)
+        (Path(out) / f"{oid}.json").write_text(json.dumps({"mjcf": str(model)}))
+        return {"verdict": {"tier": "verified", "failure": None, "accepted": True},
+                "seconds": 0}
+    monkeypatch.setattr(G, "gate_mjcf", fake)
+    d = tmp_path / "mine"
+    d.mkdir()
+    for n in ("a", "b"):
+        (d / f"{n}.xml").write_text("<mujoco/>")
+        assert cli.main(["verify", str(d / f"{n}.xml"), "--out", str(tmp_path / "o")]) == 0
+    assert sorted(p.name for p in (tmp_path / "o").iterdir()) == ["a.json", "b.json"]
+    assert cli.main(["verify", str(d / "a.xml"), "--out", str(tmp_path / "o")]) == 0  # re-run
+    # a different model with the same id is refused, the record kept
+    (tmp_path / "other").mkdir()
+    (tmp_path / "other" / "a.xml").write_text("<mujoco/>")
+    capsys.readouterr()
+    assert cli.main(["verify", str(tmp_path / "other" / "a.xml"),
+                     "--out", str(tmp_path / "o")]) == 1
+    assert "--oid" in capsys.readouterr().err
+    assert json.loads((tmp_path / "o" / "a.json").read_text())["mjcf"] == str(d / "a.xml")
+    assert cli.main(["verify", str(tmp_path / "other" / "a.xml"), "--oid", "a2",
+                     "--out", str(tmp_path / "o")]) == 0
 
 
 def test_global_config_reaches_every_subcommand(monkeypatch, tmp_path, capsys):
@@ -430,8 +489,11 @@ def test_verify_names_a_model_in_the_cwd_by_its_dir_never_empty(tmp_path, monkey
     d = tmp_path / "cab"
     d.mkdir()
     (d / "cabinet.xml").write_text("<mujoco/>")
+    (d / "model.xml").write_text("<mujoco/>")
     monkeypatch.chdir(d)
     assert cli.main(["verify", "cabinet.xml"]) == 0
+    assert seen["oid"] == "cabinet"
+    assert cli.main(["verify", "model.xml"]) == 0
     assert seen["oid"] == "cab"
 
 
@@ -452,5 +514,37 @@ def test_a_staging_failure_is_retried_not_recorded_as_a_failed_asset(tmp_path, m
     with pytest.raises(release_run.NotStaged, match="no archive"):
         release_run.release("uniphys", "UP_1", tmp_path / "a")
     assert calls == ["release_v6"] and not (tmp_path / "a" / "release.json").exists()
+    (tmp_path / "s" / "UP_1").mkdir(parents=True)
+    (tmp_path / "s" / "UP_1" / "UP_1.json").write_text("{}")
     assert cli.main(["refine", "uniphys", "UP_1", "--out", str(tmp_path / "b"),
-                     "--stage-dir", str(tmp_path)]) == 1
+                     "--stage-dir", str(tmp_path / "s")]) == 1
+    assert calls == ["release_v6"] * 2
+
+
+@pytest.mark.parametrize("source,oid,layout", [
+    ("uniphys", "UP_1", "<stage-dir>/<id>/<id>.json"),
+    ("artiverse", "a/b/c", "<stage-dir>/data/<id>/"),
+    ("grutopia", "k1", "<stage-dir>/catalog.json"),
+    ("objaverse_rigid", "u1", "<stage-dir>/work/<id>/pkg_rigid/model.urdf")])
+def test_a_stage_dir_without_the_asset_is_a_usage_error(source, oid, layout, tmp_path,
+                                                        monkeypatch, capsys):
+    """The asset dir itself (not its stage root) as --stage-dir: exit 1 with the layout,
+    before any refine or finalize work (it used to come out as `does_not_load`)."""
+    from simsure.runner import refine_one, release_run
+    ran = []
+    for mod, fn in ((refine_one, "refine"), (refine_one, "refine_objaverse_rigid"),
+                    (refine_one, "refine_grutopia"), (release_run, "release"),
+                    (release_run, "v8")):
+        monkeypatch.setattr(mod, fn, lambda *a, _fn=fn, **k: ran.append(_fn))
+    asset = tmp_path / "stage" / "x"
+    asset.mkdir(parents=True)
+    for arm in ("release", "release_v6"):
+        assert cli.main(["refine", source, oid, "--arm", arm, "--out", str(tmp_path / "o"),
+                         "--stage-dir", str(asset)]) == 1
+        err = capsys.readouterr().err
+        assert err.count("\n") == 1 and layout in err and str(asset) in err
+    if source != "objaverse_rigid":
+        assert cli.main(["finalize", str(asset), "--source", source, "--id", oid,
+                         "--out", str(tmp_path / "o"), "--stage-dir", str(asset)]) == 1
+        assert layout in capsys.readouterr().err
+    assert ran == [] and not (tmp_path / "o").exists()

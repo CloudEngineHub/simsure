@@ -71,7 +71,7 @@ def gate_mjcf(mjcf: str | Path, oid: str, out: str | Path, *, prior_dir=None,
     # TODO(hack): `benchmark` is always False — released verify records carry the field —
     # drop it — once a record schema bump is allowed
     rec: dict = {"object_id": oid, "mjcf": str(mjcf), "arm": arm, "code_sha": git_commit(),
-                 "criteria": "dataset_export.criteria.judge_object", "benchmark": False}
+                 "criteria": criteria.qualname(criteria.judge_object), "benchmark": False}
     try:
         c = canon.canonicalise(mjcf, ship, oid, prior_dir=prior_dir, info_from=info_from,
                                meta=meta)

@@ -170,6 +170,16 @@ def cmd_stage(args) -> int:
     return 3 if failed else 0
 
 
+def _bad_stage_dir(cmd: str, source: str, stage_dir: Path | None, oid: str) -> bool:
+    """A `--stage-dir` that does not hold ``oid`` is a usage error, said before any work."""
+    if stage_dir is None:
+        return False
+    why = _sources.stage_dir_problem(source, stage_dir, oid)
+    if why:
+        print(f"simsure {cmd}: {why}", file=sys.stderr)
+    return bool(why)
+
+
 def cmd_refine(args) -> int:
     src = _sources.spec(args.source)
     if src.rigid and (args.static_only or args.joint_flags is not None):
@@ -179,6 +189,8 @@ def cmd_refine(args) -> int:
     if args.source.startswith("generic"):
         print(f"simsure refine: {args.source} has no id registry; use `simsure refine-urdf` "
               "(URDF) or `simsure verify` (MJCF)", file=sys.stderr)
+        return 1
+    if _bad_stage_dir("refine", args.source, args.stage_dir, args.id):
         return 1
     if _require("refine", "refine", *_source_extras(
             args.source, [args.id] if args.stage_dir is None else [])):
@@ -266,6 +278,8 @@ def cmd_refine_urdf(args) -> int:
     name = (rec.get("static") or {}).get("name")
     model = out / "work" / rec["arm"] / oid / name / "model.xml" if name else "(not built)"
     print(f"model: {model}\nrecord: {out / rec['arm'] / (oid + '.json')}")
+    if rec.get("name_map"):
+        print(f"names: {Path(model).parent / 'name_map.json'} (URDF link/joint -> model)")
     if not rec["verdict"].get("verified"):
         _print_reason(rec)
     return 0 if rec["verdict"].get("verified") else 3
@@ -277,21 +291,66 @@ def _refine_urdf_release(args, oid: str, copy: list[str] | None) -> int:
     from simsure.runner import release_run
     from simsure.sources.generic_urdf.to_source import to_source
     from simsure.sources.generic_urdf.urdf_tree import UnsupportedURDF
+    from simsure.core.fileio import atomic_json
+    from simsure.sources.generic_urdf import names
     out = Path(args.out)
     try:
-        to_source(args.urdf, out / "src", oid, args.sidecar, copy)
+        layout = to_source(args.urdf, out / "src", oid, args.sidecar, copy)
     except UnsupportedURDF as e:
         print(f"simsure refine-urdf: unsupported URDF: {e}", file=sys.stderr)
         return 1
     rec = release_run.release("generic_urdf", oid, out, static_only=args.static_only,
                               stage_dir=out / "src")
+    md = rec.get("model_dir")
+    if md and (Path(md) / "model.xml").is_file():
+        # the user's link and joint names -> the final model's (`<model_dir>/name_map.json`)
+        rec["name_map"] = names.write(md, layout)
+        atomic_json(out / "release.json", rec)
     v = rec.get("verdict_v8") or rec.get("verdict") or {}
     print(f"{oid} [release: {' -> '.join(rec['steps'])}]: {v.get('ship_tier')} "
-          f"failure={v.get('failure')}\nmodel: {rec.get('model_dir')}\n"
+          f"failure={v.get('failure')}\nmodel: {md}\n"
           f"record: {out / 'release.json'}")
+    if rec.get("name_map"):
+        print(f"names: {Path(md) / names.FILE} (URDF link/joint -> model)")
     if not v.get("accepted"):
         _print_build_error(out / rec.get("arm", "release_v6"), rec.get("arm", "release_v6"))
     return 0 if v.get("accepted") else 3
+
+
+#: model file names that say nothing about the asset: `verify` names the record by the
+#: dir instead (a released asset: `<id>/sim/fixed_main/model.xml`)
+GENERIC_STEMS = ("model", "model_visual", "model_detached", "model_noexclude", "scene")
+#: dirs of a model's layout that are not the asset's name: `sim/fixed_main/` of a released
+#: asset, `model/` of a `simsure refine` out dir
+LAYOUT_DIRS = ("fixed_main", "sim", "model")
+
+
+def verify_oid(model: Path) -> str:
+    """`verify`'s default record id: the file stem (`cabinet.xml` -> `cabinet`), so two
+    models in one dir get two records. A generic stem (:data:`GENERIC_STEMS`) is named by
+    the first dir up that is not a layout dir: `<id>/sim/fixed_main/model.xml` -> `<id>`."""
+    if model.stem not in GENERIC_STEMS:
+        return model.stem
+    for d in model.resolve().parents:
+        if d.name and d.name not in LAYOUT_DIRS:
+            return d.name
+    return model.stem
+
+
+def _other_model(rec: Path, model: Path) -> str | None:
+    """The model ``rec`` (an existing verify record) was written for, when that is not
+    ``model``: a second model with the same record id would overwrite it."""
+    try:
+        old = json.loads(rec.read_text()).get("mjcf")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not old:
+        return None
+    o = Path(old)
+    # a relative path was relative to the cwd of that run: same name, now missing = same
+    if o.name != model.name or (o.exists() and o.resolve() != model.resolve()):
+        return old
+    return None
 
 
 def cmd_verify(args) -> int:
@@ -309,11 +368,13 @@ def cmd_verify(args) -> int:
         return 1
     from simsure.verify.mujoco.gate_mjcf import gate_mjcf
     model = Path(args.model)
-    # a released asset's model sits at <asset>/sim/fixed_main/: name it by the asset
-    rel = model.resolve().parent
-    oid = args.oid or (rel.parent.parent.name if rel.name == "fixed_main"
-                       and rel.parent.name == "sim" else rel.name or model.stem)
+    oid = args.oid or verify_oid(model)
     out = args.out or model.parent / "verify"
+    clash = _other_model(Path(out) / f"{oid}.json", model)
+    if clash:
+        print(f"simsure verify: {Path(out) / (oid + '.json')} already holds the record of "
+              f"{clash}; pass --oid <name> or another --out", file=sys.stderr)
+        return 1
     # the prior files, when --prior-dir holds any, win over these fields (`canon`)
     info_from = args.info_from
     if info_from is None and (model.parent / "convert_info.json").is_file():
@@ -388,6 +449,28 @@ def cmd_usd(args) -> int:
           f"({rec['seconds']} s); load check: "
           f"{'skipped' if args.no_check else ('ok' if ok else '; '.join(rec['load_problems']))}")
     return 0 if ok else 3
+
+
+def cmd_render(args) -> int:
+    """`render.snapshot.render`: one PNG, closed and open, visual and colliders."""
+    from simsure.render import snapshot as S
+    gl = S.pick_gl()
+    if gl is None:
+        print(f"simsure render: {S.no_gl_message()}", file=sys.stderr)
+        return 1
+    if gl:
+        os.environ["MUJOCO_GL"] = gl              # read when mujoco is first imported
+    if gl == "egl":
+        # Mesa warns once per /dev/dri node it may not open, then renders anyway
+        os.environ.setdefault("EGL_LOG_LEVEL", "fatal")
+    out = args.out or Path(f"{verify_oid(Path(args.model))}.png")
+    try:
+        S.render(args.model, out, tile=args.size)
+    except S.NoGL as e:
+        print(f"simsure render: {e}", file=sys.stderr)
+        return 1
+    print(out)
+    return 0
 
 
 def cmd_judge(args) -> int:
@@ -470,6 +553,8 @@ def cmd_finalize(args) -> int:
     if _sources.spec(args.source).rigid:
         print(f"simsure finalize: {args.source} has no final steps; its release is `simsure "
               f"refine {args.source} <id> --arm release`", file=sys.stderr)
+        return 1
+    if _bad_stage_dir("finalize", args.source, args.stage_dir, args.id):
         return 1
     if _require("finalize", "refine"):
         return 1
@@ -812,6 +897,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--stage-dir", type=Path,
                    help="stage root that `simsure stage --out` wrote (holds <id>/; default: "
                         "stage from the configured source root)")
+    s.add_argument("--quiet", action="store_true",
+                   help="no progress lines on stderr (one per step as it starts)")
     s.set_defaults(func=cmd_refine)
 
     s = sub.add_parser("refine-urdf", help="refine and verify any URDF (generic source)")
@@ -825,6 +912,8 @@ def build_parser() -> argparse.ArgumentParser:
                         "-> prim_release fallback -> friction stamp -> final steps); or one "
                         "arm only: release_v6, prim_release or release_v6-<repair>[+...]")
     s.add_argument("--sidecar", type=Path, help="joint-limits sidecar JSON (optional)")
+    s.add_argument("--quiet", action="store_true",
+                   help="no progress lines on stderr (one per step as it starts)")
     s.set_defaults(func=cmd_refine_urdf)
 
     s = sub.add_parser("verify", help="verify an MJCF model (MuJoCo) or a USD model (Newton)")
@@ -842,8 +931,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="[newton] warp device (default: cpu; only CPU is validated)")
     s.add_argument("--out", type=Path,
                    help="output dir for records (mujoco default: <model dir>/verify; required for newton)")
-    s.add_argument("--oid", help="asset id for the record (default: the model's dir name, "
-                                 "the asset dir's for <asset>/sim/fixed_main/model.xml; "
+    s.add_argument("--oid", help="asset id for the record, <out>/<oid>.json (default: the "
+                                 "file name, cabinet.xml -> cabinet; for model.xml the asset "
+                                 "dir, <asset>/sim/fixed_main/model.xml -> <asset>; "
                                  "newton: the export dir's name)")
     s.add_argument("--info-from", type=Path,
                    help="[mujoco] take the prior fields from this convert_info.json "
@@ -861,6 +951,15 @@ def build_parser() -> argparse.ArgumentParser:
                    help="skip the Newton load check (joints, colliders, mass)")
     s.add_argument("--json", action="store_true", help="print the conversion record as JSON")
     s.set_defaults(func=cmd_usd)
+
+    s = sub.add_parser("render", help="one PNG of an MJCF model: closed and open, visual "
+                                      "and colliders (needs EGL or OSMesa when headless)")
+    s.add_argument("model", type=Path, help="model.xml")
+    s.add_argument("--out", type=Path,
+                   help="PNG to write (default: <name>.png in the current dir, named as "
+                        "`verify` names records)")
+    s.add_argument("--size", type=_count(64), default=480, help="tile size in px (default 480)")
+    s.set_defaults(func=cmd_render)
 
     s = sub.add_parser("judge", help="judge a verifier record into a tier and verdict")
     s.add_argument("record", type=Path, help="record.json written by verify/refine")
@@ -890,6 +989,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="replay a batch plan row instead of planning here "
                         "(equivalence test)")
     s.add_argument("--keep-work", action="store_true", help="keep the scratch work dir")
+    s.add_argument("--quiet", action="store_true",
+                   help="no progress lines on stderr (one per step as it starts)")
     s.set_defaults(func=cmd_finalize)
 
     s = sub.add_parser("run", help="batch-run a source over an id list, sharded")
@@ -1037,7 +1138,15 @@ def main(argv: list[str] | None = None) -> int:
         # every lazy `config.load()` below reads $SIMSURE_CONFIG when given no path
         from simsure.config import CONFIG_ENV
         os.environ[CONFIG_ENV] = str(Path(args.config).expanduser())
-    return int(args.func(args) or 0)
+    from simsure.core import progress
+    # refine / refine-urdf / finalize run for minutes: say which step is running
+    if getattr(args, "quiet", True) is False:
+        progress.enable(getattr(args, "id", None) or getattr(args, "oid", None)
+                        or Path(args.urdf).stem)
+    try:
+        return int(args.func(args) or 0)
+    finally:
+        progress.enable(None)
 
 
 if __name__ == "__main__":

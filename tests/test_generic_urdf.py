@@ -200,3 +200,65 @@ def test_gate_one_writes_the_a5_block_like_the_corpus_runners(tmp_path, monkeypa
     assert d["n_articulations"] == 2
     assert d["A5_isolation"] == {"passed": True, "worst_ratio": 0.1}
     assert seen["keep_dst"] == tmp_path / "w" / "kept"     # never the corpus keep root
+
+
+#: a door with a knob fixed to it, and a drawer: the drawer is welded in the one-target
+#: build, and the knob is the door's handle (geom `handle_bar`, not `p2`)
+TWO_JOINTS = (
+    '<link name="carcass">' + _vis("a") + '</link>'
+    '<link name="door">' + _vis("b", "0 0.3 0") + '</link>'
+    '<link name="knob">' + _vis("c", "0 0.6 0") + '</link>'
+    '<link name="drawer">' + _vis("c", "0.5 0 0") + '</link>'
+    '<joint name="door_hinge" type="revolute"><parent link="carcass"/><child link="door"/>'
+    '<origin xyz="0 0.3 0"/><axis xyz="0 0 1"/><limit lower="0" upper="1.5"/></joint>'
+    '<joint name="knob_fix" type="fixed"><parent link="door"/><child link="knob"/></joint>'
+    '<joint name="drawer_slide" type="prismatic"><parent link="carcass"/>'
+    '<child link="drawer"/><origin xyz="0.5 0 0"/><axis xyz="1 0 0"/>'
+    '<limit lower="0" upper="0.1"/></joint>')
+
+
+def test_the_name_map_says_what_each_urdf_name_became(tmp_path):
+    from simsure.sources import base
+    from simsure.sources.generic_urdf import names
+    rep = to_source(_write(tmp_path / "in", TWO_JOINTS), tmp_path / "src", "o")
+    with base.activated("generic_urdf"):
+        info = base.spec("generic_urdf").converter_for("o", "S0", tmp_path / "w",
+                                                       tmp_path / "src").run()
+    md = tmp_path / "w" / info["name"]
+    m = names.write(md, rep)
+    assert m == {"links": {"carcass": ["base"], "door": ["leaf_abstract_1_m"],
+                           "knob": ["leaf_abstract_1_m"], "drawer": ["base"]},
+                 "joints": {"door_hinge": "j_target", "drawer_slide": None}}
+    assert json.loads((md / names.FILE).read_text()) == m
+
+
+def test_refine_urdf_writes_and_prints_the_name_map(tmp_path, monkeypatch, capsys):
+    from simsure import cli
+    from simsure.runner import release_run
+    md = tmp_path / "out" / "model"
+
+    def fake(source, oid, out, **kw):
+        from simsure.core import progress
+        progress.step("release_v6: build")
+        md.mkdir(parents=True)
+        (md / "model.xml").write_text(
+            '<mujoco><worldbody><body name="base"><geom name="p0_vis" size=".1"/>'
+            '<body name="leaf_abstract_1"><joint name="j_target"/>'
+            '<body name="leaf_abstract_1_m"><geom name="p1_c0" size=".1"/>'
+            '</body></body></body></worldbody></mujoco>')
+        rec = {"steps": ["release_v6"], "model_dir": str(md),
+               "verdict": {"accepted": True, "ship_tier": "verified_articulated"}}
+        (out / "release.json").write_text(json.dumps(rec))
+        return rec
+    monkeypatch.setattr(cli, "EXTRA_MODULES", {k: ("json",) for k in cli.EXTRA_MODULES})
+    monkeypatch.setattr(release_run, "release", fake)
+    body = STANDARD.replace('"base"', '"carcass"')
+    assert cli.main(["refine-urdf", str(_write(tmp_path / "in", body)),
+                     "--out", str(tmp_path / "out")]) == 0
+    want = {"links": {"carcass": ["base"], "door": ["leaf_abstract_1_m"]},
+            "joints": {"hinge": "j_target"}}
+    assert json.loads((md / "name_map.json").read_text()) == want
+    assert json.loads((tmp_path / "out" / "release.json").read_text())["name_map"] == want
+    got = capsys.readouterr()
+    assert f"names: {md / 'name_map.json'}" in got.out
+    assert got.err.startswith("[model 0:00] release_v6: build")     # labelled by the URDF

@@ -252,6 +252,20 @@ def test_errored_gate_keeps_its_text_in_the_record(tmp_path, monkeypatch):
     assert r["static"]["error_text"] == {"G4": "RuntimeError: synthetic"}
 
 
+def test_record_names_the_judge_that_exists(tmp_path):
+    """`criteria` is the import path of the judge, and it imports."""
+    import importlib
+    from simsure.core import criteria
+    from simsure.verify.mujoco import gate_mjcf as gate
+    p = tmp_path / "m.xml"
+    p.write_text('<mujoco><worldbody><body><geom size=".1"/></body>'
+                 '<body pos="1 0 0"><geom size=".1"/></body></worldbody></mujoco>')
+    r = gate.gate_mjcf(p, "two_roots", tmp_path / "out")
+    assert r["criteria"] == "simsure.core.criteria.judge_object"
+    mod, name = r["criteria"].rsplit(".", 1)
+    assert getattr(importlib.import_module(mod), name) is criteria.judge_object
+
+
 #: an exported release asset dir, e.g. GRUtopia `c_016e82cbde23fa6840907536f52d9d83`
 SHIPPED_ASSET = os.environ.get("SIMSURE_TEST_SHIPPED_ASSET")
 

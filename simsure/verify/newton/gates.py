@@ -2238,7 +2238,7 @@ def gate_usd(usd, ref: dict, *, device: str = "cpu", contacts: str = "newton",
     import dataclasses
     v = criteria.judge(st, dyn, articulated=art)
     return {"object_id": ref.get("object_id"), "usd": str(usd), "arm": "newton_native",
-            "criteria": "simsure.core.criteria.judge", "n_articulations": len(rows) if art else 0,
+            "criteria": criteria.qualname(criteria.judge), "n_articulations": len(rows) if art else 0,
             "static": st, "dynamic": dyn, "verdict": dataclasses.asdict(v),
             "native": {"device": device, "contacts": contacts, "defects": defects,
                        "reference": ref.get("arm"), "reference_mjcf": ref.get("mjcf"),
