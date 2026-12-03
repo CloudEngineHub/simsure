@@ -124,6 +124,30 @@ def test_not_accepted_skips_v8(tmp_path):
     assert rec["arm"] == "release_v6" and rec["v8"] == {"skipped": "not accepted"}
 
 
+def test_progress_lines_go_to_stderr_only_when_enabled(tmp_path, capsys, monkeypatch):
+    from simsure.core import progress, verdict
+    from simsure.runner import refine_one, dynamic_run, static_run
+    monkeypatch.setattr(static_run, "_worker", lambda a: {"arms": {}})
+    monkeypatch.setattr(dynamic_run, "_worker", lambda a: {"arms": {}})
+    monkeypatch.setattr(verdict, "summarize", lambda *a, **k: [{}])
+    R.run(Backend(tmp_path, {"release_v6": False, "prim_release": False}), tmp_path / "q")
+    refine_one.refine("uniphys", "UP_1", "release_v6", tmp_path / "q_arm")
+    assert capsys.readouterr().err == ""
+    progress.enable()
+    try:
+        R.run(Backend(tmp_path / "b", {"release_v6": False, "prim_release": False}),
+              tmp_path / "loud")
+        refine_one.refine("uniphys", "UP_1", "release_v6", tmp_path / "arm")
+    finally:
+        progress.enable(False)
+    out, err = capsys.readouterr()
+    lines = err.splitlines()
+    assert out == "" and len(lines) == 3, err
+    assert lines[0].startswith("[x 0:00] friction stamp")
+    assert lines[1].startswith("[UP_1 ") and "release_v6: build the model" in lines[1]
+    assert "release_v6: dynamic checks" in lines[2]
+
+
 def _g4(tiers: dict):
     """A fake `refine_objaverse_rigid`: the g4 record at each arm, model under `out`."""
     calls = []

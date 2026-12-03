@@ -875,6 +875,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--stage-dir", type=Path,
                    help="stage root that `simsure stage --out` wrote (holds <id>/; default: "
                         "stage from the configured source root)")
+    s.add_argument("--quiet", action="store_true",
+                   help="no progress lines on stderr (one per step as it starts)")
     s.set_defaults(func=cmd_refine)
 
     s = sub.add_parser("refine-urdf", help="refine and verify any URDF (generic source)")
@@ -888,6 +890,8 @@ def build_parser() -> argparse.ArgumentParser:
                         "-> prim_release fallback -> friction stamp -> final steps); or one "
                         "arm only: release_v6, prim_release or release_v6-<repair>[+...]")
     s.add_argument("--sidecar", type=Path, help="joint-limits sidecar JSON (optional)")
+    s.add_argument("--quiet", action="store_true",
+                   help="no progress lines on stderr (one per step as it starts)")
     s.set_defaults(func=cmd_refine_urdf)
 
     s = sub.add_parser("verify", help="verify an MJCF model (MuJoCo) or a USD model (Newton)")
@@ -954,6 +958,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="replay a batch plan row instead of planning here "
                         "(equivalence test)")
     s.add_argument("--keep-work", action="store_true", help="keep the scratch work dir")
+    s.add_argument("--quiet", action="store_true",
+                   help="no progress lines on stderr (one per step as it starts)")
     s.set_defaults(func=cmd_finalize)
 
     s = sub.add_parser("run", help="batch-run a source over an id list, sharded")
@@ -1101,7 +1107,13 @@ def main(argv: list[str] | None = None) -> int:
         # every lazy `config.load()` below reads $SIMSURE_CONFIG when given no path
         from simsure.config import CONFIG_ENV
         os.environ[CONFIG_ENV] = str(Path(args.config).expanduser())
-    return int(args.func(args) or 0)
+    from simsure.core import progress
+    # refine / refine-urdf / finalize run for minutes: say which step is running
+    progress.enable(getattr(args, "quiet", True) is False)
+    try:
+        return int(args.func(args) or 0)
+    finally:
+        progress.enable(False)
 
 
 if __name__ == "__main__":

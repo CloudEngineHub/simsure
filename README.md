@@ -101,6 +101,8 @@ named `model.xml` is named after its asset dir (`<id>/sim/fixed_main/model.xml` 
 The refined model renames links and joints (link `drawer` → body `leaf_abstract_1_m`, joint
 `drawer_slide` → `j_target`). `name_map.json` beside the model, and `name_map` in
 `release.json`, map each URDF link and joint to its model name (`null`: welded).
+`refine`, `refine-urdf` and `finalize` take minutes per asset. They print one line per step
+on stderr as it starts (`--quiet` turns this off); stdout keeps only the result.
 
 Refine an asset from one of the source datasets:
 

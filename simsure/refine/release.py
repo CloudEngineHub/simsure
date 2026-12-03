@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any, Callable, Protocol
 
 from simsure.core.arms import FALLBACK_ARMS, RELEASE_ARM
+from simsure.core import progress
 from simsure.core.fileio import atomic_json
 
 FALLBACK_ARM, = FALLBACK_ARMS
@@ -128,6 +129,7 @@ def run(backend: Backend, out: Path, *, joint_flags: Path | None = None,
     final = model
     if backend.stamped:
         work = out / "work_stamp"
+        progress.step(oid, "friction stamp")
         try:
             conv = backend.converter("release_v7", work)
             rec["friction_stamp"] = friction.stamp_dir(model, conv, STAMP_RUNG)
@@ -137,6 +139,7 @@ def run(backend: Backend, out: Path, *, joint_flags: Path | None = None,
     if static_only or not rel.get("accepted"):
         rec["v8"] = {"skipped": "static tier only" if static_only else "not accepted"}
     else:
+        progress.step(oid, "final steps (finalize)")
         e = finalize.entry_for(model, src, oid, joint_flags=joint_flags, arm=rel["arm"],
                          old={"ship_tier": rel.get("ship_tier"), "accepted": rel.get("accepted"),
                               "failure": rel.get("failure"),

@@ -189,6 +189,29 @@ def test_refine_release_calls_release_run(monkeypatch, tmp_path, capsys):
     assert "verified_rigid" in capsys.readouterr().out
 
 
+def test_refine_prints_progress_on_stderr_unless_quiet(monkeypatch, tmp_path, capsys):
+    from simsure.core import progress
+    from simsure.runner import release_run
+
+    def fake(source, oid, out, **kw):
+        progress.step(oid, "release_v6: build the model")
+        return {"steps": ["release_v6"], "model_dir": "m",
+                "verdict": {"accepted": True, "ship_tier": "verified_rigid"}}
+    monkeypatch.setattr(release_run, "release", fake)
+    argv = ["refine", "uniphys", "UP_1", "--out", str(tmp_path)]
+    assert cli.main(argv) == 0
+    loud = capsys.readouterr()
+    assert loud.err.startswith("[UP_1 0:00] release_v6: build the model")
+    assert cli.main(argv + ["--quiet"]) == 0
+    quiet = capsys.readouterr()
+    assert quiet.err == "" and quiet.out == loud.out          # stdout unchanged
+    progress.step("UP_1", "after the command")                 # off again afterwards
+    assert capsys.readouterr().err == ""
+    for cmd in (["refine-urdf", "a.urdf", "--out", "o"],
+                ["finalize", "m", "--source", "uniphys", "--id", "a", "--out", "o"]):
+        assert cli.build_parser().parse_args(cmd + ["--quiet"]).quiet
+
+
 def test_refine_objaverse_rigid_runs_its_own_builder(monkeypatch, tmp_path):
     from simsure.refine import release as R
     from simsure.runner import refine_one
