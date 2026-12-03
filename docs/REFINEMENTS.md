@@ -271,6 +271,8 @@ simsure refine physxverse <id> --arm release --stage-dir stage/ \
 
 `--prior-dir` is required for an exact rebuild: without it the build reads no VLM prior
 (other mass, materials, grounding). GRUtopia takes it only with `--stage-dir`.
+`--stage-dir` is the `--out` of `simsure stage` (`stage/`, holding `<id>/<id>.json`), not
+the asset dir inside it. A dir without the asset exits 1 before any work.
 
 Checked on 43 released assets, about 5 per source (today's code, budgets lifted, hull
 cache replayed).

@@ -452,5 +452,37 @@ def test_a_staging_failure_is_retried_not_recorded_as_a_failed_asset(tmp_path, m
     with pytest.raises(release_run.NotStaged, match="no archive"):
         release_run.release("uniphys", "UP_1", tmp_path / "a")
     assert calls == ["release_v6"] and not (tmp_path / "a" / "release.json").exists()
+    (tmp_path / "s" / "UP_1").mkdir(parents=True)
+    (tmp_path / "s" / "UP_1" / "UP_1.json").write_text("{}")
     assert cli.main(["refine", "uniphys", "UP_1", "--out", str(tmp_path / "b"),
-                     "--stage-dir", str(tmp_path)]) == 1
+                     "--stage-dir", str(tmp_path / "s")]) == 1
+    assert calls == ["release_v6"] * 2
+
+
+@pytest.mark.parametrize("source,oid,layout", [
+    ("uniphys", "UP_1", "<stage-dir>/<id>/<id>.json"),
+    ("artiverse", "a/b/c", "<stage-dir>/data/<id>/"),
+    ("grutopia", "k1", "<stage-dir>/catalog.json"),
+    ("objaverse_rigid", "u1", "<stage-dir>/work/<id>/pkg_rigid/model.urdf")])
+def test_a_stage_dir_without_the_asset_is_a_usage_error(source, oid, layout, tmp_path,
+                                                        monkeypatch, capsys):
+    """The asset dir itself (not its stage root) as --stage-dir: exit 1 with the layout,
+    before any refine or finalize work (it used to come out as `does_not_load`)."""
+    from simsure.runner import refine_one, release_run
+    ran = []
+    for mod, fn in ((refine_one, "refine"), (refine_one, "refine_objaverse_rigid"),
+                    (refine_one, "refine_grutopia"), (release_run, "release"),
+                    (release_run, "v8")):
+        monkeypatch.setattr(mod, fn, lambda *a, _fn=fn, **k: ran.append(_fn))
+    asset = tmp_path / "stage" / "x"
+    asset.mkdir(parents=True)
+    for arm in ("release", "release_v6"):
+        assert cli.main(["refine", source, oid, "--arm", arm, "--out", str(tmp_path / "o"),
+                         "--stage-dir", str(asset)]) == 1
+        err = capsys.readouterr().err
+        assert err.count("\n") == 1 and layout in err and str(asset) in err
+    if source != "objaverse_rigid":
+        assert cli.main(["finalize", str(asset), "--source", source, "--id", oid,
+                         "--out", str(tmp_path / "o"), "--stage-dir", str(asset)]) == 1
+        assert layout in capsys.readouterr().err
+    assert ran == [] and not (tmp_path / "o").exists()

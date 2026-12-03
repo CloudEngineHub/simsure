@@ -170,6 +170,16 @@ def cmd_stage(args) -> int:
     return 3 if failed else 0
 
 
+def _bad_stage_dir(cmd: str, source: str, stage_dir: Path | None, oid: str) -> bool:
+    """A `--stage-dir` that does not hold ``oid`` is a usage error, said before any work."""
+    if stage_dir is None:
+        return False
+    why = _sources.stage_dir_problem(source, stage_dir, oid)
+    if why:
+        print(f"simsure {cmd}: {why}", file=sys.stderr)
+    return bool(why)
+
+
 def cmd_refine(args) -> int:
     src = _sources.spec(args.source)
     if src.rigid and (args.static_only or args.joint_flags is not None):
@@ -179,6 +189,8 @@ def cmd_refine(args) -> int:
     if args.source.startswith("generic"):
         print(f"simsure refine: {args.source} has no id registry; use `simsure refine-urdf` "
               "(URDF) or `simsure verify` (MJCF)", file=sys.stderr)
+        return 1
+    if _bad_stage_dir("refine", args.source, args.stage_dir, args.id):
         return 1
     if _require("refine", "refine", *_source_extras(
             args.source, [args.id] if args.stage_dir is None else [])):
@@ -470,6 +482,8 @@ def cmd_finalize(args) -> int:
     if _sources.spec(args.source).rigid:
         print(f"simsure finalize: {args.source} has no final steps; its release is `simsure "
               f"refine {args.source} <id> --arm release`", file=sys.stderr)
+        return 1
+    if _bad_stage_dir("finalize", args.source, args.stage_dir, args.id):
         return 1
     if _require("finalize", "refine"):
         return 1

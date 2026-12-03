@@ -214,6 +214,10 @@ class SourceSpec:
     #: ``(spec, oid) -> bool``: is the raw object already local? None: its
     #: :class:`Dataset`'s (:func:`is_staged`)
     staged_check: Callable | None = None
+    #: what `simsure stage --out <dir>` writes for one object, relative to ``<dir>``
+    #: (``{id}`` = the asset id): `refine --stage-dir` / `finalize --stage-dir` check
+    #: these exist before any work (:func:`stage_dir_problem`)
+    staged_layout: tuple[str, ...] = ("{id}/{id}.json",)
 
     def converter_for(self, oid: str, arm: str, out_root: Path, src_root: Path | None = None):
         """``(oid, arm, out_root, src_root) -> Converter`` of this source."""
@@ -240,8 +244,11 @@ SPECS: dict[str, SourceSpec] = {s.name: s for s in (
     _release("uniphys", "up", "simsure.sources.uniphys.fetch"),
     SourceSpec("artiverse", stamped=True, jointed=True, dataset=_artiverse,
                converter=_artiverse_converter, priors_at_root=True,
-               stage_one=_hook("simsure.sources.artiverse", "stage_out")),
+               stage_one=_hook("simsure.sources.artiverse", "stage_out"),
+               staged_layout=("data/{id}/",)),
+    # the key is looked up in catalog.json, which names the staged `<oid>/`
     SourceSpec("grutopia", stamped=True, catalog=True, key_field="key",
+               staged_layout=("catalog.json",),
                stage_one=_hook("simsure.sources.grutopia.fetch", "stage_out"),
                stage_rebuild=_hook("simsure.sources.grutopia.fetch", "stage_rebuild"),
                staged_check=_hook("simsure.sources.grutopia.fetch", "is_staged")),
@@ -253,7 +260,8 @@ SPECS: dict[str, SourceSpec] = {s.name: s for s in (
     _release("objaverse_art", "ova", "simsure.sources.objaverse.art",
              rebuild_release="physxverse"),
     SourceSpec("objaverse_rigid", rigid=True,
-               stage_one=_hook("simsure.sources.objaverse.rigid", "stage_out")),
+               stage_one=_hook("simsure.sources.objaverse.rigid", "stage_out"),
+               staged_layout=("work/{id}/pkg_rigid/model.urdf",)),
     SourceSpec("generic_urdf", prefix="urdf", stamped=True, dataset=_generic_urdf,
                converter=_own_converter,
                stage_one=_hook("simsure.sources.generic_urdf.to_source", "stage_out")),
@@ -321,6 +329,19 @@ def is_staged(source: str, oid: str) -> bool:
     if s.staged_check is not None:
         return s.staged_check(s, oid)
     return get(s.name).is_staged(oid)
+
+
+def stage_dir_problem(source: str, stage_dir: Path, oid: str) -> str | None:
+    """Why ``stage_dir`` is not a stage root holding ``oid`` (:attr:`SourceSpec.staged_layout`
+    missing), or None. A wrong dir (e.g. the asset dir instead of its parent) would
+    otherwise reach the converter and come out as a `does_not_load` verdict."""
+    want = [p.format(id=oid) for p in spec(source).staged_layout]
+    missing = [w for w in want if not (Path(stage_dir) / w).exists()]
+    if not missing:
+        return None
+    layout = " and ".join(f"<stage-dir>/{p.format(id='<id>')}" for p in spec(source).staged_layout)
+    return (f"{Path(stage_dir) / missing[0]} not found; --stage-dir is the dir `simsure stage "
+            f"--out` wrote, laid out as {layout}")
 
 
 # ------------------------------------------------------------------- the CLI registry
