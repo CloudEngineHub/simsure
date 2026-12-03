@@ -46,7 +46,7 @@ from simsure.refine.convert.joints import RANK_UNKNOWN
 from simsure.refine.convert.roles import DEFAULT_DENSITY
 
 #: The extracted dataset. `manifest.json` (all roots, written by `simsure fetch
-#: artiverse`) sits beside `data/`, and so may `subset_v1.json` (see :func:`roots`).
+#: artiverse`) sits beside `data/` (see :func:`roots`).
 DATA_ROOT = _artiverse.root()
 
 #: `link_<pid>_<name>`: Artiverse's link naming, and the only place a part id comes
@@ -948,25 +948,17 @@ def converter_for(oid: str, arm: str, out_root: Path, src_root: Path | None = No
                               frictionloss_k=friction_scale(), **kw)
 
 
-def roots(subset: bool = False) -> list[str]:
-    """The dataset-relative roots, `<category>/<source>/<id>`.
+def roots() -> list[str]:
+    """Every dataset-relative root, `<category>/<source>/<id>`, from `manifest.json`.
 
-    Defaults to all of them (`manifest.json`). `subset=True` reads `subset_v1.json`
-    instead, a stratified pilot for wiring checks only, so a partial run is never quoted
-    as the release. `simsure fetch` does not write that file. Both are chunked: the roots
-    live under `chunk1`/`chunk2` (subset) and `chunks[].roots` (manifest) rather than in
-    one flat list, and both store them with the `data/` prefix the tar carried. Reading
-    either as a flat list yields zero objects and a run that measures nothing.
+    The manifest is chunked: the roots live under `chunks[].roots` rather than in one flat
+    list, stored with the `data/` prefix the tar carried. Reading it as a flat list
+    yields zero objects and a run that measures nothing.
     """
-    f = DATA_ROOT / ("subset_v1.json" if subset else "manifest.json")
-    doc = json.loads(f.read_text())
+    doc = json.loads((DATA_ROOT / "manifest.json").read_text())
     out: list[str] = []
-    if subset:
-        for k in sorted(k for k in doc if k.startswith("chunk")):
-            out += doc[k]
-    else:
-        for c in doc.get("chunks", []):
-            out += c.get("roots") or []
+    for c in doc.get("chunks", []):
+        out += c.get("roots") or []
     seen: set[str] = set()
     got: list[str] = []
     for r in out:

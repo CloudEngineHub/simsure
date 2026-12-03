@@ -1,5 +1,5 @@
 """Dataset export (`simsure.dataset`): the v1 writer and its check, the corpus exporter, the
-partgraph/URDF round trip, materials, neardup."""
+materials, neardup."""
 from __future__ import annotations
 
 import json
@@ -8,8 +8,6 @@ from pathlib import Path
 import pytest
 
 from simsure.core import criteria
-from simsure.dataset import urdf
-from tests.urdf_reader import parse_back, roots, world_frames
 
 
 
@@ -196,39 +194,6 @@ def test_articulation_never_reads_the_a6b_boolean_that_does_not_exist():
     assert criteria.dynamic_flags({**_dyn(opens=False), **rec})[2] is True
 
 
-_GRAPH = {
-    "parts": [{"index": 0, "body": "base", "link": "base",
-               "visual": {"name": "p0_vis", "mesh": "meshes/p0_vis.obj",
-                          "pos": [0, 0, 0], "quat": [1, 0, 0, 0]},
-               "colliders": [{"name": "p0_c0", "mesh": "meshes/p0_c0.obj", "n_tris": 12,
-                              "pos": [0, 0, 0], "quat": [1, 0, 0, 0]}],
-               "mass_kg": 2.0},
-              {"index": 1, "body": "leaf", "link": "leaf",
-               "visual": {"name": "p1_vis", "mesh": "meshes/p1_vis.obj",
-                          "pos": [0, 0, 0], "quat": [1, 0, 0, 0]},
-               "colliders": [{"name": "p1_c0", "mesh": "meshes/p1_c0.obj", "n_tris": 8,
-                              "pos": [0, 0, 0], "quat": [1, 0, 0, 0]},
-                             {"name": "p1_c1", "mesh": "meshes/p1_c1.obj", "n_tris": 8,
-                              "pos": [0, 0, 0], "quat": [1, 0, 0, 0]}],
-               "mass_kg": 0.5}],
-    "bodies": [{"name": "base", "parent": None, "link": "base",
-                "pos": [0, 0, 0], "quat": [1, 0, 0, 0],
-                "mass_kg": 2.0, "ipos": [0, 0, 0.1],
-                "iquat": [1, 0, 0, 0], "inertia": [0.1, 0.2, 0.3]},
-               {"name": "leaf", "parent": "base", "link": "leaf",
-                "pos": [0.2, 0, 0.5], "quat": [1, 0, 0, 0],
-                "mass_kg": 0.5, "ipos": [0.1, 0, 0],
-                "iquat": [1, 0, 0, 0], "inertia": [0.01, 0.02, 0.03]}],
-    "joints": [{"name": "hinge", "type": "revolute", "parent": "base", "child": "leaf",
-                "parent_link": "base", "child_link": "leaf",
-                "axis": [0, 0, 1], "pos_in_child": [0, 0, 0], "range": [0.0, 1.57],
-                "rest_value": 0.0, "damping": 0.5, "frictionloss": 0.1}],
-    "fixed_edges": [], "grounding": {"type": "free", "joint": "root"},
-    "links": ["base", "leaf"],
-    "n_parts": 2, "n_joints": 1, "n_colliders": 3, "n_links": 2, "total_mass_kg": 2.5,
-}
-
-
 _TET = ("v 0 0 0\nv 0.1 0 0\nv 0 0.1 0\nv 0 0 0.1\n"
         "f 1 2 3\nf 1 2 4\nf 1 3 4\nf 2 3 4\n")
 
@@ -240,37 +205,6 @@ _QZ90 = "0.707106781 0 0 0.707106781"
 
 
 _QX30 = "0.965925826 0.258819045 0 0"
-
-
-def test_urdf_round_trips_the_tree_and_the_masses(tmp_path):
-    urdf.emit(_GRAPH, tmp_path / "model.urdf", name="thing")
-    back = parse_back(tmp_path / "model.urdf")
-    assert back["name"] == "thing"
-    assert set(back["links"]) == {"base", "leaf"}
-    assert back["links"]["base"]["mass_kg"] == pytest.approx(2.0, abs=1e-9)
-    assert back["links"]["leaf"]["mass_kg"] == pytest.approx(0.5, abs=1e-9)
-    assert back["links"]["leaf"]["n_collision"] == 2
-    j = back["joints"]["hinge"]
-    assert (j["type"], j["parent"], j["child"]) == ("revolute", "base", "leaf")
-
-
-def test_urdf_lists_what_it_cannot_express_instead_of_dropping_it(tmp_path):
-    """A URDF that looks equivalent to the MJCF the gates ran against is a lie."""
-    gaps = urdf.emit(_GRAPH, tmp_path / "model.urdf", name="thing")
-    assert gaps["floating_base"] is True
-    kinds = {g["what"] for g in gaps["dropped"]}
-    assert "<contact><exclude> pairs" in kinds
-    assert any("free joint" in k for k in kinds)
-    assert any("effort" in k for k in kinds), "placeholder limits must be declared"
-    assert (tmp_path / "urdf_gaps.json").exists()
-
-
-def test_an_unlimited_hinge_becomes_continuous_not_a_broken_limit(tmp_path):
-    g = json.loads(json.dumps(_GRAPH))
-    g["joints"][0]["range"] = [None, None]
-    urdf.emit(g, tmp_path / "model.urdf", name="thing")
-    assert parse_back(tmp_path / "model.urdf")["joints"]["hinge"]["type"] \
-        == "continuous"
 
 
 def _write_converter_shaped_asset(d: Path, *, jnt_pos: str = "0 0 0") -> Path:
@@ -307,183 +241,14 @@ def _write_converter_shaped_asset(d: Path, *, jnt_pos: str = "0 0 0") -> Path:
     return d
 
 
-@pytest.fixture
-def compiled(tmp_path):
-    from simsure.dataset.partgraph import extract
-    d = _write_converter_shaped_asset(tmp_path / "asset")
-    return d, extract(d)
-
-
-
-def test_partgraph_keeps_every_frame_and_folds_the_jointless_body(compiled):
-    d, g = compiled
-    assert g["n_parts"] == 2 and g["n_joints"] == 1
-    assert len(g["bodies"]) == 3 and g["n_links"] == 2
-    by = {b["name"]: b for b in g["bodies"]}
-    assert by["base"]["parent"] is None, "the world is not a body of this asset"
-    # the jointless body folds into the link whose joint it hangs from
-    assert by["leaf_m"]["link"] == "leaf" and by["leaf"]["link"] == "leaf"
-    assert by["base"]["link"] == "base"
-    # the body frames are exported
-    assert by["leaf"]["pos"] == pytest.approx([0.21, 0.05, 0.53])
-    assert by["leaf"]["quat"][0] == pytest.approx(0.707106781, abs=1e-6)
-    j = g["joints"][0]
-    assert j["pos_in_child"] == [0.0, 0.0, 0.0], "MuJoCo's jnt_pos, child-body frame"
-    assert "origin" not in j, "that name meant a URDF <origin> and was written as one"
-    p1 = next(p for p in g["parts"] if p["index"] == 1)
-    # MuJoCo re-centres a mesh asset on its own centre of mass and compensates in
-    # `geom_pos`, so this is NOT the authored `0 0 0.02` -- and the COMPILED value is the
-    # one that has to be exported. What matters is that it is neither zero nor dropped.
-    assert p1["visual"]["pos"] != [0.0, 0.0, 0.0]
-    assert p1["visual"]["quat"] != [1.0, 0.0, 0.0, 0.0], "geom_quat is not dropped"
-    assert p1["visual"]["name"] == "p1_vis"
-    assert p1["link"] == "leaf"
-
-
-def test_the_urdf_is_a_single_tree_with_every_link_reachable(compiled):
-    """One root: a second root would hold every visual, every collider and the leaf's
-    whole mass."""
-    d, g = compiled
-    urdf.emit(g, d / "model.urdf", name="fixture")
-    back = parse_back(d / "model.urdf")
-    assert roots(back) == ["base"], list(back["links"])
-    assert set(world_frames(back)) == set(back["links"])
-    assert set(back["links"]) == {"base", "leaf"}, "leaf_m is welded, not a link"
-
-
-def test_the_folded_body_brings_its_mass_and_its_geometry_with_it(compiled):
-    d, g = compiled
-    gaps = urdf.emit(g, d / "model.urdf", name="fixture")
-    back = parse_back(d / "model.urdf")
-    assert back["links"]["leaf"]["mass_kg"] == pytest.approx(0.5, abs=1e-6)
-    assert back["links"]["leaf"]["n_visual"] == 1
-    assert back["links"]["leaf"]["n_collision"] == 1
-    total = sum(l["mass_kg"] for l in back["links"].values())
-    assert total == pytest.approx(g["total_mass_kg"], rel=1e-6)
-    folded = [x for x in gaps["dropped"] if "welded" in x["what"]]
-    assert folded and folded[0]["bodies"] == ["leaf_m"], "a folded body is declared"
-
-
-def test_the_emitted_urdf_compiles_in_mujoco(compiled):
-    """Emitting `leaf_m` behind a `fixed` joint instead of folding it would leave `leaf`
-    -- a REVOLUTE link -- massless, and MuJoCo refuses that outright."""
-    import mujoco
-    d, g = compiled
-    urdf.emit(g, d / "model.urdf", name="fixture")
-    assets = {f.name: f.read_bytes() for f in (d / "meshes").glob("*")}
-    m = mujoco.MjModel.from_xml_string((d / "model.urdf").read_text(), assets)
-    assert m.njnt == 1
-
-
-def test_rpy_survives_a_rotation_near_gimbal_lock():
-    """Roll must not collapse into yaw near gimbal lock: a `|sin(pitch)| > 1 - 1e-9` cutoff
-    is `cos(pitch) ~ 4.5e-5`, four orders of magnitude above the tolerance, and real
-    exported geoms reach it."""
-    import numpy as np
-    for eps in (1e-3, 1e-5, 1e-7, 1e-10, 0.0):
-        pitch = np.pi / 2 - eps
-        R = (urdf.rpy_to_mat([0.0, 0.0, 0.3]) @ urdf.rpy_to_mat([0.0, pitch, 0.0])
-             @ urdf.rpy_to_mat([0.4, 0.0, 0.0]))
-        back = urdf.rpy_to_mat(urdf._mat_to_rpy(R))
-        assert np.max(np.abs(back - R)) < 1e-9, (eps, np.max(np.abs(back - R)))
-
-
-def test_rpy_survives_float_noise_at_gimbal_lock():
-    """`cos(pitch) = 3e-12` with ~1e-15 noise from composing quats: reading roll off
-    entries that small gives 2.3e-4 rad."""
-    import numpy as np
-    rng = np.random.default_rng(0)
-    for cp in (3e-12, 1e-10, 1e-8, 1e-6):
-        for _ in range(50):
-            r, y = rng.uniform(-np.pi, np.pi, 2)
-            R = urdf.rpy_to_mat([r, -np.pi / 2 + cp, y])
-            R = R + rng.normal(0, 1e-15, (3, 3))
-            U, _, Vt = np.linalg.svd(R)
-            R = U @ Vt                                    # re-orthonormalised, still noisy
-            back = urdf.rpy_to_mat(urdf._mat_to_rpy(R))
-            assert np.max(np.abs(back - R)) < 1e-12, (cp, np.max(np.abs(back - R)))
-
-
-def test_a_body_with_two_joints_is_refused_not_flattened():
-    import copy
-    g = copy.deepcopy(_GRAPH)
-    g["joints"].append({**g["joints"][0], "name": "hinge2", "axis": [1, 0, 0]})
-    with pytest.raises(ValueError, match="more than one joint"):
-        urdf.link_frames(g)
-
-
-def _write_named_object(obj: Path) -> Path:
-    fm, cv = obj / "fixed" / "main", obj / "converted"
-    shapes = {"p0": _TET, "p1": _TET.replace("v 0.1 0 0", "v 0.2 0 0")}
-    fm_meshes = {"p0_vis": shapes["p0"], "p0_c0": _TET, "p1_vis": shapes["p1"],
-                 "handle_col_1_0": _TET, "handle_bar": _TET, "handle_col_1_2": _TET}
-    cv_meshes = {"p0": shapes["p0"], "p0_hull": _TET,
-                 "handle_bar": shapes["p1"], "handle_bar_hull": _TET}
-    for d, meshes in ((fm, fm_meshes), (cv, cv_meshes)):
-        (d / "meshes").mkdir(parents=True, exist_ok=True)
-        for n, s in meshes.items():
-            (d / "meshes" / f"{n}.obj").write_text(s)
-
-    def asset(ms):
-        return "".join(f'<mesh name="{n}" file="{n}.obj"/>' for n in ms)
-
-    vis = 'contype="0" conaffinity="0" group="2" density="0"'
-    fm.joinpath("model.xml").write_text(f"""<mujoco model="f">
-  <compiler angle="radian" meshdir="meshes" autolimits="true"/>
-  <asset>{asset(fm_meshes)}</asset>
-  <worldbody><body name="base">
-    <geom name="p0_vis" type="mesh" mesh="p0_vis" {vis}/>
-    <geom name="p0_c0" type="mesh" mesh="p0_c0" group="3" mass="2.0"/>
-    <body name="leaf" pos="0.3 0 0"><joint name="j" type="hinge" axis="0 0 1" range="0 1"/>
-      <body name="leaf_m">
-        <geom name="p1_vis" type="mesh" mesh="p1_vis" {vis}/>
-        <geom name="handle_col_1_0" type="mesh" mesh="handle_col_1_0" group="3" mass="0.1"/>
-        <geom name="handle_bar" type="mesh" mesh="handle_bar" group="3" mass="0.2"/>
-        <geom name="handle_col_1_2" type="mesh" mesh="handle_col_1_2" group="3" mass="0.3"/>
-      </body></body></body></worldbody></mujoco>""")
-    hull = 'group="3" contype="0" conaffinity="0" density="0"'
-    cv.joinpath("model.xml").write_text(f"""<mujoco model="f">
-  <compiler angle="radian" meshdir="meshes" autolimits="true"/>
-  <asset>{asset(cv_meshes)}</asset>
-  <worldbody><body name="base">
-    <geom name="p0" type="mesh" mesh="p0" group="2" mass="2.0"/>
-    <geom name="p0_hull" type="mesh" mesh="p0_hull" {hull}/>
-    <body name="leaf" pos="0.3 0 0"><joint name="j" type="hinge" axis="0 0 1" range="0 1"/>
-      <body name="leaf_m">
-        <geom name="handle_bar" type="mesh" mesh="handle_bar" group="2" mass="0.6"/>
-        <geom name="handle_bar_hull" type="mesh" mesh="handle_bar_hull" {hull}/>
-      </body></body></body></worldbody></mujoco>""")
-    return obj
-
-
-def test_handle_hulls_belong_to_their_part_and_carry_its_mass(tmp_path):
-    """Part 1's hulls are named `handle_col_1_*`/`handle_bar`; a pattern that reads only
-    `p<N>_c<K>` would export part 1 with `colliders: []`, `mass_kg: 0` while its body
-    weighs 0.6 kg."""
-    from simsure.dataset.partgraph import extract_state
-    g = extract_state(_write_named_object(tmp_path / "o"), "fixed/main")
-    p1 = next(p for p in g["parts"] if p["index"] == 1)
-    assert sorted(c["name"] for c in p1["colliders"]) == \
-        ["handle_bar", "handle_col_1_0", "handle_col_1_2"]
-    assert abs(p1["mass_kg"] - 0.6) < 1e-9
-    assert g["unassigned_geoms"] == []
-
-
-def test_the_visual_as_collider_state_has_parts_and_geometry(tmp_path):
-    """`converted/` geoms are named `p<N>` / `p<N>_hull`; both must match, or the
-    `converted/model.urdf` has no visual and no collision."""
-    from simsure.dataset.partgraph import extract_state
-    obj = _write_named_object(tmp_path / "o")
-    g = extract_state(obj, "converted")
-    assert g["unassigned_geoms"] == []
-    assert {p["index"] for p in g["parts"]} == {0, 1}          # handle_bar -> part 1
-    for p in g["parts"]:
-        assert p["visual"] and len(p["colliders"]) == 1       # one geom, both roles
-    assert abs(sum(p["mass_kg"] for p in g["parts"]) - 2.6) < 1e-9
-    assert sorted(g["display_only_geoms"]) == ["handle_bar_hull", "p0_hull"]
-    urdf.emit(g, obj / "converted" / "model.urdf", name="o")
-    txt = (obj / "converted" / "model.urdf").read_text()
-    assert txt.count("<collision") == 2 and txt.count("<visual") == 2
+def test_link_map_folds_the_jointless_body_into_its_jointed_parent():
+    from simsure.dataset.partgraph import link_map
+    bodies = [{"name": "base", "parent": None}, {"name": "leaf", "parent": "base"},
+              {"name": "leaf_m", "parent": "leaf"}, {"name": "knob", "parent": "leaf_m"}]
+    lm = link_map(bodies, [{"child": "leaf"}])
+    assert lm == {"base": "base", "leaf": "leaf", "leaf_m": "leaf", "knob": "leaf"}
+    # a parent outside the graph (the world body) makes a root
+    assert link_map([{"name": "a", "parent": "world"}], []) == {"a": "a"}
 
 
 def test_v1_writes_meshes_urdf_and_joints_in_one_object_frame(tmp_path):

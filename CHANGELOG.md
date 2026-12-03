@@ -20,6 +20,10 @@
   ran and widened nothing (before: always `null`); `null` still means it did not run.
   The PhysXVerse-family converter never widens (a too-small range is raised to the
   probe floor, `range_floored`). Same joints, same models, same verdicts.
+- **Removed unused code**: `simsure.dataset.urdf` and the part-graph reader in
+  `dataset.partgraph` (only tests used them; the export writes `model.urdf` itself, and
+  `partgraph` keeps `link_map`), the `source_fit_mjcf` branch in `dataset.v1`, Artiverse
+  `roots(subset=True)`, and an unused regex in the GRScenes reader.
 
 ## 0.1.4 (2026-12-03)
 

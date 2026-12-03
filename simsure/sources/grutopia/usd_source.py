@@ -60,7 +60,6 @@ trustworthy metric scale.
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 import numpy as np
@@ -84,11 +83,6 @@ UP_AXIS_EVIDENCE = (
     "the tallest axis (Z on only 44%), the drawer-stack direction (inconclusive, best "
     "38.9% of 18) and the hinge axis (inconclusive, best 35.4% of 130)."
 )
-
-#: Unused: parts are not found by the name `Group*`, which only the articulated objects
-#: use (Unreal-exported rigid props name theirs `SM_<ID>`). :func:`_part_prims` finds
-#: them by structure, whatever the exporter called them.
-_GROUP_RE = re.compile(r"^Group[_-]?(.*)$")
 
 
 class UsdSourceError(RuntimeError):

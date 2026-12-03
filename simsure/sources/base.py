@@ -108,7 +108,7 @@ def _artiverse(spec: "SourceSpec") -> Dataset:
         return (ladder.DATA_ROOT / "data" / oid).is_dir()
 
     def ids(limit=None):
-        got = ladder.roots(subset=False)
+        got = ladder.roots()
         return got[:limit] if limit else got
 
     return Dataset(name="artiverse", converter_for=spec.converter_for, stage=stage,

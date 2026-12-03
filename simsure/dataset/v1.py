@@ -624,15 +624,6 @@ def write(state_dir: str | Path, out: str | Path, meta: dict) -> dict:
             except Exception as e:                                  # noqa: BLE001
                 fit["aabb_residual_mm"] = None
                 fit["aabb_error"] = f"{type(e).__name__}: {str(e)[:120]}"
-    cf = meta.get("source_fit_mjcf")
-    if cf and not srcm and not st:
-        # a source -> MJCF world fit given by the caller (e.g. measured on an earlier
-        # export of this object), put through this export's object frame
-        s_, R_ = float(cf["scale"]), Rz @ np.asarray(cf["R"], float)
-        t_ = P(cf["t"])
-        fit = {**(cf.get("record") or {}), "scale": _f(s_, 9), "R": [_v(r, 9) for r in R_],
-               "t": _v(t_, 7)}
-        T_src = (s_, R_, t_) if cf.get("maps_joints") else None
     if srcm:
         A, B = [], []
         for g in visuals:
