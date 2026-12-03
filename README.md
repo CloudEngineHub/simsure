@@ -153,9 +153,13 @@ the priors the refiner used, so `simsure refine` can rebuild it. The visual mesh
 with the source datasets, and a script in the dataset repo downloads them and places them
 on our assets. Each asset keeps the license of its source dataset.
 
-- [3dailab/SimSure-100K](https://huggingface.co/datasets/3dailab/SimSure-100K): most assets.
+The 106,687 assets are in two repos:
+
+- [3dailab/SimSure-100K](https://huggingface.co/datasets/3dailab/SimSure-100K): 85,879
+  assets, open to everyone.
 - [3dailab/SimSure-100K-terms](https://huggingface.co/datasets/3dailab/SimSure-100K-terms):
-  assets from ShapeNet-family datasets and 3D-FUTURE, available after you accept their terms.
+  20,808 assets from ShapeNet-family datasets and 3D-FUTURE, available after you accept
+  their terms.
 
 The file format is described in [DATASET](docs/DATASET.md).
 
