@@ -13,8 +13,8 @@ another frame version) is not used: `*_obj` vectors are in the profiled export's
 Rows: `<profiles>/applied/<tag>.jsonl` (written | missing | other_copy | error).
 
 The release claims only sim-tested grasps. The profiler's geometric guesses
-`DROPPED` never ship; `NOTES` says what the kept pull / handle fields are. Tested grasps ship
-later in their own `grasps.json` (the I4 grasp test). `--strip` rewrites the
+(`DROPPED`) are never written. `NOTES` says what the kept pull / handle fields are. Tested
+grasps are released in their own `grasps.json` (the I4 grasp test). `--strip` rewrites the
 already-written files of `--kept` with the same rule (no profiles needed).
 """
 from __future__ import annotations
@@ -121,8 +121,8 @@ def main(argv=None) -> int:
             rid = d.split("/objects/", 1)[1]
             p = prof.get(d)
             if p is None:
-                # a texture mirror (`<rel>_tex`, `grutopia.texture_release`) has the same geometry,
-                # MJCF and frame as its grey release: one profile serves both
+                # a textured copy of a release (`<rel>_tex`) has the same geometry, MJCF
+                # and frame as the untextured one: one profile serves both
                 p = next((prof[x] for x in by_id.get(rid, []) if _untex(x) == _untex(d)), None)
             rec = {"dir": d, "id": rid}
             if p is None:

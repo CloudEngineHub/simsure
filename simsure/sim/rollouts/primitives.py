@@ -48,7 +48,7 @@ def settle_pinned(model, data, **kw) -> Rollout:
 
 def scale_contacts(model, L: float) -> dict:
     """Make contacts resolve an object of size ``L``: dt from :func:`thresholds.ramp_dt`
-    and every geom's solref = (:func:`thresholds.solref_tc`, 1). A shipped 0.02 s
+    and every geom's solref = (:func:`thresholds.solref_tc`, 1). MuJoCo's default 0.02 s
     solref is softer than a 3 cm object's own time scale (55 ms / 10) and topples it.
     Returns what it set."""
     dt0 = float(model.opt.timestep)

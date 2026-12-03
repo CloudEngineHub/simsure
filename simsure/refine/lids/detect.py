@@ -1,4 +1,4 @@
-"""Lift-off lid detection (a v8 step).
+"""Lift-off lid detection (one of the final steps, `refine.finalize`).
 
 A lid candidate is a verified prismatic joint along world up whose moving subtree caps
 the rest of the asset:

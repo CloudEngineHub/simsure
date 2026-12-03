@@ -56,10 +56,10 @@ CLOSURE_RE = re.compile(
 
 
 #: Parts whose small travel is the mechanism. A trigger moves a few millimetres, a
-#: rocker switch a few degrees, and both are correctly annotated when they do. Without
-#: this, the `degenerate_range` rung would treat any range below `PS.DEGENERATE_*` as an
-#: annotation defect and widen it to a flat 90 deg / 10 cm (a 5 mm pistol trigger
-#: widened to 40 % of the gun's length).
+#: rocker switch a few degrees, and both are correctly annotated when they do. With
+#: `joint_range` on, such a part is marked `micro_actuator`, so the probe scores it
+#: against the relaxed floor below, and a `continuous` one gets the micro range
+#: (`PLAUSIBLE_MICRO_HINGE_RAD`) instead of 180 deg.
 #:
 #: `bolt` and `knob` are absent on purpose: `SPINNER_RE` already claims them, and a
 #: rifle bolt or a control knob is a spinner question (no open state) rather than a
@@ -71,10 +71,10 @@ MICRO_TRAVEL_RE = re.compile(
     re.I)
 
 
-#: The same objects the probe scores with, not copies of their values, so the widener
+#: The same objects the probe scores with, not copies of their values, so the converter
 #: and the scorer cannot disagree about what "too small" means. A declared slide travel
-#: at least `PLAUSIBLE_SLIDE_FRACTION` of the object's longest side is plausible for its
-#: size and is not widened, whatever the absolute number (a 5.2 mm trigger on a 25 cm
+#: of at least `PLAUSIBLE_SLIDE_FRACTION` of the object's longest side is plausible for its
+#: size, whatever the absolute number (a 5.2 mm trigger on a 25 cm
 #: pistol is 2.1 %); a hinge is judged in degrees, which are already scale-free, so
 #: `PLAUSIBLE_MICRO_HINGE_RAD` is about the part: 8 deg passes a trigger, a rocker
 #: switch and a latch, and a cupboard door declaring 3 deg still fails it.
@@ -95,10 +95,9 @@ DEGENERATE_FLOOR_MARGIN = 1.01
 
 
 #: How far a declared range may fall short of what the VLM travel prior expects and
-#: still count as agreeing with it. 3x because the prior is an estimate from a picture:
-#: a model that says "about 90 degrees" for a door that declares 70 is right, and a
-#: tolerance tight enough to call that a defect would make the prior worse than the
-#: flat constant it replaces. One-sided on purpose: a declared range larger than the
+#: still count as agreeing with it. Recorded in `range_exempt` only, never applied.
+#: 3x because the prior is an estimate from a picture: a model that says "about 90
+#: degrees" for a door that declares 70 is right. One-sided on purpose: a declared range larger than the
 #: prior expects is never a degeneracy question at all.
 PRIOR_TRAVEL_TOLERANCE = 3.0
 
@@ -304,7 +303,7 @@ class LeafGeometryDropped(RuntimeError):
     is a property of the source asset, not of our build, and gets its own bucket.
 
     How it happens: a part thin enough to fail `_degenerate` is dropped on any arm
-    without the `thicken` repair (MuJoCo cannot compile it as shipped), and on a
+    without the `thicken` repair (MuJoCo cannot compile it as given), and on a
     button-like leaf that part was the leaf's only geometry. The body is then emitted
     empty, and MuJoCo refuses a moving body with no mass, taking the whole model with it.
 
@@ -364,8 +363,8 @@ TRIGGER_DIAG_MARGIN = 1.15
 #: No fill-rise guard on the coarse retry. The volume a retry adds bridges the part's
 #: concavities, which could close a clearance something moves through; but nearly every
 #: accepted retry fattens its part well past the coarse profile's average, and sweep
-#: penetration shows no dose-response to the rise. A guard would reject the whole rung
-#: and its G7 recoveries.
+#: penetration shows no dose-response to the rise. A guard would reject most retries
+#: and their G7 recoveries.
 
 #: Swept leaf-into-carcass penetration (`_sweep_penetration`, the deepest overlap over
 #: the target joint's whole travel) below which the cavity counts as genuinely open, so
@@ -443,7 +442,7 @@ HOLLOW_AREA_RATIO = 1.4
 #:   * `symmetric`   comparable travel both ways: which way opens is genuinely
 #:                   undetermined, and our keep-the-larger rule is breaking a tie.
 #:   * `lopsided`    both declared, one much smaller. The small side is still a limit.
-#:   * `absent`      no limit shipped. We supply the range; every verdict downstream is
+#:   * `absent`      no limit declared. We supply the range; every verdict downstream is
 #:                   scored against an annotation of ours.
 #:   * `zero`        declared, and declares no travel at all.
 DECLARED_DIRECTIONS = ("one_sided", "symmetric", "lopsided", "absent", "zero")
@@ -457,7 +456,7 @@ SYMMETRIC_RATIO = 0.5
 
 
 def _declared_direction(lower, upper) -> str:
-    """Which of :data:`DECLARED_DIRECTIONS` the shipped limits amount to."""
+    """Which of :data:`DECLARED_DIRECTIONS` the source's declared limits amount to."""
     if lower is None or upper is None:
         return "absent"
     tp, tn = max(float(upper), 0.0), max(-float(lower), 0.0)

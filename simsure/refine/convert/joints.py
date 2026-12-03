@@ -85,7 +85,7 @@ class JointMixin:
         return float(np.ptp(np.vstack(vs) @ a)) * float(s)
 
     def _fixed_child(self, link: str) -> Joint | None:
-        """The fixed joint hanging off a pivot link — the one carrying its mesh."""
+        """The fixed joint hanging off a pivot link: the one that carries its mesh."""
         for k in self.joints:
             if k.type == "fixed" and k.parent == link:
                 return k
@@ -180,15 +180,14 @@ class JointMixin:
     def _joint_role(self, dof: Joint) -> str:
         """`closure` | `spinner` | `micro` | `unknown`: what kind of motion this is.
 
-        Consulted by `joint_range` (what an unlimited `continuous` joint should
-        become) and by `degenerate_range` (whether a small declared range is a defect
-        or the mechanism). The distinction that matters is not how far it turns but
+        Consulted by `joint_range`: what an unlimited `continuous` joint should
+        become, and whether a small declared range is a defect or the mechanism. The distinction that matters is not how far it turns but
         whether "how far did it open" is even a question: a door has a closed state
         and an open one, a wheel does not, and a trigger's answer is "a few
         millimetres". Scoring any of the three against the others measures nothing.
 
         The VLM prior wins where it answered. The part-name regexes read English part
-        names that the source happens to ship, so a rename or a non-English source
+        names that the source happens to give, so a rename or a non-English source
         drops every classification silently. The travel prior asks the model instead,
         and the regexes remain as the fallback for objects with no prior.
         """
@@ -416,8 +415,8 @@ class JointMixin:
         # demoting the wheels would promote a zero-thickness window that carries no
         # mass, and MuJoCo would refuse the whole model ("mass and inertia of moving
         # bodies must be larger than mjMINVAL"). So the preference yields to the
-        # build: the wheel is picked below the `thicken` rung, and the window from it
-        # up, where the glass is extruded into a 6 mm slab and can carry mass.
+        # build: the wheel is picked on arms without `thicken`, and the window on arms
+        # with it, where the glass is extruded into a 6 mm slab and can carry mass.
         buildable = [self._buildable_target(t[2]) for t in gated]
         keep_spins = [g for g, (*_, s), b in zip(gated, scored, buildable) if not s and b]
         if keep_spins and len(keep_spins) < len(gated):
@@ -481,7 +480,7 @@ class JointMixin:
         carries the two corrections that make an open-fraction meaningful, and both
         have to apply to every joint rather than only the chosen one:
 
-        * a `continuous` joint ships no `<limit>`, and left unlimited MuJoCo reports
+        * a `continuous` joint has no `<limit>`, and left unlimited MuJoCo reports
           `range=[0,0]`, so the open fraction divides by zero or reads a bogus 100 %;
         * PhysXVerse poses meshes closed at q=0 but often declares a negative range,
           and the opener scores `(angle - joint_min)/span` assuming rest == joint_min.
@@ -534,8 +533,8 @@ class JointMixin:
         # scored on "did it reach 66.7 % of its range" at all.
         rolled = None
         travel = self.travel_prior_for(dof)
-        # What kind of motion this is, resolved once. Three places read it (both rungs
-        # and the `micro_actuator` field); each ask walks the joint's subtree and reads
+        # What kind of motion this is, resolved once. Three places read it (both `joint_range`
+        # blocks and the `micro_actuator` field); each ask walks the joint's subtree and reads
         # the travel record again.
         role = self._joint_role(dof)
         # `_positive_number`: the validator only ever stores finite numbers here, but a
@@ -544,7 +543,7 @@ class JointMixin:
         said_m = _positive_number(travel.get("travel_m"))
         said_deg = _positive_number(travel.get("travel_deg"))
         # The prior's magnitude in this joint's own units (radians for a hinge, mesh
-        # units for a slide), or None. Resolved once, for both rungs.
+        # units for a slide), or None. Resolved once, for both blocks.
         #
         # A hinge's travel is degrees and a slide's is metres; the model answers
         # whichever field it likes, and the wrong one is an ordinary model error the
@@ -652,7 +651,7 @@ class JointMixin:
         if declared_direction == "absent":
             opposite_travel = max(travel_pos, travel_neg)
         axis_w = axis_w * axis_sign
-        # `degenerate_range`: the rung never invents travel past the probe's own
+        # `joint_range`, small ranges: the repair never invents travel past the probe's own
         # degeneracy floor. The probe fails a joint only under `PS.degenerate_floor`
         # (3 deg; a slide under max(2 mm, 5 % of the leaf's extent along its axis)) and
         # only flags `small_travel` above it. Widening a small range to a plausible one
@@ -722,9 +721,8 @@ class JointMixin:
         if jtype == "slide":
             lo, hi = lo * s, hi * s
             opposite_travel = opposite_travel * s
-        # A widened range is ours on the side we widened; the opposite side is still
-        # whatever the source declared, so widening must not be read as licence to drive
-        # the other way any further than before.
+        # The opposite side is still what the source declared: raising the range to
+        # the floor does not let a flip drive the leaf further the other way.
         return {"type": jtype, "axis_w": axis_w, "axis_sign": axis_sign,
                 "lo": float(lo), "hi": float(hi), "usable": usable,
                 "range_implausible": bool(implausible), "notes": notes,
@@ -732,7 +730,7 @@ class JointMixin:
                 # Why a small range was left alone. Named rather than implied by the
                 # absence of `range_widened`, because "we chose not to widen this" and
                 # "it was never small enough to consider" are different facts and the
-                # rung's rate depends on telling them apart.
+                # repair's rate depends on telling them apart.
                 "range_exempt": exempt,
                 # A small bump to the floor the probe scores with, when the decision
                 # above left the range under it. Its own field: it is neither "we
@@ -746,9 +744,10 @@ class JointMixin:
                 # Two gates on it:
                 # 1. `self.repairs.joint_range`. `PS._resolve` reads it with no arm
                 #    gate, so writing it on a vanilla arm would re-score that arm
-                #    against the relaxed floor. The relaxation belongs to the rung.
+                #    against the relaxed floor. The relaxation belongs to the repair.
                 # 2. `widened is None`. The flag says "its full declared travel counts
-                #    as articulating"; a widened range is no longer the declared travel.
+                #    as articulating", and a widened range is no longer the declared
+                #    travel. Nothing widens a range now, so this gate always holds.
                 #    A `range_floored` bump is not a widen: it raises the range to the
                 #    micro floor and needs the flag to clear it.
                 "micro_actuator": bool(self.repairs.joint_range
@@ -762,7 +761,7 @@ class JointMixin:
                                  or bool(widened) or bool(floored),
                 # The prior answered this joint's magnitude in the other joint type's
                 # unit, so the magnitude was dropped. Recorded because "no prior" and
-                # "a prior we could not use" are different facts about the same rung,
+                # "a prior we could not use" are different facts about the same repair,
                 # and without this field the fallback to the flat constant is
                 # indistinguishable from never having asked.
                 "prior_unit_mismatch": unit_mismatch,
@@ -907,7 +906,7 @@ class JointMixin:
         return ET.tostring(root, encoding="unicode") + "\n"
 
     def _pick_directions(self, model: str) -> tuple[str, dict]:
-        """The `joint_direction` rung: choose each emitted joint's opening direction
+        """The `joint_direction` repair: choose each emitted joint's opening direction
         here, from `static.contact.s1_inward` on this un-excluded model, so the gate
         never flips.
 
@@ -952,7 +951,7 @@ class JointMixin:
 
     def _raise_to_probe_floor(self, model: str, jtype: str, lo: float, hi: float,
                               target_spinner: bool = False):
-        """The `degenerate_range` floor, measured where the probe measures. Every slide
+        """The `joint_range` floor, measured where the probe measures. Every slide
         whose span is under `PS.degenerate_floor` on the compiled model (max(2 mm, 5 % of
         the leaf subtree's geom-AABB extent along the axis)) is raised to it x
         `DEGENERATE_FLOOR_MARGIN`; spinners are exempt. The source-mesh extent used in

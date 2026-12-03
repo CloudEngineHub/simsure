@@ -75,7 +75,7 @@ def rest_overlap(model, data) -> dict:
 
 
 def check_g2_rest_overlap(a: Asset) -> Finding:
-    """**G2** — no interpenetration at rest, contact exclusions stripped.
+    """**G2**: no interpenetration at rest, contact exclusions stripped.
 
     The drive charges only penetration growth over its first frame, so a leaf that
     rests deep inside its carcass opens "cleanly"; this is the check that fails it.
@@ -189,7 +189,7 @@ def open_end(model, jid: int) -> float:
 
 
 def check_s1_inward(a: Asset) -> Finding:
-    """**S1** — the target leaf opens away from the carcass, not into it, swept over its
+    """**S1**: the target leaf opens away from the carcass, not into it, swept over its
     declared travel on the no-exclude model (``s1_inward``). The converter's
     ``joint_direction`` repair picks the direction with this same reading; the gate
     itself never flips the joint."""

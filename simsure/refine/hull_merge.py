@@ -1,4 +1,5 @@
-"""Hull merge (a v8 step): fewer, better colliders after the carve.
+"""Hull merge (one of the final steps, `refine.finalize`): fewer, better colliders after
+the carve.
 
 Per group of hulls (one body, one part `p<i>`, identical geom attributes):
 
@@ -60,7 +61,7 @@ REVERT_ROUNDS = 3
 def _hull(P):
     try:
         return ConvexHull(P)
-    except Exception:                                   # noqa: BLE001 — flat/too few points
+    except Exception:                                   # noqa: BLE001 (flat/too few points)
         return None
 
 

@@ -2,7 +2,7 @@
 
 The strata decide which objects are sampled and how every dynamic table is broken
 down. A hand-written word list cannot cover the long tail of category strings (a
-source can ship thousands of distinct ones) and cannot say why "microwave" belongs
+source can have thousands of distinct ones) and cannot say why "microwave" belongs
 with "refrigerator".
 
 The method follows a WordNet domain classifier: resolve the head noun, filter senses
@@ -140,7 +140,7 @@ OPENABLE_FURNITURE = frozenset({"furniture", "storage", "appliance", "sanitary"}
 #:   missing-articulation -- furniture that opens in the world and declares no joint.
 #:                           A source annotation failure, counted as a defect.
 #:   non-articulated      -- furniture with no moving part at all: a chair, a table,
-#:                           an altar, a shelf. Correct as shipped, and still furniture.
+#:                           an altar, a shelf. Correct as released, and still furniture.
 FURNITURE_KINDS = ("articulated", "missing-articulation", "non-articulated")
 
 #: domains whose members open by definition. `furniture` is not here: it is the mixed
@@ -652,9 +652,8 @@ def stratum_for(category: str, articulated: bool, name: str | None = None) -> Ve
 
     A rigid prop is `rigid`. Rigid furniture is still furniture: it keeps its stratum
     whatever it declares, and `furniture_kind` says which of the three it is. A
-    `missing-articulation` verdict is a defect against the dataset
-    (`audit.audit_one` counts it as `furniture_without_joint`); a `non-articulated`
-    one is a chair, and correct as shipped.
+    `missing-articulation` verdict is a defect against the dataset. A
+    `non-articulated` one is a chair, and correct as released.
     """
     v = classify(category, name)
     if v.stratum == "furniture-like":

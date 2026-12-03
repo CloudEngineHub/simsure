@@ -1,6 +1,6 @@
 """Write an asset's `priors/` dir: the VLM prior files its converter read + the VLM joint flags.
 
-The dataset ships each asset's prior inputs so `simsure refine <source> <id>
+The dataset includes each asset's prior inputs so `simsure refine <source> <id>
 --prior-dir <asset>/priors --joint-flags <asset>/priors/joint_flags.json` rebuilds it.
 `simsure export` writes them from the refine run's prior dir and a joint-flags file: the
 prior files are copied verbatim, `joint_flags.json` is the flags file verbatim (one asset)
@@ -27,7 +27,7 @@ def _put(dst: Path, data: bytes) -> None:
 def load_flags_index(path: Path) -> dict[str, object]:
     """`{asset id: joint flags}` from a JSONL file whose rows carry `id` (`<source>/<oid>`
     or `<oid>`) and `joint_flags` (e.g. a priors manifest). Rows with
-    `joint_flags: null` are left out: that asset ships no `joint_flags.json`."""
+    `joint_flags: null` are left out: that asset gets no `joint_flags.json`."""
     out = {}
     for line in Path(path).read_text().splitlines():
         if not line.strip():

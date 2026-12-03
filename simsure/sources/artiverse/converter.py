@@ -1,6 +1,6 @@
-"""Artiverse through the shared repair ladder (`refine.convert`).
+"""Artiverse through the shared refinement ladder (`refine.convert`).
 
-The rungs, the gate battery and what "vanilla" means all live in
+The ladder steps, the gates and what the S0 baseline means all live in
 `refine.convert.build.Converter`, and every one of them is dataset-independent. What is
 dataset-specific is reading the raw asset, which `Converter._load_source` isolates into
 six attributes and five accessors. This module supplies those and nothing else, so an
@@ -11,21 +11,21 @@ Four ways Artiverse differs from PhysXVerse, and what each costs:
 * **Metric already.** Their meshes are in metres (fridge 1.749 m, armoire 2.112 m,
   microwave 0.475 m) and origin-centred, so there is no `dimension` field to trust and
   no `scale_convention` caveat class at all. PhysXVerse's whole "scale by declared
-  height, absorb the error into width/depth" apparatus is inert here — see
-  :meth:`ArtiverseConverter.compute_frame`.
+  height, absorb the error into width/depth" apparatus is inert here (see
+  :meth:`ArtiverseConverter.compute_frame`).
 * **Z-up, not Y-up.** glTF's Y-up convention does not apply; their URDFs stand up in Z.
 * **Real per-part densities.** `material.json` is keyed by part id and carries a
-  material class plus a kg/m^3 density. PhysXVerse ships free-text we regex. So S0's
-  mass here is genuinely theirs, which is a stronger baseline than PhysXVerse can
-  offer, where no arm is mass-vanilla.
+  material class plus a kg/m^3 density. PhysXVerse has free text we parse with a regex.
+  So S0's mass here is genuinely theirs, which is a stronger baseline than PhysXVerse
+  can offer, where no arm uses the source's own mass.
 * **One link per part, several visual meshes per link.** PhysXVerse is one OBJ per
   part under `partobj/<n>/<n>.obj`; Artiverse splits a link by material into
   `objs/<pid>_<name>__materialK.obj`. :meth:`ArtiverseConverter.mesh` concatenates
   them, so a part id still addresses exactly one mesh downstream.
 
 Their collision tags point at the raw visual OBJ (verified on the sampled assets), so
-S0's "visual as collider" is their real shipped behaviour and not an assumption we
-imposed — the same footing the PhysXVerse vanilla arms stand on.
+S0's "visual as collider" is their real released behaviour and not an assumption we
+imposed. That is the same footing the PhysXVerse S0 arm stands on.
 
 `simsure run artiverse` runs it; this module only supplies the reader.
 """
@@ -45,11 +45,11 @@ from simsure.refine.convert.urdf import Joint, Link, parse_urdf_text
 from simsure.refine.convert.joints import RANK_UNKNOWN
 from simsure.refine.convert.roles import DEFAULT_DENSITY
 
-#: The extracted dataset. `manifest.json` (all roots) and `subset_v1.json` (a stratified
-#: pilot covering every category and source) sit beside `data/`.
+#: The extracted dataset. `manifest.json` (all roots, written by `simsure fetch
+#: artiverse`) sits beside `data/`, and so may `subset_v1.json` (see :func:`roots`).
 DATA_ROOT = _artiverse.root()
 
-#: `link_<pid>_<name>` — Artiverse's link naming, and the only place a part id comes
+#: `link_<pid>_<name>`: Artiverse's link naming, and the only place a part id comes
 #: from. Their `articulations.json` keys the same integer as `pid`, and `material.json`
 #: keys it as a string, so one integer addresses a part in all three files.
 _LINK_RE = re.compile(r"^link_(\d+)_(.+)$")
@@ -60,7 +60,7 @@ _LINK_RE = re.compile(r"^link_(\d+)_(.+)$")
 #: Why a table and not a VLM call: `grounding_class` decides the profile, and the
 #: profile decides which gates an object is even asked: `standing` runs G1/G6/G6b and
 #: free-base A8; `mounted` runs none of them, because gravity settling is meaningless
-#: for a wall cabinet. Artiverse ships no `object_prior.json`, so without a prior every
+#: for a wall cabinet. Artiverse has no `object_prior.json`, so without a prior every
 #: object reads `unknown`, which `profiles.DEFAULT_GROUNDING`
 #: scores as `standing`. That is the documented safe abstention (a wrong `standing`
 #: fails visibly; a wrong `unposed` hides a real toppling defect), but it collapses the
@@ -93,7 +93,7 @@ _UNPOSED = {
     # JUDGEMENT: a skateboard rests wheels-down but is as often on its side
     "skateboard",
 }
-#: everything else is `standing` — furniture, appliances, bins, seating, and the
+#: everything else is `standing`: furniture, appliances, bins, seating, and the
 #: tabletop objects that do have a canonical upright (bottle, toaster, laptop, stapler)
 GROUNDING_BY_CATEGORY_SOURCE = "artiverse_category_table"
 
@@ -132,7 +132,7 @@ def _mtl_kd(obj: Path) -> tuple[float, float, float] | None:
     """The Kd of an OBJ's material when its .mtl also sets `map_Kd`, else None.
 
     Read from the source .mtl, not from trimesh: trimesh reports diffuse 0.4 for every
-    textured material whatever the file says. Artiverse ships one material per OBJ."""
+    textured material whatever the file says. Artiverse has one material per OBJ."""
     try:
         with open(obj, "r", errors="ignore") as fh:
             lib = next((ln.split(None, 1)[1].strip() for ln in fh
@@ -333,7 +333,7 @@ class ArtiverseConverter(Converter):
 
     ``oid`` is the dataset-relative root, ``<category>/<source>/<id>``, and
     ``src_root`` is the directory holding ``data/`` (default :data:`DATA_ROOT`). That
-    keeps one string identifying an object everywhere — records, shards and reports —
+    keeps one string identifying an object everywhere (records, shards and reports),
     the way a PhysXVerse ``oid`` does.
     """
 
@@ -356,7 +356,7 @@ class ArtiverseConverter(Converter):
         self._part_files: dict[int, list[Path]] = {}
         objs = self.src / "urdf_w_collider" / "objs"
         by_link = _visual_meshes(urdf.read_text())
-        #: links that name a part id but carry no geometry — their multi-DoF proxies
+        #: links that name a part id but carry no geometry: their multi-DoF proxies
         self.proxy_links: list[str] = []
         #: per part: "textured" | "colour" | "grey" (see `texture_for`)
         self.texture_status: dict[str, str] = {}
@@ -444,18 +444,19 @@ class ArtiverseConverter(Converter):
         self.name = f"av_{slug}_{self.model_id[:6]}"
 
     def _attach_world(self) -> None:
-        """Add the mesh-less ``l_world`` root PhysXVerse URDFs ship and Artiverse's do not.
+        """Add the mesh-less ``l_world`` root PhysXVerse URDFs have and Artiverse's do not.
 
         `Converter.run` finds the carcass with
-        ``next(j for j in self.joints if j.parent == "l_world")`` — a bare `next`, so a
-        missing root is a `StopIteration` with no message. PhysXVerse writes a mesh-less ``l_world`` link plus a `fixed`
-        ``l_world -> <carcass>`` joint; Artiverse just makes the carcass the URDF root.
+        ``next(j for j in self.joints if j.parent == "l_world")``, a bare `next`, so a
+        missing root is a `StopIteration` with no message. PhysXVerse writes a mesh-less
+        ``l_world`` link plus a `fixed` ``l_world -> <carcass>`` joint. Artiverse just
+        makes the carcass the URDF root.
         Synthesising their shape keeps the fix in the adapter, where the dataset
         difference actually is, instead of special-casing the shared converter.
 
         The root is the link that is never a child. When their graph has several
         (disconnected parts do occur), the one owning the largest subtree wins and the
-        rest are recorded — welding the wrong component to the world would silently
+        rest are recorded. Welding the wrong component to the world would silently
         make the real carcass a floating leaf.
         """
         children = {j.child for j in self.joints}
@@ -481,7 +482,8 @@ class ArtiverseConverter(Converter):
         root = roots[0]
         #: the components not welded to the world. `self.notes` does not exist yet
         #: (`_load_source` runs before `__init__` initialises it), so this is carried
-        #: as an attribute and folded into the record by `run`'s caller.
+        #: as an attribute and written to `record.json` (`unwelded_roots`) by
+        #: `_copy_record`.
         self._extra_roots = roots[1:]
 
         self.links["l_world"] = Link(name="l_world", mesh_part=None)
@@ -496,7 +498,7 @@ class ArtiverseConverter(Converter):
         mesh-less pivot and ``l_0`` carries the geometry. Artiverse instead points the
         movable joint straight at the mesh-bearing link.
 
-        The converter reads that difference as *absence of geometry*: `_articulations`
+        The converter reads that difference as *absence of geometry*: `articulations`
         treats ``_fixed_child(j.child) is not None`` as "this link carries the mesh",
         so every Artiverse leaf without a handle child would be dropped with "movable
         joint ... reaches no mesh-bearing link": a plain door or drawer would lose the one
@@ -509,7 +511,7 @@ class ArtiverseConverter(Converter):
 
         Offsets stay zero on both halves. Artiverse meshes are in global coordinates
         and its movable joints already declare a zero origin, so there is no
-        pivot-cancelling offset to carry — which is also why `_weld_groups`'s
+        pivot-cancelling offset to carry. That is also why `_weld_groups`'s
         "intra-group fixed joint has nonzero origin" warning stays silent here.
         """
         from simsure.refine.convert.urdf import MOVABLE_TYPES
@@ -529,9 +531,9 @@ class ArtiverseConverter(Converter):
             # the hinge's global position. Inserting a pivot puts the pivot body at that
             # origin, and the leaf's already-global mesh would be offset by it a second
             # time, emitting the door in front of its carcass (A7 `detached_links`; no
-            # repair rung moves a body frame, so the ladder could not fix it).
+            # refinement step moves a body frame, so the ladder could not undo it).
             #
-            # PhysXVerse's own URDF ships the cancellation on this joint; `_weld_groups`
+            # PhysXVerse's own URDF carries the cancellation on this joint; `_weld_groups`
             # calls it "the deliberate pivot-cancelling offset". Artiverse's fixed joints
             # are all zero-origin, because these pivots are ours, so the cancellation is
             # ours to supply.
@@ -551,7 +553,7 @@ class ArtiverseConverter(Converter):
         """`<[sources.artiverse] prior_root>/<oid>/` when it holds an answer, else the release dir.
 
         The release tree is shared and read-only, so a prior generated for Artiverse is
-        written beside it. The release dir stays the fallback so a prior shipped there
+        written beside it. The release dir stays the fallback so a prior placed there
         later is still read; with neither, the category table supplies grounding.
         The prior overlay (`priors.overlay.prior_overlay_dir`) wins over both.
         """
@@ -619,7 +621,7 @@ class ArtiverseConverter(Converter):
         return fields
 
     def _copy_record(self) -> None:
-        """Artiverse ships no single object-metadata file, so assemble one.
+        """Artiverse has no single object-metadata file, so assemble one.
 
         `material.json` and `<id>.articulations.json` between them are what their
         record actually is; the object-level fields (category, source, id) live only in
@@ -726,7 +728,7 @@ class ArtiverseConverter(Converter):
     def texture_for(self, part: int, mesh_dir: Path) -> str | None:
         """The part's look: its packed texture, else a flat colour, else ``None`` (grey).
 
-        Artiverse ships one OBJ + MTL + texture per material (`urdf_w_collider/objs/`),
+        Artiverse has one OBJ + MTL + texture per material (`urdf_w_collider/objs/`),
         and :meth:`mesh` concatenates a link's materials into one part. trimesh's
         concatenate already packs their images into one atlas and rewrites the UVs, so a
         part needs one MuJoCo material, and the geom stays the single `p<label>_vis` that
@@ -834,8 +836,8 @@ class ArtiverseConverter(Converter):
 
         PhysXVerse needs `group_info` because its URDF drops the range for continuous
         joints. Nothing is dropped here, so recovering a range would mean inventing
-        one — and `degenerate_range` is the repair that is supposed to own
-        widening an unopenable range, in the open where it can be attributed.
+        one. Widening an unopenable range belongs to the `joint_range` refinement, in the
+        open where it can be attributed.
         """
         return None
 
@@ -849,7 +851,7 @@ class ArtiverseConverter(Converter):
     #:   lid hinge (perpendicular to up)     X  87.8 %   (n=41)
     #:
     #: over 1,200 objects, and Z-dominant for doors / Y-dominant for drawers in all
-    #: nine sources separately — so this is the dataset's convention, not one
+    #: nine sources separately. So this is the dataset's convention, not one
     #: pipeline's. The residual 17.7 % of X "doors" are drop-down oven and dishwasher
     #: doors, which really do hinge horizontally.
     #:
@@ -862,7 +864,7 @@ class ArtiverseConverter(Converter):
 
         The PhysXVerse path scales by declared height and rotates from glTF Y-up. Both
         would be damage here: there is no declared dimension to scale by, and
-        rotating a Z-up asset lays it on its side — which G1 would then report as a
+        rotating a Z-up asset lays it on its side, which G1 would then report as a
         rest-pose failure of the asset.
 
         Depth is pinned to Y by the convention above, not taken as the shallower of
@@ -871,7 +873,7 @@ class ArtiverseConverter(Converter):
         release, and checked against each object's own drawer-slide axis (the slide
         direction is the depth direction) it is wrong on 5.1 %. A per-object heuristic
         cannot beat a convention that holds at 99.2 %, and an inconsistent front is
-        worse than a uniform one — everything front-dependent downstream (camera
+        worse than a uniform one. Everything front-dependent downstream (camera
         framing, the "front faces -X" assumption, clip azimuths) is calibrated on the
         release, not on one asset.
         """
@@ -949,13 +951,12 @@ def converter_for(oid: str, arm: str, out_root: Path, src_root: Path | None = No
 def roots(subset: bool = False) -> list[str]:
     """The dataset-relative roots, `<category>/<source>/<id>`.
 
-    Defaults to all of them. `subset_v1.json` is a stratified pilot for wiring checks
-    only, so a partial run is never quoted as the release. Ask for it explicitly
-    (`subset=True`, `--subset`) and the sample records which it was in its `source`
-    field, so a run can always say what it covered. Both are chunked: the download was two tars, so
-    the roots live under `chunk1`/`chunk2` and `chunks[].roots` respectively rather
-    than in one flat list, and both store them with the `data/` prefix the tar carried.
-    Reading either as a flat list yields zero objects and a run that measures nothing.
+    Defaults to all of them (`manifest.json`). `subset=True` reads `subset_v1.json`
+    instead, a stratified pilot for wiring checks only, so a partial run is never quoted
+    as the release. `simsure fetch` does not write that file. Both are chunked: the roots
+    live under `chunk1`/`chunk2` (subset) and `chunks[].roots` (manifest) rather than in
+    one flat list, and both store them with the `data/` prefix the tar carried. Reading
+    either as a flat list yields zero objects and a run that measures nothing.
     """
     f = DATA_ROOT / ("subset_v1.json" if subset else "manifest.json")
     doc = json.loads(f.read_text())

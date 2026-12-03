@@ -3,10 +3,10 @@ on one model (`refine.multijoint.build`).
 
 A per-asset rate tests the one joint `pick_target` chose with every other group welded
 into the carcass. This asks the other question: of the joints an object declares, how
-many work? `dynamic_run.run_one` sweeps every multi-articulation object
+many work? `runner.dynamic_run.run_one` sweeps every multi-articulation object
 (`refine.multijoint.sweep_object`, which builds it and calls :func:`sweep_built`).
 
-Per joint, on the shipped multi-joint model (`multijoint.write_view`): every other
+Per joint, on the all-joints model (`ship/`, via `multijoint.write_view`): every other
 joint locked (welded at rest; a nested leaf rides its parent and keeps its own
 contacts; a locked sibling is its own body, so the driven leaf's base<->leaf exclude
 does not cover it), then the per-asset articulation battery with the per-asset
@@ -20,7 +20,7 @@ retested. `needed_sequence` names the joints opened first.
 
 **A5 joint isolation** (:func:`isolation`). The verdict drives above weld every other
 joint, so they cannot show coupling. Each joint that opened is driven once more on the
-shipped model with the carcass welded and every other hinge/slide free (at the effort
+all-joints model with the carcass welded and every other hinge/slide free (at the effort
 that opened it); each other joint's peak excursion from its settled value is read
 net of its own drift in one undriven settle, against `thresholds.a5_tol`.
 Spinners/wheels (`wheels.rotating_parts`) are recorded, not counted.
@@ -52,14 +52,14 @@ def mapping_broken(row: dict) -> bool:
 
 def joint_passes(row: dict) -> bool:
     """The per-joint pass, one definition for the release model and the export's
-    `joints[].verified`: the joint opened on its view of the ship (A6b ∪ A8b, alone or
-    after `needed_sequence`) and its row maps to the ship's joint. Reads a compact row
+    `joints[].verified`: the joint opened on its view of the all-joints model (A6b ∪ A8b,
+    alone or after `needed_sequence`) and its row maps to that model's joint. Reads a compact row
     (`release_model.PERJOINT_KEEP`) or a full one."""
     return row.get("articulates") is True and not mapping_broken(row)
 
 
 def weld_reason(row: dict) -> str:
-    """Why a joint that does not pass (:func:`joint_passes`) ships welded."""
+    """Why a joint that does not pass (:func:`joint_passes`) is welded in the release model."""
     if mapping_broken(row):
         return "target joint mapping to the shipped model is broken"
     if row.get("error"):
@@ -107,7 +107,7 @@ def joint_row(rec: dict) -> dict:
 
 def isolation(ship: Path, built: list[dict], rows: dict,
               deadline: float | None = None) -> dict:
-    """A5 on the shipped model: drive each opened joint with the others free (welded
+    """A5 on the all-joints model: drive each opened joint with the others free (welded
     carcass, effort = its own ``k_open``) and read the others' excursions net of their
     own drift in one undriven settle of a full drive's length
     (`rollouts.protocol.isolation_reading`). Joints nested under the driven one
@@ -202,7 +202,7 @@ def _drive_order(joints: list[dict]) -> list[dict]:
 
 def sweep_built(oid: str, b: dict, arm: str, work: Path, *, sequential: bool = True,
                 budget_s: float | None = None, t0: float | None = None) -> dict:
-    """Drive every joint of an already-built ship: ``b`` = a `build.json` dict
+    """Drive every joint of an already-built all-joints model: ``b`` = a `build.json` dict
     (``ship_dir``, ``joints`` rows with ``articulation``/``joint``/``built``, and
     ``n_articulations``/``consistent``). `refine.multijoint.sweep_object` builds with the
     converter and calls this; `gate_mjcf.gate_mjcf` calls it on an authored MJCF it canonicalised
@@ -292,8 +292,8 @@ def sweep_built(oid: str, b: dict, arm: str, work: Path, *, sequential: bool = T
            "n_articulating": sum(1 for j in counted if j.get("articulates")),
            "n_needed_sequence": sum(1 for j in counted if j.get("needed_sequence")),
            "n_spinner_or_continuous": len(joints) - len(counted),
-           # a chain drives its default DOF; the other axes ship rigid and are not
-           # tested (per-DOF views would need the ship to emit every chain DOF)
+           # a chain drives its default DOF; the other axes are released rigid and are
+           # not tested (per-DOF views would need the model to emit every chain DOF)
            "n_chain_dofs_not_driven": sum(int(r.get("n_dof") or 1) - 1
                                           for r in b["joints"] if r.get("built")),
            "n_spinner_or_continuous_articulating": sum(
@@ -318,7 +318,7 @@ def release_gate(mj: Path, sweep: dict, arm: str, dst: Path | None = None) -> di
     (`multijoint._static`); ``dynamic`` = `dynamic.run_asset` with ``drives=False``:
     every object-level rollout (G1/G6/I2 floor battery, A3 settle and G2/A4 sweep over
     every movable joint, N5, N1) runs on the release model, while OPENING is the
-    per-joint rows already measured on the ship (``opens_perjoint``: passed iff a
+    per-joint rows already measured on the all-joints model (``opens_perjoint``: passed iff a
     movable joint passed, true by construction) and A5 is re-read with only the movable
     joints free (:func:`isolation` on the release model). `criteria.judge_object`
     judges the object on this block."""
@@ -333,7 +333,7 @@ def release_gate(mj: Path, sweep: dict, arm: str, dst: Path | None = None) -> di
     dst = Path(dst) if dst else mj / "release"
     welded = {r["joint"]: weld_reason(r) for r in rows if not joint_passes(r)}
     welded.update({s["joint"]: MJ.BUDGET_WHY for s in sweep.get("skipped_budget") or []})
-    # a ship joint with no row at all: its variant was not built. Which ship joint a
+    # a model joint with no row at all: its variant was not built. Which model joint a
     # skipped variant is cannot be known without building it, so the reason says what
     # the build record allows
     fb = sweep.get("failed_builds") or []

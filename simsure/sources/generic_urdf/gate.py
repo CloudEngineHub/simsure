@@ -1,4 +1,4 @@
-"""Gate one standard URDF: front end -> the repair ladder -> every gate -> a verdict.
+"""Gate one standard URDF: front end -> the refinement ladder -> every gate -> a verdict.
 
     simsure refine-urdf out/model.urdf --out <dir> [--prior-dir <dir>] [--static-only]
 
@@ -19,8 +19,8 @@ from simsure.core.fileio import atomic_json
 
 def default_arm() -> str:
     """The export's `fixed/main` arm. Imported, not restated: a second copy here would
-    drift the moment the export moves its main arm, and the point of this gate run is
-    that the two pipelines are the same one."""
+    drift the moment the export moves its main arm. The point of this run is that a
+    user's URDF goes through the same pipeline as the released assets."""
     from simsure.core.arms import RELEASE_ARM
     return RELEASE_ARM
 
@@ -90,8 +90,8 @@ def verdict(rec: dict, expected: bool | None = None) -> dict:
     s, d = rec.get("static") or {}, rec.get("dynamic") or {}
     gates = s.get("gates") or {}
     art = bool(d.get("articulated"))
-    # the shipped model: a multi-joint object at the release arm is judged on its
-    # release model; anything else is `judge` unchanged (`criteria.judge_object`)
+    # The released model: a multi-joint object at the release arm is judged on its
+    # release model, anything else by `judge` unchanged (`criteria.judge_object`).
     j = criteria.judge_object(s, d, articulated=art)
     st = criteria.dynamic_status(d) or {}
     flag = {"pass": True, "fail": False}.get

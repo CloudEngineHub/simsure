@@ -21,13 +21,13 @@ MAX_HULL_TRIS = 255           # Unity cooks convex MeshColliders down past this
 #: thinnest/diagonal is roughly constant (~1.7 %) across object sizes, while the
 #: absolute thinnest hull varies over two orders of magnitude. A fixed absolute floor
 #: would bite small objects and spare large ones. So two terms:
-#:   * hard floor — below this a hull is numerically dangerous at any scale (contact
+#:   * hard floor: below this a hull is numerically dangerous at any scale (contact
 #:     chatter), whatever it belongs to.
-#:   * relative floor — above the hard floor, a hull only counts as a wafer if it is
+#:   * relative floor: above the hard floor, a hull only counts as a wafer if it is
 #:     also thin in proportion to its object. A 0.6 mm hull is 1.2 % of a 5 cm object
 #:     (proportionate geometry) and 0.025 % of a 2.4 m one (a cut artefact).
 WAFER_HARD_FLOOR_M = 1.0e-4    # 0.1 mm: a sliver at any scale
-MIN_HULL_THICKNESS_M = 1.0e-3  # the absolute ceiling on the relative test below
+MIN_HULL_THICKNESS_M = 1.0e-3  # 1 mm: the refine side's wafer ceiling and thicken target
 WAFER_REL_FRAC = 0.002         # ...and 0.2 % of the object's own bbox diagonal
 #: The G7 gate's ceiling. A hull thinner than this (and than the relative floor)
 #: fails; 0.5-1 mm hulls pass. The thicken repair keeps `MIN_HULL_THICKNESS_M` (1 mm)
@@ -52,12 +52,13 @@ SCALE_PRIOR_H_FOLD = 2.0
 #: (`convert_info.vlm_size`) the height reading stays (`m1_finding`).
 #: M3: how far outside its own collider box a body's centre of mass may sit, as a
 #: fraction of that box's extents. Slack for a CoM that legitimately sits on the
-#: surface (a shell, an L-bracket) plus compile-time rounding — not for a CoM that is
+#: surface (a shell, an L-bracket) plus compile-time rounding. It is not for a CoM that is
 #: somewhere else entirely, which is the defect.
 COM_PAD_FRAC = 0.1
 DETACH_TOL_M = 0.05           # a jointed link whose collider sits further than this
                               # from its parent's is floating (cheap AABB version of
-                              # articulation_check's exact leaf<->carcass gap)
+                              # `refine.rigid_package.articulation_check`'s exact
+                              # leaf<->carcass gap)
 ORPHAN_VOL_FRAC = 0.02        # a disconnected geom cluster carrying more than this
                               # share of a body's collider volume is real geometry in
                               # the wrong place, not decomposition dust
@@ -249,7 +250,7 @@ def _aabb_gap(a: tuple[np.ndarray, np.ndarray], b: tuple[np.ndarray, np.ndarray]
 
 
 def _clusters(boxes: list[tuple[np.ndarray, np.ndarray]], tol: float) -> list[list[int]]:
-    """Group AABBs that touch (within ``tol``) — union-find over proximity."""
+    """Group AABBs that touch (within ``tol``): union-find over proximity."""
     parent = list(range(len(boxes)))
 
     def find(i):
@@ -281,7 +282,7 @@ FITTING_VOL_FRAC = 0.10       # a body under this share of its parent's collider
 VISUAL_LEAK_FRAC = 0.01
 #: ...plus a floor for the one case the fraction cannot cover: colliders that weigh
 #: exactly nothing, where any fraction of zero is zero. A nanogram is 1000x below
-#: `convert.MIN_MASS_KG`, the lightest body the converter will emit, so nothing
+#: `mass_model.MIN_MASS_KG`, the lightest body the converter will emit, so nothing
 #: modelled can hide under it.
 VISUAL_LEAK_ABS_KG = 1e-9
 

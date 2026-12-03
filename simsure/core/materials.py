@@ -1,4 +1,4 @@
-"""Per-part material annotation — one mechanism for every asset source.
+"""Per-part material annotation: one mechanism for every asset source.
 
 One shared material model replaces per-converter mass constants, so a converter can
 say "this door is glass and that carcass is sheet steel".
@@ -15,11 +15,11 @@ Evidence for a part's material, lowest precedence first:
 
 1. ``default_material`` for the asset (furniture -> wood panel);
 2. the part's ROLE (a handle/knob is metal hardware unless something says else);
-3. PBR evidence from the source GLB — ``metallicFactor``, base-colour alpha /
+3. PBR evidence from the source GLB: ``metallicFactor``, base-colour alpha /
    transmission (glass), which is a *rendering* signal but a real one;
 4. keywords in the PBR **material name** ("Glass", "Chrome", "Oak");
-5. keywords in the part's **scene-graph node name** — what a human labelled it;
-6. an explicit override (VLM annotation or hand edit) — always wins, and is
+5. keywords in the part's **scene-graph node name**, what a human labelled it;
+6. an explicit override (VLM annotation or hand edit). It always wins, and is
    marked ``locked`` so a re-convert cannot silently undo it.
 
 The annotation is a plain JSON sidecar, so a VLM annotation or a hand edit writes the
@@ -51,7 +51,7 @@ class Material:
 
     ``density`` is the SOLID density of the material. ``hollow``/``wall`` say the
     part is manufactured as a shell or panel of that material rather than a solid
-    billet — which is what stops a convex-decomposed drawer box (solid-filled by
+    billet. That is what stops a convex-decomposed drawer box (solid-filled by
     CoACD) from weighing 60 kg. ``friction`` is the MuJoCo slide/spin/roll triple
     for a surface of this material (the gripper-pad-on-handle pair is a CONTACT
     policy and lives in :mod:`simsure.refine.properties`, not here).
@@ -131,7 +131,7 @@ def is_known(name: str | None) -> bool:
 
 
 # --- evidence 5: node-name keywords --------------------------------------------
-# Ordered: first match wins. Deliberately conservative — a name only decides the
+# Ordered: first match wins. Deliberately conservative: a name only decides the
 # material when it actually NAMES a material (or a part whose material is not in
 # doubt, like a hinge). "door"/"panel"/"Object006" fall through to the default.
 NAME_RULES: list[tuple[str, str]] = [
@@ -223,7 +223,7 @@ def pbr_evidence(visual: Any) -> dict | None:
 
 
 def from_pbr(ev: dict | None) -> tuple[str | None, str]:
-    """(material, evidence-tag) from PBR facts. Name keywords beat the numbers —
+    """(material, evidence-tag) from PBR facts. Name keywords beat the numbers:
     "Glass" on a fully opaque preview material is still glass."""
     if not ev:
         return None, ""
@@ -304,7 +304,7 @@ class Component:
     """One source-mesh piece inside a part: the finest granularity at which we
     know a material. Converters that merge several scene-graph nodes into one
     collider group (e.g. a concatenated carcass) keep the per-node material here, and
-    the part's mass is the SUM over components — so a glass door in a wood cabinet
+    the part's mass is the SUM over components, so a glass door in a wood cabinet
     is still weighed as glass."""
 
     node: str
@@ -333,7 +333,7 @@ class Part:
     components: list[Component] = field(default_factory=list)
     mass_kg: float | None = None            # hard override: this part weighs THIS
     density_kg_m3: float | None = None      # hard override: use THIS density
-    locked: bool = False                    # human/VLM authored — re-convert keeps it
+    locked: bool = False                    # human/VLM authored: re-convert keeps it
 
     def dominant_material(self) -> str:
         """Material of the largest component (or the part's own)."""
@@ -439,9 +439,9 @@ def make_component(node: str, mesh: Any = None, role: str | None = None,
                    category: str | None = None,
                    pbr: dict | None = None) -> Component:
     """Classify one source mesh piece. ``mesh`` is a trimesh: its geometry gives the
-    volume/extents used to weigh the piece, and its visual the PBR evidence — pass
+    volume/extents used to weigh the piece, and its visual the PBR evidence. Pass
     ``pbr`` explicitly for pipelines that decode geometry straight from the glTF
-    accessors (sets 1 and 2), where trimesh never sees the material."""
+    accessors, where trimesh never sees the material."""
     ev = pbr
     vol = 0.0
     ext = (0.0, 0.0, 0.0)
@@ -458,7 +458,7 @@ def make_component(node: str, mesh: Any = None, role: str | None = None,
 
 
 def hull_volume_extents(mesh: Any) -> tuple[float, tuple[float, float, float]]:
-    """(convex-hull volume, bbox extents) of a trimesh — the two geometric facts
+    """(convex-hull volume, bbox extents) of a trimesh: the two geometric facts
     the mass model needs. MuJoCo integrates the CONVEX hull of a mesh geom, so the
     hull volume (not the raw mesh volume) is what a density multiplies."""
     try:
@@ -488,8 +488,8 @@ def build(asset: str, parts: Iterable[Part], default: str = DEFAULT_MATERIAL,
 def apply_overrides(ann: Annotation, overrides: dict[str, str | dict]) -> list[str]:
     """Apply ``{part_key: material}`` or ``{part_key: {...fields}}`` (VLM answer,
     CLI flag, hand edit) on top of an annotation. Overridden parts are ``locked``.
-    Returns human-readable notes; unknown keys/materials are reported, not raised —
-    a batch must not die on one typo."""
+    Returns human-readable notes; unknown keys/materials are reported, not raised.
+    A batch must not die on one typo."""
     notes: list[str] = []
     for key, val in (overrides or {}).items():
         p = ann.parts.get(key)
@@ -544,9 +544,9 @@ def merge_locked(fresh: Annotation, previous: Annotation | None) -> Annotation:
 # collider that swallowed the whole scene), not a shaping of the physics: the mass a
 # part gets is the mass its material and size say it has. The probe scales its force
 # to the object, so the bands can be what is physically plausible:
-#   * leaf   — a flap/lid at the light end, a solid 2 m hardwood door at the heavy.
-#   * static — carcass, welded to the world (mass matters only for consistency).
-#   * handle — a fitting: grams to a few kilos.
+#   * leaf:   a flap/lid at the light end, a solid 2 m hardwood door at the heavy.
+#   * static: carcass, welded to the world (mass matters only for consistency).
+#   * handle: a fitting: grams to a few kilos.
 LEAF_MASS_KG = (0.2, 60.0)
 
 
@@ -596,18 +596,18 @@ RHO_MAX_KG_M3 = DEFAULT_POLICY.max_density
 
 #: Below this bbox volume there is nothing to bracket. A tolerance, not `<= 0`: a body
 #: whose extents are positive but tiny (a near-planar collider at 1e-9 m) yields a
-#: ceiling of nothing and would fire on any mass. Matches `convert.MIN_HULL_VOL`, the
+#: ceiling of nothing and would fire on any mass. Matches `meshprep.MIN_HULL_VOL`, the
 #: volume below which MuJoCo rejects a mesh outright.
 MIN_BRACKET_VOL_M3 = 1.0e-9
 
 
 #: Kept for callers that want the table's lightest entry; the bracket has no lower
-#: bound — see :func:`mass_bracket`.
+#: bound (see :func:`mass_bracket`).
 RHO_MIN_KG_M3 = min(m.density for m in MATERIALS.values())
 
 
 def mass_bracket(extents, policy: MassPolicy = DEFAULT_POLICY) -> tuple[float, float]:
-    """``(0.0, heaviest)`` — the mass a body of this bounding box cannot exceed.
+    """``(0.0, heaviest)``: the mass a body of this bounding box cannot exceed.
 
     `MassPolicy.band` is an absolute range tuned for furniture (carcass 1-500 kg); on a
     general corpus it rejects a ring or a burger for weighing under a kilogram, i.e.

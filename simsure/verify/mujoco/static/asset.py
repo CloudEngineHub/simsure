@@ -32,7 +32,7 @@ class Asset:
     name: str = ""
     # AABBs are recomputed from mesh VERTICES, which is far too expensive to redo per
     # lookup: the checks ask for the same body's box repeatedly (A1b walks every body
-    # and its parent). Memoise — the pose is fixed for a static check.
+    # and its parent). Memoise: the pose is fixed for a static check.
     _gbox: dict = field(default_factory=dict, repr=False)
     _bbox: dict = field(default_factory=dict, repr=False)
     #: `body_aabb_local`, memoised because M2 and M3 both ask for it and it walks the
@@ -104,11 +104,11 @@ class Asset:
 
     # -- geometry
     def contact_flagged_geoms(self, b: int | None = None) -> list[int]:
-        """Geoms the AUTHOR flagged for contact — ``contype|conaffinity`` nonzero.
+        """Geoms the AUTHOR flagged for contact: ``contype|conaffinity`` nonzero.
 
         This is intent, not effect. It is the right predicate for a budget question
-        ("how many colliders did they mean to ship?") and the WRONG one for a question
-        about contact actually happening — see :meth:`collision_geoms`.
+        ("how many colliders did they mean to have?") and the WRONG one for a question
+        about contact actually happening (see :meth:`collision_geoms`).
         """
         m = self.model
         return [g for g in range(m.ngeom)
@@ -121,14 +121,14 @@ class Asset:
 
     def collision_geoms(self, b: int | None = None) -> list[int]:
         """Geoms that can ACTUALLY take part in contact, under MuJoCo's pair rule
-        ``(contype_a & conaffinity_b) | (contype_b & conaffinity_a)`` — tested against
+        ``(contype_a & conaffinity_b) | (contype_b & conaffinity_a)``, tested against
         the model's other geoms *and* against a default-flagged world/floor geom, since
         every scene we put an asset in has a ground plane.
 
         A per-geom ``contype|conaffinity`` predicate counts a geom that is flagged but
         can never meet a partner: visual meshes emitted as ``contype="0"
-        conaffinity="2"`` meet nothing in the model, `assets/base_scene.xml` or a
-        floor, so they generate zero eligible pairs while looking collidered.
+        conaffinity="2"`` meet nothing in the model or the floor, so they generate
+        zero eligible pairs while looking collidered.
 
         Deliberately NOT ``group == 3``: that is the converters' convention, and a
         hand-authored or toy MJCF uses the default group.
@@ -210,7 +210,7 @@ class Asset:
         (``refine.convert.mass.MassMixin._part_mass_ceiling``) prices parts on; for M3,
         ``body_ipos`` is already in this frame.
 
-        Exact for mesh colliders — vertices are transformed and then bounded, so there
+        Exact for mesh colliders: vertices are transformed and then bounded, so there
         is no corner-inflation step. Returns ``None`` when the body has no colliders.
         """
         if b in self._lbbox:
@@ -226,7 +226,7 @@ class Asset:
         return self._lbbox[b]
 
     def body_extents_local(self, b: int) -> np.ndarray | None:
-        """The body's own box as extents — :meth:`body_aabb_local` less its origin."""
+        """The body's own box as extents: :meth:`body_aabb_local` less its origin."""
         box = self.body_aabb_local(b)
         return None if box is None else box[1] - box[0]
 
@@ -234,7 +234,7 @@ class Asset:
         """How much object a body represents: the volume of the single AABB around
         all its colliders.
 
-        NOT the sum of the per-geom AABBs — that is biased by how the decomposition
+        NOT the sum of the per-geom AABBs, which is biased by how the decomposition
         happened to split the part. A hollow carcass decomposes into 5 thin panels
         that sum to almost nothing, while a solid lid is 9 chunky hulls, so the sum
         reads a chest lid as twice its own chest and would call

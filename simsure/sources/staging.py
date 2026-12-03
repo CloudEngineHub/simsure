@@ -13,13 +13,13 @@ import uuid
 from pathlib import Path
 from typing import Callable
 
-#: Written last, into a directory that is then renamed into place — so its presence is
+#: Written last, into a directory that is then renamed into place. So its presence is
 #: proof the stage completed. Bump `version` to invalidate every cached object.
 STAGE_MARKER = ".staged.json"
 
 #: Files the prior authoring writes beside the staged object: renders and VLM answers.
-#: They are not archive content — they must survive an eviction (they are paid
-#: model output) and must not count towards the staged-entry total.
+#: They are not archive content. They must survive an eviction (they are paid model
+#: output) and must not count towards the staged-entry total.
 _ADDED_LATER = frozenset({
     "views.png", "views_meta.json", "views_depth.npz",
     "OBJECT_PRIOR_PROMPT.md", "OBJECT_GROUNDING_PROMPT.md",
@@ -47,9 +47,9 @@ def _archive_file_count(d: Path) -> int:
 def marker_ok(d: Path, oid: str, version: int) -> bool:
     """True when `d` holds a complete stage of `oid` at the current version.
 
-    The `entries` count is checked, not merely recorded: `fetch_object`'s own guard
-    says the archive index can come back short under concurrency, and a short stage
-    marked complete would be served to every future run and worker.
+    The `entries` count is checked, not merely recorded. The archive index can come back
+    short under concurrency (see the guard in `physxverse.fetch.fetch_object`), and a
+    short stage marked complete would be served to every future run and worker.
 
     Files may be added later (views, priors), never removed, so the test is `>=`.
     """
@@ -141,8 +141,8 @@ def stage_cached(oid: str, fallback_root: Path, *, cache_root: Path | None,
     read-only cache). Otherwise the shared raw cache is used when one is configured and
     writable, staging under `fallback_root` when not. Concurrency-safe without a lock:
     each caller extracts into a private temp directory and renames it into place, so a
-    loser sees ENOTEMPTY and adopts the winner's copy — byte-identical, the archive being
-    immutable.
+    loser sees ENOTEMPTY and adopts the winner's copy. The copies are byte-identical,
+    because the archive is immutable.
 
     An unusable cache root degrades to per-run staging. A failed extraction does not:
     it propagates, because `fetch_object` raising `FileNotFoundError` on an incomplete
@@ -172,17 +172,17 @@ def stage_cached(oid: str, fallback_root: Path, *, cache_root: Path | None,
         except OSError:
             # Something already occupies `dest`. Two very different somethings:
             #
-            #  * a complete stage — we lost the race, and the winner's copy is
-            #    byte-identical to ours, so adopt it;
-            #  * an incomplete one — a stage killed between extraction and marker, or
+            #  * a complete stage: we lost the race, and the winner's copy is
+            #    byte-identical to ours, so adopt it.
+            #  * an incomplete one: a stage killed between extraction and marker, or
             #    left by an older format. It must be evicted, not tolerated: it can
             #    never become a hit, so leaving it would make this object re-extract
             #    and then fail on this very rename on every future run.
             #
             # Evicting is a rename aside then a delete, so no reader ever sees a gap.
             # A concurrent reader of the stale copy keeps its inode until it closes,
-            # and no correct reader was using it anyway — an unmarked stage is not a
-            # hit, which is the check every reader makes first.
+            # and no correct reader was using it anyway. An unmarked stage is not a
+            # hit, and every reader checks that first.
             if not is_complete(dest):
                 doomed = root / f".stale-{oid}-{os.getpid()}-{uuid.uuid4().hex[:8]}"
                 try:

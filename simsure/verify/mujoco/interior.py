@@ -40,7 +40,7 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
-#: classification thresholds (set from the measured distributions, see module doc)
+#: classification thresholds (set by hand on rendered examples, see module doc)
 TH = {
     "handle_depth_max": 0.25,     # a handle is shallow
     "handle_cov_min": 0.85,       # ...sits on a carcass sheet over most of its footprint
@@ -648,9 +648,9 @@ def _components(M: Model, geoms) -> list:
     return out
 
 
-#: a leaf whose source part names say drawer/door (any language the sources use is
-#: English here); names that say something else (a keyboard tray, a pistol slide, a
-#: suppressor) are not closures however they move
+#: a leaf whose source part names say drawer/door (English names only); names that say
+#: something else (a keyboard tray, a pistol slide, a suppressor) are not closures
+#: however they move
 CLOSURE_NAME = re.compile(r"drawer|door|flap|hatch|gate|shutter|compartment|cupboard|locker|bin\b",
                           re.I)
 
@@ -662,7 +662,8 @@ def is_closure(r: dict) -> bool:
     """A drawer or door: a horizontal slide or an edge-hinged panel (`joint_frame`) at the
     carcass front that travels like one, and named like one when the source names its
     parts. Buttons, dials, switches, swivels, trays and gun slides are not."""
-    # generic names ("leaf", "leaf_2": Objaverse art) say nothing either way
+    # generic names ("leaf", "leaf_2", as on Objaverse articulated assets) say nothing
+    # either way
     names = [n for n in r.get("leaf_names") or [] if not GENERIC_NAME.match(n)]
     if names and not any(CLOSURE_NAME.search(n) for n in names):
         return False

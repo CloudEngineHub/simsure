@@ -314,7 +314,7 @@ def travel_prompt(parts: list[str] | None = None, extent_m: float | None = None,
                   views_name: str = "views.png") -> str:
     """The question. `extent_m` is the object's longest side, and it is in the prompt
     because "how far does it slide" is unanswerable without knowing how big the thing
-    is — a 40 cm drawer is a desk and an absurdity on a jewellery box."""
+    is: a 40 cm drawer is a desk and an absurdity on a jewellery box."""
     part_help = ""
     if parts:
         listed = "\n".join(f"    {x}" for x in parts[:60])

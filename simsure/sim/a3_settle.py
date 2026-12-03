@@ -23,7 +23,7 @@ from simsure.core.readings import (
 SETTLE_SECONDS = 10.0
 
 
-SETTLE_VEL_THRESH = T.SCREEN_SETTLE_VEL      # rad|m /s — movable DOFs at rest
+SETTLE_VEL_THRESH = T.SCREEN_SETTLE_VEL      # rad|m /s: movable DOFs at rest
 
 
 PENETRATION_THRESH_MM = T.SWEEP_PENETRATION_MM  # sweep self-collision flag
@@ -37,7 +37,7 @@ def _settle(model, data, stratum: str | None = None,
     """A3: step the free dynamics under gravity for ``SETTLE_SECONDS`` on the SETTLE
     primitive (base welded, so only the articulated leaves can move); report stability,
     the final speed of the movable DOFs, AND how far each joint drifted from its closed
-    pose — a joint that swings/slides open on its own under gravity is an asset defect.
+    pose. A joint that swings/slides open on its own under gravity is an asset defect.
 
     The drift is ALWAYS measured and recorded, on every joint. Joints in a part class
     the profile exempts for A3 (`profiles.GATE_EXEMPT_PART_CLASSES`, today

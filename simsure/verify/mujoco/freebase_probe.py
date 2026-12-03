@@ -51,12 +51,12 @@ from simsure.core.readings import leaf_is_spinner
 # Single-gate entry points: each runs the whole battery (one scene, one settle, one
 # ramp) and returns its reading. `dynamic.run_asset` calls `floor_battery` once.
 def stability_report(asset_dir, model_xml: str = "model.xml") -> dict:
-    """**G6** — the critical tilt angle and its support-class verdict."""
+    """**G6**: the critical tilt angle and its support-class verdict."""
     return floor_battery(asset_dir, model_xml)["G6"]
 
 
 def slope_drop_report(asset_dir, model_xml: str = "model.xml") -> dict:
-    """**I2** — the slip-onset angle against the contact's friction angle."""
+    """**I2**: the slip-onset angle against the contact's friction angle."""
     return floor_battery(asset_dir, model_xml)["I2"]
 
 
@@ -232,9 +232,11 @@ def probe_freebase(asset_dir, force=None, model_xml: str = "model.xml", *,
                    "force_source": "n/a_unmeasurable", **run,
                    "articulates_free": None, "articulates_free_soft": None,
                    "soft_only_pass": None, "force_sensitive": None,
-                   # TODO(hack): `alt_rest` is always None (the alternate-rest-pose
-                   # retry is gone) — kept so records stay byte-identical with the
-                   # equivalence reference outputs — drop the key — at the next record-schema bump.
+                   # TODO(hack): `alt_rest` is always None (A8 never retries from an
+                   # alternate rest pose; the rest-pose refinement runs at build time,
+                   # `sim.restpose.standing_rest_pose`) — kept so records stay
+                   # byte-identical with the equivalence reference outputs — drop the
+                   # key — at the next record-schema bump.
                    "verdict_from": "probe_force", "tip_retest": None, "alt_rest": None}
         PS.write_json(asset_dir, "freebase_probe.json", verdict)
         return verdict

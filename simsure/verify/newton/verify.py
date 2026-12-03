@@ -2,8 +2,8 @@
 from the USD and its export metadata (no MJCF, no MuJoCo run), then run the Newton
 battery (`gates.gate_usd`) and the USD static gates (`static_usd`).
 
-Inputs: the release USD (`usd_v1/<src>/<id>/model.usdc`, release welds baked in) and
-its export dir (`.../objects/<src>/<id>`: `sim/fixed_main/convert_info.json`,
+Inputs: the release USD (`<asset>/model.usdc`, release welds baked in) and the asset's
+export dir (`<asset>`: `sim/fixed_main/convert_info.json`,
 `interaction_profile.json`, `asset.json`). What a MuJoCo run would hand over is computed
 here on the Newton model:
 

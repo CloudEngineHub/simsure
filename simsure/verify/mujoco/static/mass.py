@@ -28,7 +28,7 @@ from simsure.verify.mujoco.static.asset import Asset
 
 
 def _weld_root(a: Asset, b: int) -> int:
-    """The nearest self-or-ancestor that carries its own hinge/slide — i.e. the body
+    """The nearest self-or-ancestor that carries its own hinge/slide, that is, the body
     whose motion this one rigidly follows.
 
     A body welded to a leaf is part of that leaf and must be judged by the leaf's band.
@@ -246,8 +246,8 @@ def check_m4_materials(a: Asset) -> Finding:
     known class, and the model's friction is the one that class prescribes.
 
     Also: each collider's static friction must be plausible for its material,
-    ``thresholds.MU_PLAUSIBLE`` — a sanity bound on the friction table itself, since
-    a wrong table value is shared by every object of that material.
+    ``thresholds.MU_PLAUSIBLE``. This is a sanity bound on the friction table itself,
+    since a wrong table value is shared by every object of that material.
 
     M4 is internal consistency only. Whether an oak cabinet SHOULD be oak is S3."""
     if a.dir is None:
@@ -342,18 +342,18 @@ def _prior_size(a: Asset, prior: dict | None, built=None) -> tuple[dict, str]:
 def plausibility_measures(a: Asset, prior: dict | None = None) -> dict | None:
     """The numbers M5_plausible judges, or ``None`` with no collision geometry.
 
-    * ``extents_m`` — the WORLD box of the VISUAL geoms (``size_from``; the collider box
-      when there are no visuals). Z is up in every model we ship; ``height_m`` is its Z
-      extent, ``largest_m`` its longest side.
-    * ``collider_over_visual`` — collider box longest side / visual box longest side.
-    * ``bulk_density`` — total mass / the visual box's volume, kg/m^3. Invariant to a unit
+    * ``extents_m``: the WORLD box of the VISUAL geoms (``size_from``; the collider box
+      when there are no visuals). Z is up in every model we release. ``height_m`` is its
+      Z extent, ``largest_m`` its longest side.
+    * ``collider_over_visual``: collider box longest side / visual box longest side.
+    * ``bulk_density``: total mass / the visual box's volume, kg/m^3. Invariant to a unit
       error that keeps density (mass x s^3), so it judges mass and the size clause
       judges size.
-    * ``worst_body`` — the body closest to (or furthest over) its own ceiling: mass / its
+    * ``worst_body``: the body closest to (or furthest over) its own ceiling: mass / its
       OWN collider box (`Asset.body_extents_local`, M2's box) against
       M3P_BODY_CEILING_FACTOR x `thresholds.m3p_rho_max` of that box's equivalent cube
       side (volume^(1/3)).
-    * ``prior`` / ``ratio_h`` / ``ratio_largest`` — built / prior height and built /
+    * ``prior`` / ``ratio_h`` / ``ratio_largest``: built / prior height and built /
       prior longest side (prior longest = max of the dims it gave).
     """
     from simsure.core import thresholds as TH
@@ -412,21 +412,21 @@ def plausibility_measures(a: Asset, prior: dict | None = None) -> dict | None:
 def check_m5_plausible(a: Asset, prior: dict | None = None) -> Finding:
     """Size and mass a REAL object could have, not just a physically possible one.
 
-    M1 (2 cm-6 m on the collider box, 30 m with a prior) and M2 (no body heavier than a solid block of the
-    densest material) reject only the impossible. This rejects the implausible. Bars
-    are in `thresholds` (M3P_*). Size is the visual box.
+    M1 (2 cm to 6 m on the collider box, 5 mm to 100 m with a prior) and M2 (no body
+    heavier than a solid block of the densest material) reject only the impossible.
+    This rejects the implausible. Bars are in `thresholds` (M3P_*). Size is the visual box.
 
-    * **bulk density** — total mass / visual box volume below M3P_BULK_RHO_MIN or above
+    * **bulk density**: total mass / visual box volume below M3P_BULK_RHO_MIN_KG_M3 or above
       `thresholds.m3p_rho_max(cube side)` (10,000 kg/m^3 up to a 20 cm equivalent cube,
       1,000 from 1 m).
       Scale-free for a density-keeping unit error, so it judges MASS: a solid-filled
       104 t tractor, a 2.5 t door, a 1 kg phone, a 0.05 kg 1.4 m plant.
-    * **worst body** — one body's mass / its own collider box over
+    * **worst body**: one body's mass / its own collider box over
       M3P_BODY_CEILING_FACTOR x the same ceiling at that box's size (one leaf x100
       while the whole stays in band).
-    * **collider vs visual** — collider box longest side over M3P_COLLIDER_OVER_VISUAL
+    * **collider vs visual**: collider box longest side over M3P_COLLIDER_OVER_VISUAL
       times the visual's (a thickened mm-scale object whose colliders grew to cm).
-    * **size vs the VLM prior** — built height AND built longest side both more than
+    * **size vs the VLM prior**: built height AND built longest side both more than
       M3P_SIZE_FOLD_BIG LARGER than the prior's. Both readings, because a flat object
       lying down has the prior's "height" as its length. One-sided: a build much
       SMALLER than the prior is mostly a scale model the prior priced as the real thing

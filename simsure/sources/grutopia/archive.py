@@ -2,9 +2,9 @@
 
 The release is two archives on HuggingFace (`InternRobotics/GRScenes`, public, no
 token): `commercial_scenes.zip` (23.8 GB, one part) and `home_scenes` (51.5 GB, a
-**PKWARE split archive** — `.z01` + `.z02` + `.zip`, 20 GiB per part with the central
+**PKWARE split archive**: `.z01` + `.z02` + `.zip`, 20 GiB per part with the central
 directory on the last one). Together they are 75 GB on the wire and ~128 GB unpacked,
-and the part of them we want — the 1,977 articulated objects — is 25 GB.
+and the part of them we want (the 1,977 articulated objects) is 25 GB.
 
 So we never download either. HF serves range requests, the central directory is
 24 + 36 MB, and every object is four contiguous entries under
@@ -13,7 +13,7 @@ build) pays the two CD reads once; after that any object is two range requests.
 
 **stdlib `zipfile` cannot read the home archive.** It self-corrects a *prepended-data*
 offset (`concat = eocd_pos - size_cd - offset_cd`), which happens to land on the right
-value for the last disk and is then added to **every** entry's header offset — so the
+value for the last disk and is then added to **every** entry's header offset. So the
 80 % of entries living on `.z01` / `.z02` are read at an offset 40 GiB too high. A
 split archive is not a concatenation with a prefix; the entry's `disk` field is part of
 its address. Hence the central directory is parsed here, keeping `disk` per entry, and
@@ -22,7 +22,7 @@ an absolute offset is `disk * PART_SIZE + local_header_offset`.
 ZIP64 is mandatory at this size and both archives use it: the fixed central-directory
 header carries `0xFFFFFFFF` sentinels and the real size/offset/disk sit in the `0x0001`
 extra field. Reading the fixed field alone yields offset 4,294,967,295 for everything,
-which decodes as garbage rather than failing — :func:`_zip64_extra` is what makes the
+which decodes as garbage rather than failing. :func:`_zip64_extra` is what makes the
 addresses real.
 """
 from __future__ import annotations
@@ -172,7 +172,7 @@ def parts_available(archive: str, d: Path | None = None) -> bool:
 
 
 def open_source(archive: str, prefer_local: bool = True) -> _Source:
-    """A byte source for `archive` — the local mirror when complete, else HTTP."""
+    """A byte source for `archive`: the local mirror when complete, else HTTP."""
     if prefer_local and parts_available(archive):
         return LocalArchive(archive, parts_dir())
     return RemoteArchive(archive)
@@ -185,7 +185,7 @@ def _zip64_extra(extra: bytes, usz: int, csz: int, off: int, disk: int):
     """Pull back the fields ZIP64 moved into the 0x0001 extra field.
 
     Order is fixed and each field is present only if its fixed-header counterpart
-    held the sentinel — so this must be read positionally, conditionally, in this
+    held the sentinel. So this must be read positionally, conditionally, in this
     order. Reading all four unconditionally is the classic way to get a plausible
     wrong offset.
     """
@@ -220,7 +220,7 @@ def _eocd(src: _Source) -> tuple[int, int, int, int]:
         # The locator's offset is disk-relative like every other zip offset, and its
         # disk field is the one that says which. Reading it as absolute lands 40 GiB
         # early on the home archive, finds no `PK\x06\x06`, and silently leaves the
-        # 16-bit sentinels in place — which then parses as an empty archive.
+        # 16-bit sentinels in place, which then parses as an empty archive.
         z64disk, z64off, _n = struct.unpack_from("<IQI", tail, j + 4)
         h = src.read(z64disk * PART_SIZE + z64off, 56)
         if h[:4] == b"PK\x06\x06":
@@ -252,9 +252,9 @@ def read_central_directory(archive: str, prefer_local: bool = True) -> list[Entr
 def extract(archive: str, entry: Entry, dest: Path, src: _Source | None = None) -> int:
     """Write one entry to `dest`. Returns bytes written.
 
-    Two range requests: the local header (whose name/extra lengths are the only way
-    to find where the data starts — the central directory's copies can differ) and
-    the payload.
+    Two range requests: the local header and the payload. The local header's
+    name/extra lengths are the only way to find where the data starts (the central
+    directory's copies can differ).
     """
     src = src or open_source(archive)
     hdr = src.read(entry.abs_off, 30)

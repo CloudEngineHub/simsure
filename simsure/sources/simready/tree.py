@@ -1,10 +1,10 @@
 """The kinematic tree of a read package: one root, every body reached once.
 
-Shared by the as-shipped MJCF writer (`to_mjcf`) and the ladder staging (`stage`), so
-both see the same tree and the same repairs, recorded the same way:
+Shared by the as-released MJCF writer (`to_mjcf`) and the ladder staging (`stage`), so
+both see the same tree and the same changes, recorded the same way:
 
 * a body never reached from the root by a joint (a free part: `handDryer_a01`'s cover)
-  is welded to the root -- the gates test the object's declared joints, and a loose part
+  is welded to the root. The gates test the object's declared joints, and a loose part
   is not one (`generic_urdf` welds a declared `floating` joint the same way);
 * a joint to the world (`body0` empty) anchors the object; it is dropped and recorded,
   and the gates stand the object on a floor like every other;
@@ -160,7 +160,7 @@ def build(p: Package) -> Tree:
     root = max(sorted(cands), key=lambda b: (len(reach(b)), size[b], bodies[b].mass or 0.0))
     # A flipped joint makes its child the only parentless body. Its box is then a small
     # fraction of the carcass's: re-root at the largest body when it is over ROOT_BY_SIZE
-    # times the chosen one (recorded; counted by the census as `root_by_size`).
+    # times the chosen one (recorded in the notes as "root by size").
     big = max(sorted(bodies), key=lambda b: (size[b], bodies[b].mass or 0.0))
     if big != root and size[big] > ROOT_BY_SIZE * max(size[root], 1e-12):
         notes.append(f"root by size: {big} (box {size[big]:.4g}) over parentless {root} "

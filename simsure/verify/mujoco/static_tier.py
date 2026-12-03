@@ -156,8 +156,8 @@ def _record_arm(oid: str, arm: str, src_root: Path, work: Path,
         # which repairs this arm applied, so a gain can be attributed to a repair that
         # actually ran on those assets
         repairs=info.get("repairs"),
-        # ...and the order they were climbed in: `repairs` says what this arm is,
-        # `ladder_order` says what its rung letter means
+        # ...and the step list the arm name refers to: `repairs` says what this arm
+        # is, `ladder_order` names the ordered list of refinement steps
         ladder_order=info.get("ladder_order"),
         collider_kind=info.get("collider_kind"),
         handle_source=info.get("handle_source"),
@@ -234,7 +234,7 @@ def _record_arm(oid: str, arm: str, src_root: Path, work: Path,
         # priors the VLM-prior repair declined; without this a rejection looks the same
         # as a prior that was never offered
         rec["vlm_prior_rejected"] = info.get("vlm_prior_rejected") or []
-        # the source-collider arm's denominator: parts with no shipped collider
+        # the source-collider arm's denominator: parts whose source has no collider
         rec["shipped_collider_missing"] = info.get("shipped_collider_missing") or []
         rec["shipped_collider_full_coverage"] = info.get("shipped_collider_full_coverage")
         rec["grounding_class"] = info.get(_profiles.GROUNDING_KEY)

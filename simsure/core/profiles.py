@@ -33,17 +33,17 @@ from simsure.core import gate_docs
 from simsure.core.findings import Finding
 
 # --- the two axes ----------------------------------------------------------------------
-#: measured from the asset itself — a target joint exists or it does not. Never guessed.
+#: measured from the asset itself: a target joint exists or it does not. Never guessed.
 ARTICULATIONS = ("rigid", "articulated")
 
 #: VLM-supplied, never derived from the taxonomy: the taxonomy has no pose or mounting
 #: field, and its domains do not encode the question (a `lighting` domain spans table,
-#: floor, pendant and wall lamps — all three values).
+#: floor, pendant and wall lamps: all three values).
 #:
-#:   standing — has a canonical upright and is expected to hold it (wardrobe, fridge)
-#:   unposed  — no canonical upright; it may lie any way it lands (figurine, firearm)
-#:   mounted  — wall / ceiling / built-in; not on the floor at all, so gravity settling
-#:              is meaningless for it
+#:   standing: has a canonical upright and is expected to hold it (wardrobe, fridge).
+#:   unposed:  no canonical upright. It may lie any way it lands (figurine, firearm).
+#:   mounted:  wall / ceiling / built-in. Not on the floor at all, so gravity settling
+#:             is meaningless for it.
 GROUNDINGS = ("standing", "unposed", "mounted")
 
 #: `unknown` is a first-class answer (an abstention), not a fourth grounding.
@@ -338,7 +338,7 @@ def _why_excluded(code: str, articulation: str, grounding: str) -> str:
 #: diagnostics a profile can excuse (they presuppose a joint or a free base)
 _SCOPED_DIAG = _ARTIC_DIAG + _ARTIC_FREE_BASE_DIAG
 
-#: every gate any profile gates — the universe an exclusion is measured against.
+#: every gate any profile gates: the universe an exclusion is measured against.
 ALL_GATED = tuple(sorted(
     {c for members in PROFILES.values() for c in members},
     key=lambda c: _ORDER.get(c, 999)))
@@ -438,13 +438,13 @@ class Axes:
     """The two facts that pick a profile, plus the honesty tag on the second one."""
 
     articulation: str
-    #: what was scored. Never "unknown" — see DEFAULT_GROUNDING.
+    #: what was scored. Never "unknown" (see DEFAULT_GROUNDING).
     grounding: str
     #: exactly what the record said, including "unknown" and including nothing at all.
     declared: str | None
     #: True when `grounding` was defaulted rather than answered.
     assumed: bool
-    #: who answered — "vlm", "manual", ... or "absent"/"invalid" when nobody did.
+    #: who answered: "vlm", "manual", ... or "absent"/"invalid" when nobody did.
     source: str
     #: the profiler fields underneath the axis; None when the record has none
     support: str | None = None

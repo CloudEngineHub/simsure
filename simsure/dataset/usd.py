@@ -21,9 +21,6 @@ Runs in the Newton env plus `mujoco-usd-converter` (docs/NEWTON.md#writing-the-u
 takes effect before pxr's schema registry is first used, so `convert` in a process that
 already opened a USD stage fails ("Cannot find a valid schema ... NewtonSceneAPI"). The CLI
 runs it in a fresh process.
-
-Port of the research code's `dataset_export/usd_release.py` (`convert`) and
-`complex_mesh_exp/newton_usd/roundtrip.py` (`to_usd`, `harden` and helpers).
 """
 from __future__ import annotations
 
@@ -268,8 +265,7 @@ def author_body_inertia(usd: Path, src, balance: bool = False) -> str:
         mass, I = float(src.body_mass[b]), [float(x) for x in src.body_inertia[b]]
         if mass <= 0:
             # UsdPhysics reads mass 0 as "compute from shapes": keep `bake_missing_mass`'s
-            # stand-in for a massless body (the research code wrote 0 here; the released
-            # USD models have the stand-in)
+            # stand-in for a massless body, as the released USD models have it
             mass, I = MASSLESS_KG, [MASSLESS_KG * 1e-6] * 3
         m.CreateMassAttr().Set(mass)
         if balance:

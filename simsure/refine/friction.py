@@ -1,9 +1,9 @@
 """Friction steps on a finished model:
 
-- the release_v7 per-material friction stamp (`stamp_xml`); the release_v7 Converter it
-  needs is built by the caller's source registry. `stamp_dir` applies it to one model dir
-  (the composite release pipeline, `refine.release`);
-- the v8 20 N frictionloss floor cap (`resize`).
+- the per-material friction stamp of the `release_v7` arm (`stamp_xml`). The caller's
+  source registry builds the `release_v7` Converter it needs. `stamp_dir` applies it to
+  one model dir (the composite release pipeline, `refine.release`).
+- the 20 N frictionloss floor cap of the final steps (`resize`, `refine.finalize`).
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def handle_part(conv, info: dict) -> int | None:
 
 
 def stamp_xml(xml: str, conv, info: dict | None = None) -> tuple[str, dict]:
-    """``xml`` with every friction attribute replaced by the friction rung's; and counts.
+    """``xml`` with every friction attribute replaced by the per-material friction, and counts.
     ``info`` = the model's convert_info (names the handle's part)."""
     static_geoms = _root_body_geoms(xml)
     hp = handle_part(conv, info or {})
@@ -74,7 +74,7 @@ def stamp_xml(xml: str, conv, info: dict | None = None) -> tuple[str, dict]:
 
 def stamp_dir(d: Path, conv, rung: str) -> dict:
     """Stamp ``d/model.xml`` in place (`stamp_xml`, temp + rename) and record the counts in
-    ``d/convert_info.json`` as `friction_stamp` (+ ``rung``), as the v8 rebuild does.
+    ``d/convert_info.json`` as `friction_stamp` (+ ``rung``), as the final steps' rebuild does.
     ``conv`` = the release_v7 Converter of the asset, constructed only. Returns the counts."""
     import json
     d = Path(d)
@@ -103,7 +103,7 @@ def friction_map(xml: str) -> dict:
     return out
 
 
-# --- the v8 frictionloss floor cap
+# --- the frictionloss floor cap (final steps)
 
 def _copy(src: Path, dst: Path) -> Path:
     if dst.exists():
@@ -119,7 +119,8 @@ def _copy(src: Path, dst: Path) -> Path:
 
 def resize(d: Path, cap: bool) -> list[dict]:
     """Re-size every joint's frictionloss in ``d/model.xml`` with the converter's own
-    `_joint_resistance` (the release pipeline: frictionloss rung, k = friction_scale())."""
+    `_joint_resistance` (as the release arm sizes it: k = friction_scale()). ``cap`` = False
+    lifts the 20 N floor cap."""
     from simsure.core import arms
     from simsure.refine.convert import build, mjcf_edit
     c = object.__new__(build.Converter)

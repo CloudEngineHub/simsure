@@ -1,7 +1,7 @@
 """Read the part graph off a COMPILED MuJoCo model.
 
 The MJCF is the source of truth and this reads it, not the other way round: the gates
-ran against a compiled model, so anything we ship must be derivable from that exact
+ran against a compiled model, so anything we release must be derivable from that exact
 model or the verification does not transfer.
 
 **A part is a geom-name prefix, not a body.** The CoACD state names geoms ``p<N>_vis``
@@ -15,9 +15,9 @@ and an index-less geom is resolved by position or by mesh identity (`extract`,
 grouping by body would collapse a six-part vase into one part. Parts and bodies are
 different units:
 
-* **part** — the material/geometry unit, and what the generator decodes (one visual mesh,
+* **part**: the material/geometry unit, and what the generator decodes (one visual mesh,
   a set of convex colliders, one material, one mass).
-* **body** — the kinematic unit. Joints connect bodies.
+* **body**: the kinematic unit. Joints connect bodies.
 
 Both are emitted, and every adjacency is a typed edge:
 parts in different bodies are joined by that body pair's real joint; parts inside one
@@ -25,7 +25,7 @@ body are joined by ``fixed`` edges, so the graph is the whole kinematic tree rat
 the articulated subset.
 
 **A link is a third unit, and it is not a body either.** A MuJoCo body with no joint is
-*welded* to its parent — a rigid offset inside the same kinematic unit, not a unit of its
+*welded* to its parent: a rigid offset inside the same kinematic unit, not a unit of its
 own. The converter leans on that: every articulated leaf is emitted as
 ``<body L pos=P><joint pos="0 0 0"/><body L_m pos=Q>{every geom, all the mass}</body></body>``
 and the chained DOFs above the driven one as jointless ``dof<i>_*`` bodies. So `link_map`
@@ -102,7 +102,7 @@ def link_map(bodies: list[dict], joints: list[dict]) -> dict[str, str]:
 
 
 def _mesh_file(a: Asset, mesh_name: str) -> str | None:
-    """The mesh's FILE, from the XML asset table — the compiled model does not keep it."""
+    """The mesh's FILE, from the XML asset table. The compiled model does not keep it."""
     if a.root is None:
         return None
     for m in a.root.iter("mesh"):
@@ -287,7 +287,7 @@ def extract(asset_dir: str | Path, *, mesh_prefix: str = "meshes",
         p["mass_kg"] = _f(p["mass_kg"])
 
     # A part the converter deliberately left without colliders (every CoACD hull
-    # degenerate) ships visual-only and massless. Say so on the part, with the
+    # degenerate) is visual-only and massless. Say so on the part, with the
     # converter's reason, so "no collider, mass 0" reads as a decision and not as an
     # ownership bug.
     ci = Path(asset_dir) / "convert_info.json"

@@ -3,15 +3,15 @@ object has wheels at all when none of them can turn.
 
 Evidence, combined:
 
-* **joints** — a hinge that is continuous (unlimited, or a range of a full turn), or
+* **joints**: a hinge that is continuous (unlimited, or a range of a full turn), or
   whose joint/body name says wheel/caster, or is the converter's spinner target
   (`convert_info.leaf_spinner`), AND whose moving geometry is a small near-cylinder
   about the hinge axis, axis roughly horizontal, reaching the lowest 15 % of the
   object's height. A vertical hinge between such a wheel and the carcass is its caster
   swivel.
-* **geometry alone** — two or more single collider hulls that pass the same cylinder
+* **geometry alone**: two or more single collider hulls that pass the same cylinder
   test (axis = the hull's thinnest direction): wheels fused into the body.
-* **the VLM** — the profiler's `mobility` field when present.
+* **the VLM**: the object prior's `mobility` field (in ``info``) when present.
 
 `status`: ``wheels`` (two or more turnable wheel joints), ``wheels_fused`` (wheels by
 geometry or VLM, or a single turnable wheel among welded ones: the roll test is n/a),

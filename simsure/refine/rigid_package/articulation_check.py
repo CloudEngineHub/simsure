@@ -82,7 +82,7 @@ def _box_box_gap(pa, Ra, ha, pb, Rb, hb):
 def _min_gap(model, data, gs_a, gs_b):
     """Min signed separation over all a-b geom pairs (<0 = interpenetrating).
 
-    Uses the exact box solver for box geoms (what the hybrid converter emits) and
+    Uses the exact box solver for box geoms and
     falls back to mj_geomDistance for mesh hulls, where GJK gives real distances."""
     ft = np.zeros(6)
     out = np.inf

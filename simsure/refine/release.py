@@ -4,20 +4,21 @@ Steps, per asset:
 
 1. **release_v6**: build, static tier, dynamic tier with the per-joint sweep and the
    multi-joint release model.
-2. **prim_release** fallback: built only when release_v6 is not accepted; the release
+2. **prim_release** fallback: built only when release_v6 is not accepted. The release
    verdict is `verdict.release_of(cells, "release_v6", fallback="prim_release")`, so a
    fallback never replaces a pass.
 3. **released model** of the picked arm: the multi-joint release model, else the kept
    model, else the static tier's kept model.
-4. **friction stamp**: per-material geom friction (the release_v7 rung) stamped on that
-   model, after verification (it flipped no verdict on a 200-asset panel).
-5. **v8 steps** (`refine.finalize.apply_one`, ``fresh``) on the stamped model, only for an
-   accepted asset. The model was just built by the current converter, so the range rebuild
-   is skipped and the friction cap finds nothing; interior, D5 and lids are planned on the
-   model; the hull merge always runs. An asset the v8 steps regress keeps the stamped
-   model (`keep_released`).
+4. **friction stamp**: per-material geom friction (the `friction` repair of release_v7)
+   stamped on that model, after verification (it flipped no verdict on 200 assets).
+5. **final steps** (`refine.finalize.apply_one`, ``fresh``; records call them `v8`) on the
+   stamped model, only for an accepted asset. The model was just built by the current
+   converter, so the range rebuild is skipped and the friction cap finds nothing.
+   Interior, D5 and lids are planned on the model. The hull merge always runs. An asset
+   the final steps regress keeps the stamped model (`keep_released`).
 
-Objaverse rigid has its own pipeline (:func:`run_rigid`): no fallback arm, no stamp, no v8.
+Objaverse rigid has its own pipeline (:func:`run_rigid`): no fallback arm, no stamp, no
+final steps.
 
 Staging, building and verifying an arm need the source registry (a higher layer), so the
 caller passes a :class:`Backend` (`runner.release_run.SourceBackend`).
@@ -62,13 +63,13 @@ class Backend(Protocol):
         """The asset's Converter at ``arm``, constructed only (the friction stamp)."""
 
     def rebuild_stage(self, source: str, object_id: str, scratch: Path) -> tuple:
-        """(src_root, oid, converter_for) for the v8 range rebuild."""
+        """(src_root, oid, converter_for) for the range rebuild of the final steps."""
 
 
 def shipped_model(sa: dict | None, da: dict | None) -> tuple[Path | None, str]:
-    """(model dir, what it is) an arm ships: a multi-joint asset's release model
-    (`perjoint.release.model_dir`), else its kept all-joints ship, else the static tier's
-    kept model."""
+    """(model dir, what it is) an arm releases: a multi-joint asset's release model
+    (`perjoint.release.model_dir`), else its kept all-joints `ship/` model, else the static
+    tier's kept model."""
     from simsure.core import criteria
     rel = criteria.release_block(da)
     if rel is not None:
@@ -89,7 +90,7 @@ def shipped_model(sa: dict | None, da: dict | None) -> tuple[Path | None, str]:
 
 def _materialize(src: Path, dst: Path) -> Path:
     """A standalone copy (symlinked `meshes/` followed: a kept release model links its
-    ship's meshes)."""
+    `ship/` model's meshes)."""
     shutil.rmtree(dst, ignore_errors=True)
     shutil.copytree(src, dst, symlinks=False)
     return dst
@@ -163,8 +164,9 @@ def run(backend: Backend, out: Path, *, joint_flags: Path | None = None,
 
 
 #: Objaverse rigid (`refine.rigid_package.build.g4_rigid`): release_v7 = release_v6 with
-#: the per-material friction rung built in; it is released where it verifies, else
-#: release_v6. No stamp (release_v7 carries friction) and no v8 step (they act on joints).
+#: the per-material friction repair built in. It is released where it verifies, else
+#: release_v6. No stamp (release_v7 carries friction) and no final steps (they act on
+#: joints).
 RIGID_ARMS = ("release_v7", "release_v6")
 
 

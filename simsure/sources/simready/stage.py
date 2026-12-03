@@ -1,17 +1,18 @@
-"""A SimReady package -> the staged source layout the repair ladder reads.
+"""A SimReady package -> the staged source layout the refinement ladder reads.
 
 The package goes through the same front end every URDF does (`generic_urdf.to_source`):
 this module only writes a URDF + sidecar from the USD, so the ladder, gates and verdicts
-are the PhysXVerse code path, unmodified. What SimReady ships beyond geometry and joints
-is carried where the converter already reads it:
+are the PhysXVerse code path, unmodified. What SimReady provides beyond geometry and
+joints is carried where the converter already reads it:
 
 * per part (one part per mesh): the bound physics material's density (`density`,
   g/cm^3 text, read by `source_density`), its dynamic friction (`declared_friction`),
   and the material word parsed from the visual material name (`m_opaque__metal__
   painted_white_a01` -> `metal`);
-* per object: the as-shipped total mass (`declared.mass_kg`, the compiled MuJoCo
+* per object: the as-released total mass (`declared.mass_kg`, the compiled MuJoCo
   payload's mass, the same number `to_mjcf` builds), which `convert.declared_mass`
-  makes the total on every arm, as for UniPhys.
+  makes the total on every arm, as for UniPhys. Only declared when every collider's
+  mass is authored (see `stage`).
 
 The URDF: one link per rigid body. A movable joint's child link sits at the joint
 pivot with world-aligned axes, so `urdf_tree` reads the pivot from the link origin and

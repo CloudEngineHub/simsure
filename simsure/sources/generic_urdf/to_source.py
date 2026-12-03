@@ -3,14 +3,15 @@
 
 Writes `<out>/<oid>/{<oid>.urdf, <oid>.json, partobj/<i>/<i>.obj, layout_report.json}`,
 plus, only when the URDF has `<collision>` meshes, `partobj/<i>/collision/<k>.obj` and
-`pred_colliders.json` (the URDF's own colliders; no arm reads them),
-which `refine.convert.build.converter_for(oid, arm, work, src_root=<out>)` builds like any
-PhysXVerse object: same repair ladder, same gates, no second copy of either.
+`pred_colliders.json` (the URDF's own colliders; no arm reads them).
+`refine.convert.build.converter_for(oid, arm, work, src_root=<out>)` then builds it like
+any PhysXVerse object: same refinement ladder, same gates, no second copy of either.
 
-**Why a front end and not a second converter.** The ladder (CoACD, masses, rest pose,
-joint repairs, ...) is what "sim-verified" means. The only thing PhysXVerse-specific about
-it is the input layout, so that is the one thing this replaces. The converter reads only
-that layout and refuses anything else (`DroppedArticulation`).
+**Why a front end and not a second converter.** The refinement ladder (CoACD, masses,
+rest pose, joint refinements, ...) is what "sim-verified" means. The only thing
+PhysXVerse-specific about it is the input layout, so that is the one thing this
+replaces. The converter reads only that layout and refuses anything else
+(`DroppedArticulation`).
 
 **The layout it writes.** `+Y` up; every mesh in one global frame; every mesh link at the
 world origin; each movable joint as
@@ -102,7 +103,7 @@ def _stage_collisions(links, members, find, parts_of, allv, fr, tmp: Path,
     goes to the part whose visual box is nearest its centroid, so the release mass rule
     (part mass spread over the part's own hulls) still applies. A part left with no hull
     keeps its mass on its visual (`convert._emit_group`). A unit with a visual but no hull
-    is listed in `units_without_hulls`; the `pred` arm refuses such an object.
+    is listed in `units_without_hulls`.
     """
     boxes = {i: (v.min(0), v.max(0)) for i, v in enumerate(allv)}
     out = {"links": {}, "units": {}, "hulls": [], "collisions_skipped": {}}
@@ -188,8 +189,8 @@ def to_source(urdf: str | Path, out_root: str | Path, oid: str,
     if not mesh_links:
         raise UnsupportedURDF("no link carries a mesh visual")
     # A part is one visual, not one link: parts are the material unit, and a rigid link
-    # may hold several materials (our own export puts a whole vase -- ceramic body, silk
-    # petals -- in one `base` link). Merging per link would give it one density and a
+    # may hold several materials (our own export puts a whole vase, ceramic body and silk
+    # petals, in one `base` link). Merging per link would give it one density and a
     # wrong mass, and it could topple where the source stands.
     parts_of: dict[str, list[int]] = {}
     part_rows: list[tuple[str, int]] = []
@@ -216,7 +217,7 @@ def to_source(urdf: str | Path, out_root: str | Path, oid: str,
                  include_texture=False, include_normals=False)
         allv.append(np.asarray(m.vertices))
 
-    # --- `<collision>` meshes, for the `pred` arm only ---------------------------------
+    # --- `<collision>` meshes (staged, read by no arm; see PRED_DIR) ------------------
     # Written only when the URDF has any, so a URDF without them lays out byte-identically.
     pred = (_stage_collisions(links, members, find, parts_of, allv, fr, tmp, root)
             if any(l.collisions or l.collisions_skipped for l in links.values()) else None)

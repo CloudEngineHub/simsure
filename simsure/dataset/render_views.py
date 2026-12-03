@@ -1,27 +1,23 @@
-"""Render each object's training views from the SHIPPED asset, in its stable pose.
+"""Render an asset's training views from the released model, in its rest pose.
 
-The staged `views.png` of the VLM prior stage is rendered on the baseline arm, which is
-right for "what is this object" but wrong for a training condition: the `rest_pose`
-repair stands the object up, so it changes appearance by definition. On PhysXVerse, 46 %
-of rigid props never come to rest as authored, so the baseline view often shows the asset
-on its side while the released asset stands upright. Conditioning a generator on an image
-in one pose and supervising it with geometry in another teaches the mismatch.
+The VLM prior's `views.png` shows the object as the source authored it. That is right for
+"what is this object" but wrong as a training image. The rest-pose refinement turns a
+standing asset that does not settle as authored onto a support face it rests on, so the
+released asset can stand differently from the source. A generator conditioned on an image
+in one pose and supervised with geometry in another learns the mismatch.
 
-So the views ship re-rendered from `fixed/main`:
+So `simsure export --render` renders the views from `sim/fixed_main`:
 
-* **the stable pose** — `rest_pose` is inside the main prefix, and `restpose.py` bakes
-  the rotation into the MJCF and re-levels the base so the lowest collider sits at z=0.
-  At `qpos0` the model is therefore already standing as it rests;
-* **the default articulation** — a fresh `MjData` is `qpos0`, so every joint sits at its
-  rest value and no door is rendered half-open. This matters more here than at the prior
-  stage: `joint_range`, `degenerate_range` and `joint_direction` all rewrite ranges and
-  signs, so the baseline arm's default pose is not necessarily the shipped asset's.
+* **the rest pose**: the rest-pose step writes its rotation into the MJCF and re-levels
+  the base so the lowest collider sits at z=0 (`simsure.sim.restpose`). At `qpos0` the
+  model already stands as it rests.
+* **the default joint values**: a fresh `MjData` is `qpos0`, so every joint sits at its
+  rest value and no door is half-open. The joint range and direction refinements can
+  rewrite ranges and signs, so the source's default pose is not always the released one.
 
-The camera geometry, framing, background and lighting are `simsure.render.views`' (the
-prior views' rig), imported rather than re-derived — they carry fixes (real extent from `geom_rbound` rather than
-`model.stat.extent` or geom origins, offscreen buffer size, headlight levels) that a
-second copy would lose. The one thing not reused is the `V0 az25` label burned into each
-tile: it exists so a VLM can name a view, and it has no business in a training image.
+Camera, framing, background and dark-object lift come from `simsure.render.views`, so
+they are defined once. No view label is drawn on the tiles: the prior views label
+their tiles so a VLM can name a view, which a training image does not need.
 """
 from __future__ import annotations
 
@@ -38,9 +34,9 @@ from simsure.render import views as pb
 
 #: Where each render goes, and what state it depicts.
 #:
-#: `images/` is the training condition and is the released asset. `images_as_shipped/` is
-#: the same four cameras on the baseline arm (the object as the source authored it, before
-#: any repair), kept because the pair is the evidence for the repair.
+#: `images/` is the released asset (what `simsure export --render` writes).
+#: `images_as_shipped/` is the same four cameras on the model before any refinement (the
+#: object as the source authored it), to compare the two.
 STATES = {
     "images": ("fixed/main", "the shipped asset: stable pose, default articulation"),
     "images_as_shipped": ("converted", "as PhysXVerse authored it: no repairs, so the "
@@ -50,8 +46,7 @@ STATES = {
 
 def open_qpos(model, qpos0) -> list[float]:
     """Every limited hinge/slide joint at the limit FARTHER from its rest value (the
-    "open" state renders); free/ball joints and unlimited joints
-    stay at rest."""
+    "open" renders). Free, ball and unlimited joints stay at rest."""
     import mujoco
     q = list(qpos0)
     for j in range(model.njnt):
@@ -82,7 +77,7 @@ def render_object(asset_dir: Path, out_dir: Path, *, state: str = "images",
     model.vis.headlight.specular[:] = 0.1
 
     data = mujoco.MjData(model)
-    # qpos0, untouched: the baked stable pose and every joint at its rest value.
+    # qpos0, untouched: the rest pose written into the MJCF, every joint at rest.
     mujoco.mj_forward(model, data)
     qpos0 = [float(x) for x in data.qpos]
 

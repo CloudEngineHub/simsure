@@ -25,7 +25,7 @@ Metric keys (lengths m, angles deg, times s, penetrations mm):
                                Speed and qacc are POINT-EQUIVALENT: a rotational
                                DOF's rate is multiplied by L, so m/s and rad/s never
                                mix. qacc_steps_above counts steps with
-                               that |qacc| > QACC_SUSTAINED_G * g. With a target
+                               |qacc| > QACC_SUSTAINED_G * g. With a target
                                joint, tail speed leaves its DOF out.
     t_last_moving_s            last time max|qvel| > REST_SPEED, from segment start
     energy_growth_frac         (peak - start) / max(|start|, peak KE)

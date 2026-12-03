@@ -1,5 +1,5 @@
-"""The README that ships inside an export, generated from its `release.json` (so its
-counts cannot drift from the data); the file list names what `simsure export` writes.
+"""The README written inside an export, generated from its `release.json` so its
+counts cannot drift from the data. The file list names what `simsure export` writes.
 """
 from __future__ import annotations
 

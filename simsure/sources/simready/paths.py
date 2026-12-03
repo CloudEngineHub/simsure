@@ -2,12 +2,14 @@
 (`[sources.simready]` / `[sources.palatial]` `root` and `cache`), per release
 (`[run] source`):
 
-* `simready` (default): NVIDIA `nvidia/simready-assets`, the git checkout.
+* `simready` (default): NVIDIA SimReady (HF `nvidia/simready-assets`).
 * `palatial`: Palatial NV Asset Library (HF `PalatialSim/palatial-nv-asset-library`), the
   same package layout (`<id>/simready_usd/<id>.usd`), read by the same adapter.
 
-* `root`: the package root, one dir per package (simready only).
-* `cache`: the staged source layout the ladder reads.
+Both are downloaded with `simsure fetch <release>`.
+
+* `root`: the package root, one dir per package.
+* `cache`: the staged source layout the refinement ladder reads.
 """
 from __future__ import annotations
 

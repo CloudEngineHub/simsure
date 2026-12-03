@@ -2,12 +2,12 @@
 
 The same calls the batch runners make per object, under the same wall-clock budgets
 (static tier `static_run._worker` with the kept model, dynamic tier `dynamic_run._worker`
-with the per-joint sweep, release model and kept ship, then `verdict.summarize` =
+with the per-joint sweep, release model and kept `ship` model, then `verdict.summarize` =
 `criteria.judge_object`). GRUtopia and Objaverse rigid get their runner's per-object
 budget (:func:`arm_budget_s`). A blown budget is a `timeout:` record, never a raise.
 
 Writes into ``out``: `static.json`, `dyn.json`, `summary.json` (the verdict row),
-`kept/` (the static tier's model) and `kept_ships/` (multi-joint ship + release models).
+`kept/` (the static tier's model) and `kept_ships/` (multi-joint `ship` + release models).
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ PRIOR_FILES = ("object_prior.json", "object_grounding.json", "object_travel.json
 
 
 def copy_with_priors(src: Path, dst: Path, prior_dir: Path) -> Path:
-    """A writable copy of the object dir ``src`` at ``dst`` with the shipped prior files
+    """A writable copy of the object dir ``src`` at ``dst`` with the released prior files
     beside it. ``src`` may be read-only (a shared stage): file modes are not copied and
     every dir is made user-writable, so the priors can be written and the copy deleted."""
     shutil.copytree(src, dst, symlinks=False, copy_function=shutil.copyfile)
@@ -45,7 +45,7 @@ def _dataset(source: str, stage_dir: Path | None):
 
 
 def _with_priors(stage_dir: Path | None, oid: str, prior_dir: Path, tmp: Path, ds) -> Path:
-    """A scratch stage root holding the staged object with the shipped prior files beside
+    """A scratch stage root holding the staged object with the released prior files beside
     it (the converter reads `<stage>/<oid>/object_prior.json` etc. as the release's own
     prior)."""
     src = Path(stage_dir) if stage_dir is not None else Path(ds.stage(oid, tmp / "src0"))
@@ -109,7 +109,7 @@ def refine(source: str, oid: str, arm: str, out: Path, *, static_only: bool = Fa
             atomic_json(out / "static.json", st)
             dy = None
             if not static_only:
-                # `kept_ships/`: the kept ship/release models of a multi-joint object
+                # `kept_ships/`: the kept `ship`/release models of a multi-joint object
                 progress.step(f"{arm}: dynamic checks (rollouts, per-joint sweep)")
                 dy = dynamic_run._worker((oid, None, tmp / "scratch_d", (arm,), perjoint, ds,
                                           out / "kept_ships"))
@@ -190,8 +190,8 @@ def refine_objaverse_rigid(uid: str, arm: str, out: Path, *, stage_dir: Path | N
     """One Objaverse rigid object (`refine.rigid_package.build.g4_rigid`): its rigid package
     -> ``arm`` -> both tiers -> the export verdict.
 
-    ``stage_dir``: a run root in the art_v2 layout (`work/<uid>/pkg_rigid/`, `route.json`,
-    `object_prior.json`; `intake/routes.json`), as `simsure stage objaverse_rigid` writes;
+    ``stage_dir``: a run root in the layout `simsure stage objaverse_rigid` writes
+    (`work/<uid>/pkg_rigid/`, `route.json`, `object_prior.json`; `intake/routes.json`);
     default `[sources.objaverse] work`. ``prior_dir``: prior files that replace the staged
     ones. Writes into ``out``: `g4.json` (the record, `release` = the verdict),
     `converted/<arm>/<uid>/` (the model) and `kept/<uid>/` (a verified/partial copy)."""

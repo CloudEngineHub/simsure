@@ -52,10 +52,9 @@ class EmitMixin:
         names ("Drawer" on a three-drawer dresser). Collapsing to one label would price
         an arbitrary drawer and leave the others on the geometric estimate.
 
-        Keeping every candidate lets each consumer resolve by what its answer means:
-
-        * a per-part **mass** for "Button" applies to every button (the same part
-          answered once), so `_to_labels` fans the value out (below);
+        Keeping every candidate lets each consumer resolve by what its answer means. A
+        per-part **mass** for "Button" applies to every button (the same part answered
+        once), so `_to_labels` fans the value out (below).
 
         `getattr`: the prior can be read from a Converter whose `meta` is not set yet
         (the tests build bare instances). No meta means no translation table, which
@@ -265,7 +264,7 @@ class EmitMixin:
             # spread across the hulls, so the inertia tensor still follows the geometry.
             # (Letting MuJoCo integrate `density=rho` over the solid hulls would be the
             # solid-volume model, far less accurate than the shell model, and would make
-            # the collider rung change mass too.)
+            # the collider repair change mass too.)
             hull_vols = [float(abs(hm.convex_hull.volume)) for hm in hms]
             vol_total = sum(hull_vols)
             part_mass = None

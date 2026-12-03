@@ -2,14 +2,14 @@
 
 A package is `<name>/{simready_usd/<root>.usd, simready_usd/payloads/..., .metadata/...}`.
 The root USD carries three engine variant sets on its default prim (`PhysX`, `MuJoCo`,
-`Newton`; PhysX is the one enabled as shipped). We read it with MuJoCo = Enabled and
-the other two Disabled: that is the payload NVIDIA ships for MuJoCo, and the gates run
+`Newton`; PhysX is the one enabled as released). We read it with MuJoCo = Enabled and
+the other two Disabled: that is the payload NVIDIA provides for MuJoCo, and the gates run
 in MuJoCo.
 
 What the MuJoCo variant declares (e.g. `appliance_dishwasher_a01`):
 
 * every mesh is its own collider, `physics:approximation = convexHull` (`MjcCollisionAPI`,
-  `mjc:inertia = convex`) -- one hull per mesh, which MuJoCo makes of any mesh geom;
+  `mjc:inertia = convex`): one hull per mesh, which MuJoCo makes of any mesh geom;
 * masses on the mesh (`PhysicsMassAPI`: mass, centre of mass, diagonal inertia, principal
   axes) and, for some bodies, again on the body prim; the bound physics material carries
   density, static/dynamic friction and restitution;

@@ -143,14 +143,14 @@ def emit_package(uid: str, out: Path, *, moving: list[str], parent_parts: list[s
     `part_faces.npz`). ``glb_path``: the object's GLB.
 
     In the package convention, which is raw glTF Y-up rotated Rx(+90) to Z-up (the one
-    `convert_authored` reads), scaled to metres. The up correction is not applied here: it is passed to `convert_authored(up_axis=...)`,
-    which re-stands the package before any collider is built -- applying it twice is
-    the easiest way to lay a cabinet back down.
+    `convert_authored` reads), scaled to metres. The up correction is not applied here.
+    It is passed to `convert_authored(up_axis=...)`, which re-stands the package before
+    any collider is built. Applying it twice is the easiest way to lay a cabinet back down.
 
     One visual file per part, each its own `<visual>` in its link. `convert_authored`
     makes one piece per visual file and S0 hulls each piece, so a single merged carcass
     file would make the whole carcass one convex hull at S0, swallowing its drawers and
-    doors -- not the PhysXVerse vanilla arm (a hull per part).
+    doors. That would not match the PhysXVerse S0 build (a hull per part).
 
     ``more``: further (moving parts, joint) pairs, each its own leaf link on the base
     (`leaf_2`, `joint_base_leaf_2`, ...). No part may be in two leaves or in
@@ -421,8 +421,8 @@ def stage(pkg_dir: Path, dst_root: Path, uid: str, *, up_raw=None, prior_dir: Pa
                 else:
                     # a flat-coloured part (glTF baseColorFactor, no image): PhysXVerse
                     # binds colour only through `atlas.png` + UVs, so without this every
-                    # such part would be default grey. A
-                    # 4x4 atlas of the part's colour, every UV at its centre.
+                    # such part would be default grey. A 4x4 atlas of the part's colour,
+                    # every UV at its centre.
                     uv = np.full((len(vp.vertices), 2), 0.5)
                     ovj._write_obj(d / f"{label}.obj", vp.vertices, vp.faces, uv)
                     (d / "atlas.png").write_bytes(_solid_png(vp.rgba))
@@ -500,7 +500,7 @@ def stage(pkg_dir: Path, dst_root: Path, uid: str, *, up_raw=None, prior_dir: Pa
         jrec.append({"authored": j["name"], "type": typ, "group": j["group"],
                      "parent_group": j["parent_group"], "labels": labels_of_group[j["group"]],
                      # the authoring run's review of this joint (verdict, reviewer,
-                     # confidence), carried for the J1 joint-review gate
+                     # confidence), carried as provenance
                      "review": ((meta or {}).get("joint_reviews") or {}).get(j["name"])})
     L.append("</robot>")
     (dst / f"{uid}.urdf").write_text("\n".join(L) + "\n")

@@ -125,7 +125,7 @@ def _is_hollow(m: trimesh.Trimesh) -> bool:
         # then sees distinct indices, and the artifact keeps its ratio of 2.000:
         #   dup verts, no UVs        24 faces -> 12,  ratio 2.000 -> 1.000  (caught)
         #   dup verts, distinct UVs  24 faces -> 24,  ratio 2.000 -> 2.000  (MISSED)
-        # PhysXVerse ships an atlas per part, so the textured case is the live one.
+        # PhysXVerse gives an atlas per part, so the textured case is the live one.
         d.merge_vertices(merge_tex=True, merge_norm=True)
         d.update_faces(d.unique_faces())          # drops re-wound duplicates too
         hull_area = float(d.convex_hull.area)
@@ -255,8 +255,8 @@ class HullMixin:
                 seed=0, budget_s=meshprep.coacd_budget_s(), **want)
         except meshprep.CoacdTimeout as e:
             # The refinement is an optional improvement on hulls we already have, so a
-            # timeout here costs nothing but the retry -- unlike the first pass, whose
-            # fallback is a cavity-filling convex hull. Kept distinguishable in the
+            # timeout here costs nothing but the retry. A first-pass timeout instead
+            # falls back to GSD hulls. Kept distinguishable in the
             # notes so the two are never counted as the same event.
             self.notes.append(f"part {part}: adaptive re-decomposition exceeded "
                               f"{e.budget_s:g}s; kept the original hulls")
@@ -460,8 +460,8 @@ def coacd_retry(hulls, m, part, carcass: bool, *, thicken: bool,
             budget_s=meshprep.coacd_budget_s())
     except meshprep.CoacdTimeout as e:
         # Like `_refine_hulls`, this retry is an improvement on hulls we already
-        # have, so a timeout costs only the retry -- unlike the first pass, whose
-        # fallback is a cavity-filling convex hull. Kept distinguishable in the
+        # have, so a timeout costs only the retry. A first-pass timeout instead
+        # falls back to GSD hulls. Kept distinguishable in the
         # notes so the two are never counted as the same event.
         notes.append(f"part {part}: thicken coarse retry exceeded {e.budget_s:g}s; "
                           f"kept the fine hulls ({before} wafer(s) remain)")

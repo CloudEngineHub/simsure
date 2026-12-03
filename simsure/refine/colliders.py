@@ -3,21 +3,21 @@
 On the objects that open only with `exclude`, the GSD fallback alone opens 4.6 %; with the
 carve 48 % at a 0.95 cover rule, 66 % at 0.85, 69 % with the carcass re-hull below.
 
-* :func:`gsd_hulls` — greedy split decomposition, the fallback when CoACD times out. Split
+* :func:`gsd_hulls`: greedy split decomposition, the fallback when CoACD times out. Split
   the worst piece by the axis plane (3 axes x 7 quantiles) that minimises the halves'
   summed hull volume, until no hull holds an empty sample deeper than 2 eps (empty =
   farther than eps from the surface and outside every closed component). A hull can
   therefore not fill a cavity thicker than ~eps. Deterministic, no wall-clock budget.
   It replaces `m.convex_hull`, which fills the cavity and holds the leaf shut.
-* :func:`gsd_carcass` — before the carve, re-hull with GSD every carcass part the leaf
-  runs into, or that fills a G4 cavity: CoACD hulls bridge the gap a drawer or door
-  moves through; GSD hulls stay on the surface, leaving the carve less to cut.
-* :func:`carve` — clip every leaf hull that touches a carcass hull anywhere on a dense q
+* :func:`gsd_carcass`: before the carve, re-hull with GSD every carcass part the leaf
+  runs into, or that fills a G4 cavity. CoACD hulls bridge the gap a drawer or door
+  moves through. GSD hulls stay on the surface, leaving the carve less to cut.
+* :func:`carve`: clip every leaf hull that touches a carcass hull anywhere on a dense q
   grid against the swept, grown carcass hulls, in the leaf frame. Kept only if the leaf's
   visual surface stays covered (`MIN_LEAF_COVER`) by a leaf collider at rest; slivers
   under G7's thickness floor are dropped. The closed pose is never moved: it is the
   asset's own articulation.
-* :func:`carve_carcass` — when the leaf carve is refused, the carcass gives way instead:
+* :func:`carve_carcass`: when the leaf carve is refused, the carcass gives way instead:
   its hulls are clipped clear of the leaf's swept hulls (its visual cover may drop
   `CARCASS_MAX_LOSS`), then the leaf is carved for what is left. Only when the leaf's
   own mesh pierces no carcass wall (:func:`visual_pierce`) and S1 does not read the
@@ -40,7 +40,7 @@ from simsure.core import thresholds as T
 
 try:
     import igl
-except Exception:                                   # noqa: BLE001 — optional, see Part
+except Exception:                                   # noqa: BLE001 (optional, see Part)
     igl = None
 
 #: clearance carved off the leaf (m)
@@ -48,7 +48,7 @@ CARVE_DELTA = 0.0015
 #: a carve is kept only if this share of the leaf's visual surface stays within the
 #: static band of a leaf collider. Visual surface, not hull volume: a hull spanning an
 #: empty gap loses volume without losing any leaf. 0.85 accepts up to 15 % of a door
-#: losing its collider; on the exclude-dependent objects 0.85 opens 59 %, 0.95 opens 40 %.
+#: losing its collider, and opens clearly more objects than 0.95 (module doc).
 MIN_LEAF_COVER = 0.85
 #: re-hull the carcass parts the leaf runs into (or that fill a G4 cavity) with GSD
 #: before carving (opens 66 -> 69 % of the exclude-dependent objects).
@@ -169,7 +169,7 @@ def _decompose(part: Part, max_hulls: int) -> list[np.ndarray]:
     return done + [h[2] for h in heap]
 
 
-#: `prim` arm (the agents' collider pipeline): boxes per connected component.
+#: `prim_release` arm: boxes per connected component.
 #: A part with more components than this keeps CoACD (returns None).
 PRIM_MAX_BOXES = 64
 #: box sides never thinner than this (m); the caller raises it with the object's size so
@@ -187,7 +187,7 @@ PRIM_MAX_PANELS = 24
 #: min box side as a share of the object's diagonal: 1.5x G7's wafer floor (0.2 %)
 PRIM_MIN_SIDE_REL = 0.003
 #: every box of a moving part shrinks by this per side (m): clearance at rest against
-#: the carcass, the agents' "small track clearances"
+#: the carcass
 PRIM_LEAF_INSET = 0.001
 
 
@@ -251,8 +251,8 @@ def _box(lo, hi, min_side, inset, T4=None):
 
 def prim_boxes(mesh: trimesh.Trimesh, max_boxes: int = PRIM_MAX_BOXES,
                min_side: float = PRIM_MIN_SIDE, inset: float = 0.0) -> list | None:
-    """Box colliders for one part, the pipeline refinement agents used on the leaf jams
-    the CoACD build cannot open.
+    """Box colliders for one part (`prim_release`), for leaves that jam on the CoACD
+    hulls.
 
     Per connected component (face adjacency): one box (axis-aligned in the part frame,
     oriented when the OBB is clearly tighter) when the component is solid; a hollow one
@@ -297,7 +297,7 @@ def prim_boxes(mesh: trimesh.Trimesh, max_boxes: int = PRIM_MAX_BOXES,
                     T4 = np.linalg.inv(to)
                     out.append(_box(-ext_o / 2, ext_o / 2, min_side, inset, T4))
                     continue
-            except Exception:                           # noqa: BLE001 — flat/degenerate set
+            except Exception:                           # noqa: BLE001 (flat/degenerate set)
                 pass
         out.append(_box(lo, hi, min_side, inset, T4))
     if len(out) > max_boxes:
@@ -729,7 +729,7 @@ def carve_carcass(asset: Path, delta=CARVE_DELTA, max_loss=None, split=True,
     """Clear the carcass hulls the leaf runs into of the leaf's swept hulls (the leaf is
     left whole). Kept if the carcass's visual cover drops by at most `max_loss` (default
     `CARCASS_MAX_LOSS`), and every other leaf it cut (a closed sibling on the
-    multi-joint ship; only with `siblings`) keeps `min_cover` of its own; the leaf carve
+    multi-joint model; only with `siblings`) keeps `min_cover` of its own; the leaf carve
     then cuts whatever is left. In place."""
     max_loss = CARCASS_MAX_LOSS if max_loss is None else max_loss
     asset = Path(asset)
@@ -914,7 +914,7 @@ def _carve(asset: Path, delta, min_cover, split=False, joint="j_target") -> dict
     thin = lambda h: np.ptp((h.vertices - h.vertices.mean(0))
                             @ np.linalg.svd(h.vertices - h.vertices.mean(0))[2][2]) < MIN_HULL_THICKNESS_M
     for lg, cgs in off.items():
-        # a sliver under G7's thickness floor is dropped, not shipped (G7 would fail it)
+        # a sliver under G7's thickness floor is dropped, not kept (G7 would fail it)
         edits[lg] = [h for h in _clip(J, lg, cgs, qs, world_c, delta, split) if not thin(h)]
     if all(not edits.get(g, [1]) for g in J.leaf_g):
         return {**rec, "kept": False, "reason": "the carve deletes every leaf collider"}
@@ -1160,7 +1160,7 @@ def exclude_geom_pairs(asset: Path, pairs: list[tuple[str, str]]) -> dict:
     body-level one would drop the leaf's real stops too). Every other collider keeps
     contype = conaffinity = 1; two geoms collide iff (contype_a & conaffinity_b) |
     (contype_b & conaffinity_a). One bit per touched geom group (`_bits_per_geom`),
-    else, past 31 groups, one bit per group of the smaller side (`_bits_bipartite`).
+    else, past 30 groups, one bit per group of the smaller side (`_bits_bipartite`).
     In place."""
     import mujoco
     asset = Path(asset)
@@ -1222,7 +1222,7 @@ def _sweep_hits(J: Joint, lnames: set, cnames: set, tol: float) -> float | None:
 
 def clear_rest_overlap(asset: Path, joints=None, tol=None, delta=CARVE_DELTA,
                        min_cover=MIN_LEAF_COVER) -> dict:
-    """No leaf-carcass collider pair may overlap at rest in a model that ships with
+    """No leaf-carcass collider pair may overlap at rest in a model built with
     MuJoCo's no-slip pass: no-slip makes that contact's friction hard, and the leaf then
     cannot move under any probe torque (most `release_v6` `will_not_open` failures are
     such rest overlaps, 0.8-24 mm, where the cover rule refused the carve). Per leaf
@@ -1325,7 +1325,7 @@ def _fixed_bodies(m) -> set[int]:
 def _hull_cut(V: np.ndarray, P: np.ndarray, delta: float):
     """Cut convex hull ``V`` (geom frame) clear of points ``P`` (same frame) with ONE
     plane normal to one of its own OBB axes, on the side that keeps the most volume.
-    (kept volume share, new hull) — (1.0, None) when no point is inside the hull."""
+    (kept volume share, new hull), or (1.0, None) when no point is inside the hull."""
     from scipy.spatial import ConvexHull
     lo, hi = V.min(0), V.max(0)
     P = P[np.all((P > lo) & (P < hi), axis=1)]      # AABB first: a sweep is ~1M points

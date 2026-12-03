@@ -1,4 +1,4 @@
-"""``object_prior.json`` — the VLM's look at an object, in independent blocks.
+"""``object_prior.json``: the VLM's look at an object, in independent blocks.
 
 The reader half: schemas, `load*`, the `*_of` accessors. The prompts and `ask*` calls
 are in `simsure.priors.author.object_prior`.
@@ -27,17 +27,16 @@ call answers better (see :func:`grounding_schema`).
                nearly everywhere. ``parts[*].mass_kg`` rides along optionally
                because a VLM mass is the one estimate that does not route through s.
 ``handle``     A part name, never a pixel click. Still gated downstream by
-               ``HANDLE_SIZE_RATIO`` — this says which part, not that it is usable.
+               ``HANDLE_SIZE_RATIO``: this says which part, not that it is usable.
 ``build``      Per part, ``solid`` or ``shell``. The mass model prices a
                solid part on its volume and a shell on area x gauge; a part with no
                answer keeps the shell model (`mass_model.part_volume`).
 ``material``   Per part, one class of `materials.MATERIALS` + confidence.
-               The density of a part whose source ships none; it beats the
+               The density of a part whose source gives none. It beats the
                converter's name / role guess (`Converter._density_spec`).
 ===========  ==================================================================
 
-Every block is independently omittable, following the ``materials`` precedent
-("omit a part when you cannot tell"): a block the model cannot answer, or answers
+Every block is independently omittable ("omit a part when you cannot tell"): a block the model cannot answer, or answers
 outside its closed set, is simply absent and the consumer keeps its existing
 default. Closed answer sets throughout: six labels are checkable, a free value is
 not.
@@ -127,7 +126,7 @@ _MOBILITY_ALIASES = {"wheeled": "wheels", "wheel": "wheels", "casters": "wheels"
 _ACTION_ALIASES = {"pick up": "pick_up", "lift": "pick_up",
                    "pull open": "pull_open_by_handle", "pull": "pull_open_by_handle",
                    "push": "push_open", "rotate": "turn", "twist": "turn"}
-#: Always offered as a part, so an object with no part names (GRScenes ships none)
+#: Always offered as a part, so an object with no part names (GRScenes gives none)
 #: can still be picked up whole. Not an invented part: it names no geometry subset.
 WHOLE_OBJECT = "whole object"
 _CLASS_ALIASES = {
@@ -174,7 +173,7 @@ _TRAVEL_ALIASES = {
 _TRAVEL_DEG = (0.05, 360.0)
 _TRAVEL_M = (0.0005, 3.0)
 
-#: metres — anything outside this is not an indoor object, it is a parse error
+#: metres. Anything outside this is not an indoor object: it is a parse error.
 _SIZE_M = (0.005, 30.0)
 _MASS_KG = (0.001, 5000.0)
 
@@ -285,14 +284,14 @@ def grounding_schema(parts: list[str] | None = None) -> dict:
 
 
 def travel_schema(parts: list[str] | None = None) -> dict:
-    """A schema for how far each moving part travels — one question, its own cache.
+    """A schema for how far each moving part travels: one question, its own cache.
 
     Keyed by part name, because "how far does it open" has no single answer for an
     object: a dishwasher's door swings 90 deg and its rack slides 40 cm. `map_of`
     returns only the parts the model answered, so an object it says nothing useful
     about falls through to the geometric heuristics unchanged.
 
-    Part keys are not closed by the schema — `map_of` validates values, not keys.
+    Part keys are not closed by the schema: `map_of` validates values, not keys.
     The consumer matches an answered name against the joint's own subtree part names
     (`convert.Converter._travel_prior_for`), so a hallucinated key simply never
     matches anything and costs nothing. That is weaker than an enum and it is why
@@ -422,13 +421,13 @@ def support_of(prior: dict | None) -> str:
 
 
 def grounding_of(prior: dict | None) -> str:
-    """``standing`` / ``unposed`` / ``mounted`` / ``unknown`` — the grounding axis.
+    """``standing`` / ``unposed`` / ``mounted`` / ``unknown``: the grounding axis.
 
     Read off :func:`support_of` through ``simsure.core.profiles.SUPPORT_TO_GROUNDING``.
     A record with no ``support`` but a legacy ``value`` is read as that value.
 
-    No prior at all is ``unknown``, which scores as ``standing`` and is tagged —
-    the gates keep running, nothing is hidden, and the rate stays recomputable once
+    No prior at all is ``unknown``, which scores as ``standing`` and is tagged.
+    The gates keep running, nothing is hidden, and the rate stays recomputable once
     the answer exists.
     """
     from simsure.core import profiles as _p
@@ -529,7 +528,7 @@ def height_m_of(prior: dict | None) -> float | None:
 
 
 def part_masses_of(prior: dict | None) -> dict[str, float]:
-    """``{part: kg}`` — a VLM mass, the only estimate that does not route through s."""
+    """``{part: kg}``: a VLM mass, the only estimate that does not route through s."""
     return {k: v["mass_kg"] for k, v in (_block(prior, "size").get("parts") or {}).items()
             if "mass_kg" in v}
 

@@ -30,7 +30,7 @@ def results_root() -> Path:
                            / "grutopia"))
 
 
-#: Bump with any change that makes an old shard incomparable — the frame, the mass
+#: Bump with any change that makes an old shard incomparable: the frame, the mass
 #: model, the staged geometry (`fetch.STAGE_VERSION`), or the arm set. 2: joints are
 #: staged through body0's world transform (`fetch.STAGE_VERSION` 2).
 RUN_VERSION = "v2"
@@ -58,7 +58,7 @@ def run_one(o: cat.Obj, arms: list[str], src: ar._Source, *,
     (`core.arms.RELEASE_ARM`) is copied to ``<keep_models>/<key>`` when it loaded with
     colliders, before scratch is deleted, so the dataset export reads it instead of
     re-converting. The rule and the copy are `verify.mujoco.static_tier`'s. ``keep_root``:
-    where the release arm's ship and release models are kept (`release_model.keep_ship`)."""
+    where the release arm's `ship` and release models are kept (`release_model.keep_ship`)."""
     from simsure.core import taxonomy
     from simsure.refine.convert import build as CB
     from simsure.verify.mujoco.static_tier import keep_model, keeps_model
@@ -147,7 +147,7 @@ def run_one(o: cat.Obj, arms: list[str], src: ar._Source, *,
                 v.get("from") for v in (info.get("mass_source_parts") or {}).values()))
 
             # The same call as the PhysX-family tier, per arm, for rigid objects too: rigid
-            # objects need G1/G6, and a repair rung's A6/A8 options (`probe_kwargs`) must
+            # objects need G1/G6, and a repair step's A6/A8 options (`probe_kwargs`) must
             # reach the probe.
             if dynamic_tier:
                 from simsure.verify.mujoco import dynamic

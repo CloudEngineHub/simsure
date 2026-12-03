@@ -1,11 +1,12 @@
 """An authored MuJoCo MJCF -> the asset-dir layout the gates read, physics untouched.
 
-`generic_urdf` rebuilds colliders and masses with the ladder; this does not. It renames
+The `generic_urdf` source rebuilds colliders and masses with the refinement steps. This
+module does not. It renames
 and re-files, so every gate runs on exactly the colliders, masses, inertias, friction,
 contact parameters and joint dynamics the author wrote. What it changes, and why:
 
 * **Names the gates key on.** Root body -> ``base``; the target joint -> ``j_target``
-  (the hinge/slide whose subtree is heaviest, non-spinners first: the corpus's
+  (the hinge/slide whose subtree is heaviest, non-spinners first: the converter's
   `pick_target` needs part semantics we do not have); other hinge/slides -> ``j_<k>``.
   Visual geoms (contype = conaffinity = 0) -> ``<body>_v<k>_vis``, with a body-frame OBJ
   of each at ``meshes/<name>.obj`` for G4's cavity test; colliders -> ``<body>_c<k>``.
@@ -23,7 +24,7 @@ contact parameters and joint dynamics the author wrote. What it changes, and why
   their own), keyframes, actuators, sensors, tendons, equality constraints (an actuator
   or a weld holding a door shut is not the object), `gravcomp`, and worldbody geoms (a
   floor of the author's would sit inside ours).
-* **Options:** `filterparent` disabled, as every converter build ships (parent-child
+* **Options:** `filterparent` disabled, as in every converter build (parent-child
   contact is live: a jammed hinge must show). Gravity, wind, medium density/viscosity
   and the enable flags go back to MuJoCo defaults; the solver, integrator, cone and
   timestep are kept.
@@ -188,12 +189,12 @@ def _body_frame_mesh(m, g: int):
 def canonicalise(mjcf: str | Path, out: str | Path, oid: str, *,
                  prior_dir: str | Path | None = None, info_from: str | Path | None = None,
                  meta: dict | None = None) -> dict:
-    """Write the canonical ship to ``out`` (`model.xml`, `meshes/`, `convert_info.json`,
+    """Write the canonical model to ``out`` (`model.xml`, `meshes/`, `convert_info.json`,
     maybe `model_noexclude.xml`, `canon.json`). Returns `canon.json`'s dict.
 
     ``prior_dir`` = the dir holding the object's `object_prior.json` (profile:
     standing/mounted/loose); ``info_from`` = a `convert_info.json` to take the same
-    prior fields from (a shipped corpus model); with both, a prior in ``prior_dir`` wins.
+    prior fields from (a released model); with both, a prior in ``prior_dir`` wins.
     ``meta`` = object_name/category.
     """
     mjcf, out = Path(mjcf).resolve(), Path(out)

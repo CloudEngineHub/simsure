@@ -21,7 +21,7 @@ from simsure.verify.mujoco.dynamic import profile_record, run_asset
 def run_one(oid: str, stratum: str, scratch: Path, arms, *,
             perjoint: bool = True,
             dataset=None, keep_root: Path | None = None) -> dict:
-    """Every gate on one object, in every arm — per asset AND per joint.
+    """Every gate on one object, in every arm: per asset AND per joint.
 
     ``perjoint`` is on by default. `pick_target` still names the joint the per-asset
     gates and the clips use, because it names the joint a person cares about; the sweep
@@ -29,7 +29,7 @@ def run_one(oid: str, stratum: str, scratch: Path, arms, *,
     must never share a table. The sweep runs only on multi-articulation objects; it
     builds the object once per arm (+ one variant per articulation) and has no cap:
     every joint is driven or listed as a failed build. ``dataset``: a source name or a
-    `sources.base.Dataset`. ``keep_root``: where the release arm's ship and release
+    `sources.base.Dataset`. ``keep_root``: where the release arm's `ship` and release
     models are kept (`release_model.keep_ship`; None = not kept).
     """
     from simsure.sources import base as datasets
@@ -126,8 +126,8 @@ def run_one(oid: str, stratum: str, scratch: Path, arms, *,
                 r["vlm_size_used"] = bool(vs.get("used"))
                 r["vlm_size_ratio"] = vs.get("ratio")
                 # ...and whether the prior moved any part's mass. Without it a dynamic
-                # delta at the prior's rung cannot be told from noise: the arm says the
-                # rung was on, this says it found something to change.
+                # delta cannot be tied to the prior: the arm says the prior was on,
+                # this says it found something to change.
                 #
                 # `_n`, not `vlm_prior_parts`: the static record keeps that name for the
                 # list, and one name must not mean a list in one tier and a count in another.
@@ -139,7 +139,7 @@ def run_one(oid: str, stratum: str, scratch: Path, arms, *,
                 # `hollow`: was the leaf carve kept, its cover, and why not
                 # (convert_info.json is deleted with the scratch dir).
                 r["leaf_carve"] = info.get("leaf_carve")
-                # S10: count and both directions. See `static_tier._record_arm`: the decomposed
+                # CoACD volume: count and both directions. See `static_tier._record_arm`: the decomposed
                 # volume can land either side of the whole-part hull, so a count alone
                 # cannot distinguish inert from lighter from heavier.
                 cv = info.get("coacd_volume_parts") or []
@@ -150,7 +150,7 @@ def run_one(oid: str, stratum: str, scratch: Path, arms, *,
                 r["coacd_volume_heavier"] = sum(
                     1 for c in cv
                     if isinstance(c.get("ratio"), (int, float)) and c["ratio"] > 1.0)
-                # the volume diagnostic, aggregated — the scratch dir is deleted below,
+                # the volume diagnostic, aggregated. The scratch dir is deleted below,
                 # so anything not lifted here does not survive the run
                 from collections import Counter as _C
                 vts = info.get("volume_terms") or []
@@ -198,8 +198,8 @@ def object_budget_s(arms) -> int:
 
     Not derived from the convert budget (`run.budgets.convert_s`, per convert): this tier
     does one convert per DOF trial per arm, so any multiple of it is too long to bind.
-    Instead it is set from measured per-object times (on a 500-object verification run the
-    16-arm ladder took median 208 s, max 2,265 s): `PER_ARM_BUDGET_S` * 16 = 3,600 s is
+    Instead it is set from measured per-object times (on a 500-object verification run
+    with 16 arms, an object took median 208 s, max 2,265 s): `PER_ARM_BUDGET_S` * 16 = 3,600 s is
     ~1.6x that max. The floor covers one-arm runs, where a single cold CoACD arm (no hull
     cache) is the expensive case.
 
@@ -253,7 +253,7 @@ def main(argv: list[str] | None = None) -> int:
     def worker(oid: str, scratch: Path) -> dict:
         from simsure import config
         # no stratified sample here: the category decides A3's class (stratum None);
-        # the ship/release models are kept under `[run] keep_models`
+        # the `ship`/release models are kept under `[run] keep_models`
         return _worker((oid, None, scratch, arms, not a.no_perjoint, a.source,
                         config.load().run.keep_models))
 

@@ -1,4 +1,5 @@
-"""Detached lid variant (a v8 step): build ``model_detached.xml`` and test it.
+"""Detached lid variant (one of the final steps, `refine.finalize`): build
+``model_detached.xml`` and test it.
 
 Writer (:func:`write_detached`): from the released ``model.xml``, the lid's joint is
 replaced by a ``<freejoint>``; the lid subtree becomes a top-level body placed at its
@@ -72,7 +73,7 @@ def _bits(model, geoms) -> int:
 
 def _uncarve(root: ET.Element, lid: ET.Element, meshdir: Path) -> dict:
     """Swap the lid's carved hulls back to the uncarved ones. The carve (the
-    ``leaf_carve`` repair) trims a moving part's hull where it overlaps the carcass at the
+    ``leaf_carve`` record) trims a moving part's hull where it overlaps the carcass at the
     closed pose -- for a lid that is the very surface it rests on. The split pieces
     ``<h>_s<k>`` of a carved hull ``<h>`` are dropped and their mass goes back on ``<h>``."""
     meshes = {e.get("name"): e for e in root.iter("mesh") if e.get("name")}

@@ -110,7 +110,7 @@ class BuildLog:
     mixins (and the Objaverse ladder, `rigid_package.ladder`) and copied into
     `convert_info.json` under the same names. Never an input to the build."""
 
-    #: `prim` arm: per part, boxes emitted, or "coacd" when it had too many components
+    #: `prim_release` arm: per part, boxes emitted, or "coacd" when it had too many components
     prim_parts: list[dict] = field(default_factory=list)
     #: parts whose CoACD decomposition visibly failed and was re-run
     adaptive_refined: list[dict] = field(default_factory=list)
@@ -118,7 +118,7 @@ class BuildLog:
     #: repair log; see CAVITY_UNRECOVERABLE.
     cavity_filled: list[dict] = field(default_factory=list)
     #: What actually set the metric scale, and what the prior would have set. Recorded
-    #: even when it changed nothing, because "the rung was inert" and "the rung never
+    #: even when it changed nothing, because "the step was inert" and "the step never
     #: ran" are the two readings that must stay distinguishable.
     vlm_size: dict = field(default_factory=dict)
     #: Parts CoACD could not decompose inside its wall-clock budget (or crashed on),
@@ -136,7 +136,7 @@ class BuildLog:
     residual_wafers: list[dict] = field(default_factory=list)
     #: Per-part volume terms (see `_volume_terms`). A diagnostic, not a repair.
     volume_terms: list[dict] = field(default_factory=list)
-    #: Per joint, what the `frictionloss` rung sized and from which term. Recorded
+    #: Per joint, what the `frictionloss` repair sized and from which term. Recorded
     #: rather than inferred: `tau_g` is exactly 0 on a horizontal slide and on a truly
     #: vertical hinge (about a quarter of articulated objects), so which term supplied
     #: the scale is the thing a reader needs to see.
@@ -145,7 +145,7 @@ class BuildLog:
     #: `{label: {"name", "build": solid|shell, "from": vlm|default, "branch": hull|shell}}`.
     mass_build_parts: dict[str, dict] = field(default_factory=dict)
     #: per priced part, where its density came from (`_density_spec`): `source` (the
-    #: dataset ships a density), `source_material` (no density, a declared material
+    #: dataset gives a density), `source_material` (no density, a declared material
     #: word), `vlm_material` (the prior's part material), `name_guess` (part name / role
     #: / category), `default` (none of those); `vlm_mass` when the prior's part mass then
     #: replaced the mass
@@ -206,7 +206,7 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
         self.target_dof_index = target_dof_index
         self.n_articulations_total = 0
         self.n_dof_trials_total = 0
-        #: `prim` arm (`PRIM_ARMS`): box colliders per connected component
+        #: `prim_release` arm (`PRIM_ARMS`): box colliders per connected component
         self.prim_colliders = bool(prim_colliders)
         self.prim_sweep: dict | None = None
         #: the VLM prior's overall height, cached. `None` is a real answer
@@ -219,7 +219,7 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
         #: either: the sweep knob, default 1.0 = the sizing in `FRICTIONLOSS_K_GRAVITY` /
         #: `FRICTIONLOSS_K_FLOOR`. It scales both so a sweep cannot silently
         #: re-proportion the two populations against each other.
-        #: Inert unless `frictionloss` is on, so an arm that sets it without the rung
+        #: Inert unless `frictionloss` is on, so an arm that sets it without that repair
         #: changes nothing.
         self.frictionloss_k = float(frictionloss_k)
         #: The VLM prior: an external per-part mass/size answer, keyed by the finaljson
@@ -308,7 +308,7 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
             # the carve moved the leaf's AABBs after the in-build range-floor pass
             info = json.loads((self.out / "convert_info.json").read_text())
         if not self.multi_joint:
-            # a multi-joint ship is finished by `multijoint.build`, which applies it
+            # a multi-joint release model is finished by `multijoint.build`, which applies it
             info = self.apply_lid_mode(self.out) or info
         return info
 
@@ -346,7 +346,7 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
         post_origin)."""
         target_art = self.pick_target(arts) if self.target_index is None \
             else arts[min(self.target_index, len(arts) - 1)]
-        #: which articulation this build drives (`multijoint.build` reuses the ship as
+        #: which articulation this build drives (`multijoint.build` reuses this build as
         #: that articulation's variant instead of converting the same thing twice)
         self.picked_articulation = arts.index(target_art)
         target = self.pick_dof(target_art, driven=True)
@@ -575,8 +575,8 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
             order = self._leaf_joints if self.multi_joint and self.carve_all_leaves \
                 else ["j_target"]
             try:
-                # `prim`: keep the panel boxes; the carcass GSD re-hull would replace them
-                # with the dense hulls the arm exists to avoid
+                # `prim_release`: keep the boxes. The carcass GSD re-hull would replace them
+                # with the dense hulls the arm exists to avoid.
                 recs = colliders.carve_leaves(
                     self.out, order, carcass=False if self.prim_colliders else None,
                     gsd_max_hulls=self.gsd_max_hulls)
@@ -650,11 +650,11 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
 
         # `frictionloss` last of all, after the rest pose. The friction is sized from
         # `qfrc_bias` at rest, which is gravity resolved onto the DOF, so it depends on
-        # the pose the rest-pose step just set. Gated, so an arm without the rung pays
+        # the pose the rest-pose step just set. Gated, so an arm without the repair pays
         # nothing.
         if self.repairs.frictionloss:
             xml = self.out / "model.xml"
-            # The no-slip pass this rung writes makes a rest leaf-carcass overlap a lock;
+            # The no-slip pass this repair writes makes a rest leaf-carcass overlap a lock;
             # cleared first, so the friction is sized on the final geometry.
             self.rest_overlap_cleared = clear_rest_overlap(self.out, self.repairs)
             xml.write_text(self._joint_resistance(xml.read_text()))
@@ -682,8 +682,8 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
         """`convert_info.json`: what this build did and why."""
         leaf_group = b.leaf_group
         # TODO(hack): `mode`, `coacd_volume_parts`, `shipped_collider_*`,
-        # `leaf_carcass_contact` and `joint_tune` are written as constants (their research
-        # arms are gone) — kept so records stay byte-identical with the equivalence
+        # `leaf_carcass_contact` and `joint_tune` are written as constants (the arms that set
+        # them are not in this repo) — kept so records stay byte-identical with the equivalence
         # reference outputs — drop the keys — at the next record-schema bump.
         info = {
             "name": self.name,
@@ -703,7 +703,7 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
             "object_extent_m": self._object_extent_m(),
             # Whether the relaxed degeneracy floor is armed on this asset. `extent_m`
             # above is a declared fact and stays on every record, but using it to move
-            # the floor the probe scores with belongs to `degenerate_range`, so the
+            # the floor the probe scores with belongs to the `joint_range` repair, so the
             # probe must not relax the floor on a vanilla arm.
             "degenerate_floor_relaxed": bool(self.repairs.joint_range),
             "target_joint": "j_target",
@@ -720,10 +720,10 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
             "range_widened": self.range_widened,
             "axis_sign": getattr(self, "axis_sign", None),
             # `joint_direction`: per joint, the inward reading (`s1_inward`) both ways and which won
-            # (None = rung off). `axis_sign` and the range above already include it.
+            # (None = repair off). `axis_sign` and the range above already include it.
             "joint_direction_pick": self.direction_pick,
             # Whose annotation the verdict rests on. `declared_direction` is read from
-            # the shipped URDF limits alone; `range_is_ours` is true wherever we
+            # the source URDF limits alone; `range_is_ours` is true wherever we
             # supplied or widened the range, which includes the +/-180 fallback that
             # applies on every arm including vanilla. `opposite_travel` is what the
             # annotation permits the other way, and is what stops the direction flip
@@ -799,7 +799,7 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
             # joint's was cleared (leaf_carve | carcass_carve | contact_bits | none)
             "rest_overlap_cleared": self.rest_overlap_cleared,
             # every part where the coarse retry was tried, with the wafer counts
-            # either side and why it was kept or dropped. An empty list means the rung
+            # either side and why it was kept or dropped. An empty list means the repair
             # was off OR no part produced a wafer; `accepted` separates a firing that
             # helped from one that did not.
             "coacd_retried": self.log.coacd_retried,
@@ -844,7 +844,7 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
             # Not `sum(group_mass)`: that is the mass we assigned, while this is the
             # mass MuJoCo ended up with.
             "total_mass_kg": round(float(mo.body_subtreemass[0]), 4),
-            # The source's own object mass, where it ships one, beside the one
+            # The source's own object mass, where it gives one, beside the one
             # this build computed. None on PhysXVerse (mass=1.0 placeholders);
             # a real figure on UniPhys. Where present it sets the total; see
             # `Converter.declared_mass`.
@@ -955,9 +955,9 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
         # a rigid prop has no joint friction to size, so the rest pose can come last
         self._apply_rest_pose()
         # TODO(hack): `mode`, `coacd_volume_parts`, `shipped_collider_*` and `joint_tune`
-        # are written as constants (their research arms are gone) — kept so records stay
-        # byte-identical with the equivalence reference outputs — drop the keys — at the
-        # next record-schema bump.
+        # are written as constants (the arms that set them are not in this repo) — kept
+        # so records stay byte-identical with the equivalence reference outputs — drop
+        # the keys — at the next record-schema bump.
         info = {
             "name": self.name,
             "source": self.release,
@@ -997,7 +997,7 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
             # joint's was cleared (leaf_carve | carcass_carve | contact_bits | none)
             "rest_overlap_cleared": self.rest_overlap_cleared,
             # every part where the coarse retry was tried, with the wafer counts
-            # either side and why it was kept or dropped. An empty list means the rung
+            # either side and why it was kept or dropped. An empty list means the repair
             # was off OR no part produced a wafer; `accepted` separates a firing that
             # helped from one that did not.
             "coacd_retried": self.log.coacd_retried,
@@ -1034,7 +1034,7 @@ class Converter(SourceMixin, MassMixin, FrameMixin, JointMixin, HullMixin, EmitM
             "joint_resistance": self.log.joint_resistance,
             "masses_kg": {k: round(v, 3) for k, v in self.group_mass.items()},
             "total_mass_kg": round(float(mo.body_subtreemass[0]), 4),
-            # The source's own object mass, where it ships one, beside the one
+            # The source's own object mass, where it gives one, beside the one
             # this build computed. None on PhysXVerse (mass=1.0 placeholders);
             # a real figure on UniPhys. Where present it sets the total; see
             # `Converter.declared_mass`.

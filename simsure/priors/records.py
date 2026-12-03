@@ -10,7 +10,7 @@ and the call sites never learn which backend answered:
 
     ``answer(views: Path, prompt: str, schema: dict) -> dict | None``   (None = no answer)
 
-Backends: `AgentBackend` (the default — writes the prompt, reads back the JSON an
+Backends: `AgentBackend` (the default: it writes the prompt and reads back the JSON an
 agent leaves) and `AnthropicBackend` (the API path). A new vendor is a new backend
 class and nothing else: the schema, the validator, the cache and the record live here
 and none of them mentions a vendor.
@@ -18,11 +18,11 @@ and none of them mentions a vendor.
 Two things live here rather than in the backends, because they make answers
 comparable across models:
 
-* The validator (:func:`validate`) — declarative, closed answer sets only, and a
+* The validator (:func:`validate`): declarative, closed answer sets only, and a
   malformed answer is an abstention, not a crash. Every block is independently
-  omittable; a block whose required field is missing or out of set is simply absent
+  omittable. A block whose required field is missing or out of set is simply absent
   from the record, and the consumer falls through to its existing default.
-* The record — every cached answer stores which backend and which model version
+* The record: every cached answer stores which backend and which model version
   produced it, so a corpus mixing backends stays attributable.
 
 Caching: key = ``oid + views hash + schema version``. An existing record is never
@@ -56,7 +56,7 @@ _MAX_TEXT = 400
 
 
 # --------------------------------------------------------------------------- #
-# 1. schema descriptors — declarative, so the validator is backend-independent
+# 1. schema descriptors: declarative, so the validator is backend-independent
 # --------------------------------------------------------------------------- #
 def make_schema(name: str, version: int, blocks: dict[str, dict], *,
                 prompt_file: str, answer_file: str, record_file: str,
@@ -74,15 +74,15 @@ def make_schema(name: str, version: int, blocks: dict[str, dict], *,
         {"list_of": {subfield: spec}}                           # [{part, action}, ...]
 
     Closed answer sets are the point: an ``enum`` is checkable and a free string is
-    not, which is the same argument the orientation plan makes about quaternions.
+    not.
 
     The three file names are the **agent file contract**: where the prompt is written,
     where a hand-written answer is read from, and where the validated record with its
-    provenance is stored. They are deliberately three different files — a record that
+    provenance is stored. They are deliberately three different files: a record that
     doubled as the agent's answer file would read its own output back as an answer.
 
-    ``validator`` overrides the declarative check for schemas that are not block-shaped
-    (the legacy joint prior); it gets ``(answer, schema)`` and returns ``(blocks, problems)``.
+    ``validator`` overrides the declarative check for schemas that are not block-shaped.
+    It gets ``(answer, schema)`` and returns ``(blocks, problems)``.
     """
     return {"name": name, "version": int(version), "blocks": blocks,
             "prompt_file": prompt_file, "answer_file": answer_file,
@@ -196,7 +196,7 @@ def _check_field(val: Any, spec: dict) -> tuple[Any, str | None]:
         if not out:
             return None, "; ".join(probs) or "no usable entries"
         return out, None
-    # free text — length-capped, never load-bearing
+    # free text: length-capped, never load-bearing
     s = str(val).strip()
     if not s:
         return None, "empty"
@@ -207,9 +207,8 @@ def validate(answer: dict, schema: dict) -> tuple[dict, list[str]]:
     """(usable blocks, problems). **Never raises.**
 
     A block survives only if every ``required`` field of it is present and in set;
-    otherwise the block is dropped and the consumer falls through to its default —
-    the ``materials`` precedent ("omit a part when you cannot tell"), applied to a
-    whole answer. A fully malformed answer yields ``({}, [...])``, which is an
+    otherwise the block is dropped and the consumer falls through to its default
+    (the rule "omit a part when you cannot tell", applied to a whole answer). A fully malformed answer yields ``({}, [...])``, which is an
     abstention, not an exception.
     """
     if schema.get("validator") is not None:
@@ -319,7 +318,7 @@ def _fold_maps(answer: dict, schema: dict) -> dict:
 
 
 # --------------------------------------------------------------------------- #
-# 3. cache + provenance — the part that makes two backends' answers comparable
+# 3. cache + provenance: the part that makes two backends' answers comparable
 # --------------------------------------------------------------------------- #
 def views_hash(views: str | Path) -> str:
     """Content hash of the rendered views. Re-rendering the object re-asks."""
@@ -390,7 +389,7 @@ def record_is_stale(record: dict | None, schema: dict,
 
 
 def provenance(record: dict | None) -> str:
-    """``"<backend>:<model version>"`` — the one string a report must carry.
+    """``"<backend>:<model version>"``: the one string a report must carry.
 
     The backend is not prefixed blindly: `model_version()` may already return
     `local:Qwen/Qwen3-VL-8B-Instruct` or `agent:undeclared`.

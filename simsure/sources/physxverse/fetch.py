@@ -1,7 +1,7 @@
 """Read PhysXVerse off HuggingFace without downloading all 113 GB.
 
 The release is three 40 GiB *byte splits* of a single zip (``merge.sh`` cats them),
-not independent shards -- so there is no small piece to grab. But HF serves HTTP
+not independent shards. So there is no small piece to grab. But HF serves HTTP
 range requests, so we treat the parts as one virtual file, let :mod:`zipfile` read
 the central directory (~41 MB), and pull only the entries we want.
 
@@ -30,11 +30,9 @@ PARTS = [
 TOTAL = sum(size for _, size in PARTS)
 ROOT = "physxverse"
 
-#: If the three split parts are already on disk, read them instead of the network: a
-#: corpus run touches all 8,722 objects, which over HTTP is tens of thousands of range
-#: requests.
-#: `[sources.physxverse] parts`; default
-#: `<cache root>/parts/physxverse`.
+# If the three split parts are already on disk, read them instead of the network. A
+# corpus run touches all 8,722 objects, which over HTTP is tens of thousands of range
+# requests. The dir is `[sources.physxverse] parts`, default `<cache root>/parts/physxverse`.
 def local_parts_dir() -> Path:
     from simsure.sources import _roots
     return Path(_roots.get("physxverse", "parts", _roots.cache_root() / "parts" / "physxverse"))
@@ -46,14 +44,14 @@ def local_parts_available(d: Path | None = None) -> bool:
                for name, size in PARTS)
 
 
-#: Shared cache of *raw* staged objects — the URDF, finaljson and per-part OBJ/MTL/PNG
-#: exactly as the archive stores them. Nothing converted lives here.
-#:
-#: The archive is immutable and addressed by object id, so the extraction (~98 zip
-#: entries per object) is pure: cache it once, read it many times.
-#:
-#: `[sources.physxverse] cache`; "off" disables it and
-#: stages per run. Default `<cache root>/raw/physxverse`.
+# Shared cache of *raw* staged objects: the URDF, finaljson and per-part OBJ/MTL/PNG
+# exactly as the archive stores them. Nothing converted lives here.
+#
+# The archive is immutable and addressed by object id, so the extraction (~98 zip
+# entries per object) is pure: cache it once, read it many times.
+#
+# Set by `[sources.physxverse] cache` ("off" stages per run). Default
+# `<cache root>/raw/physxverse`.
 
 #: bump to invalidate every cached PhysXVerse stage
 STAGE_VERSION = 1
@@ -83,7 +81,7 @@ class RemoteSplitZip(io.RawIOBase):
 
     Implements ``readinto`` (not ``read``): ``BufferedReader`` dispatches through
     it, and a plain ``read`` override leaves ``RawIOBase.readinto`` raising
-    ``NotImplementedError``. Wrap in ``BufferedReader`` -- ``BufferedRandom``
+    ``NotImplementedError``. Wrap in ``BufferedReader``: ``BufferedRandom``
     rejects a non-writable stream.
     """
 
@@ -222,7 +220,7 @@ class LocalSplitZip(io.RawIOBase):
 
 
 def open_archive(prefer_local: bool = True):
-    """(ZipFile, raw) over the archive — local parts if we have them, else HTTP."""
+    """(ZipFile, raw) over the archive: local parts if we have them, else HTTP."""
     raw = LocalSplitZip() if (prefer_local and local_parts_available()) else RemoteSplitZip()
     return zipfile.ZipFile(io.BufferedReader(raw, buffer_size=1 << 20)), raw
 
@@ -255,7 +253,7 @@ def bulk_read_prefix(prefix: str, suffix: str = "") -> dict[str, bytes]:
 
 
 def load_index() -> tuple[dict[str, dict], dict[str, str]]:
-    """(finaljson by object id, URDF text by object id) -- ~14 MB of traffic."""
+    """(finaljson by object id, URDF text by object id): ~14 MB of traffic."""
     raw_json = bulk_read_prefix(f"{ROOT}/finaljson/", ".json")
     raw_urdf = bulk_read_prefix(f"{ROOT}/urdf/", ".urdf")
     meta = {Path(k).stem: json.loads(v) for k, v in raw_json.items()}
@@ -290,7 +288,7 @@ def fetch_object(oid: str, out_dir: Path) -> Path:
     # A stage that extracted nothing usable must fail, not return a directory the
     # caller will trip over later: under concurrency this can return having written no
     # finaljson, and the missing file would surface inside the converter, attributed to
-    # the wrong arm. `dynamic_run.run_one` wraps this call and records a `stage:` error.
+    # the wrong arm. `runner.dynamic_run.run_one` wraps this call and records a `stage:` error.
     meta = dest / f"{oid}.json"
     if not meta.exists():
         raise FileNotFoundError(

@@ -36,7 +36,7 @@ def convert_authored(package_dir, out_dir, *, arm: str | None = None,
     own visual mesh as a convex-hull collider, and the `coacd` repair decomposes it.
 
     Args:
-      package_dir: the authored package (`pa_urdf/`: `model.urdf`, `meshes/part_N.glb`,
+      package_dir: the authored package (`model.urdf`, `meshes/part_N.glb`,
         `part_materials.json`), or the URDF file itself.
       out_dir: where the asset is written (created fresh; an existing one is replaced).
       arm: a named or custom arm (`core.arms.arm_repairs`); None = S0, the asset as
@@ -45,10 +45,10 @@ def convert_authored(package_dir, out_dir, *, arm: str | None = None,
       up_axis: raw-GLB-frame up answer (`"+X".."-Z"` or a 3-vector). The package is
         already glTF-Y-up -> Z-up, so `"+Y"` / `None` is a
         no-op; anything else re-stands the whole package -- meshes, pivot and axis --
-        before any collider is built. (Its scale came from `prep_glb`'s max extent,
-        which a rotation does not change.)
+        before any collider is built. (Its scale came from the max extent, which a
+        rotation does not change.)
       prior_dir: directory holding `object_prior.json`; default the package's parent
-        (the author run dir) when one is there. Read for grounding fields on every
+        (the object's work dir) when one is there. Read for grounding fields on every
         arm.
       joint_override: URDF joint name to articulate (default: `_pick_authored_target`).
       rigid: ignore every joint and emit one body on a freejoint (`Rigid-*`).
@@ -144,7 +144,7 @@ def convert_authored(package_dir, out_dir, *, arm: str | None = None,
     # every arm; live contact decides what the leaf hits. `authored_limit_trim: None`
     # records the choice.
     # TODO(hack): `scale_rescale` (always 1) and `vlm_size` (always {}) are constants
-    # (the prior-height rescale went with the `vlm_prior` repair) — kept so records stay
+    # (the prior-height rescale is not in this repo) — kept so records stay
     # byte-identical with the equivalence reference outputs — drop the keys — at the next
     # record-schema bump.
     extra = {"source": "objaverse_author", "from": str(src), "package_dir": str(src),

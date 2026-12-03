@@ -2,7 +2,7 @@
 
 Mirrors `sources.physxverse.fetch.stage_object`, including its completion contract: the
 marker is written last into a private temp directory that is then renamed into place, and
-the recorded file count is checked on read — a stage cut short by a dropped range request
+the recorded file count is checked on read. A stage cut short by a dropped range request
 must not be served to every later run as complete.
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ from simsure.sources.grutopia import catalog as cat
 from simsure.sources.grutopia.usd_source import stage_usd
 
 STAGE_MARKER = ".staged.json"
-#: Bump to invalidate every cached object -- any change to `usd_source` that alters
+#: Bump to invalidate every cached object: any change to `usd_source` that alters
 #: the emitted geometry, axes, pivots or scale.
 #:
 #: 2: joint pivots and axes are taken through body0's local-to-world transform (raw
@@ -24,10 +24,11 @@ STAGE_MARKER = ".staged.json"
 #: wrong pivots and axes. See `usd_source._joints`.
 STAGE_VERSION = 2
 
-#: Shared cache of staged objects (urdf + finaljson + partobj).
-#: Versioned by directory, not only by the marker: re-staging in place would rewrite
-#: files that other processes may be reading from the older path. `[sources.grutopia]
-#: stage_cache`; "off" disables it. Default `<cache root>/stage/grutopia_v<N>`.
+# Shared cache of staged objects (urdf + finaljson + partobj).
+# Versioned by directory, not only by the marker: re-staging in place would rewrite
+# files that other processes may be reading from the older path. Set by
+# `[sources.grutopia] stage_cache` ("off" disables it). Default
+# `<cache root>/stage/grutopia_v<N>`.
 def stage_cache_dir() -> Path | None:
     from simsure import config as _config
     from simsure.sources import _roots

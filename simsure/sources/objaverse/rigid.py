@@ -6,6 +6,7 @@ run root, `[sources.objaverse] work`:
 
     work/<uid>/parts.json, part_faces.npz   the part split (the Objaverse joint export)
     work/<uid>/route.json                   `up_raw`
+    work/<uid>/screen.json                  optional screening answer: `category`, `height_m`
     work/<uid>/object_prior.json            the VLM prior (height, materials, grounding)
     work/<uid>/pkg_rigid/                   the emitted package (`emit_rigid`)
     intake/routes.json                      `routed[<uid>]`: title, synsets
@@ -22,10 +23,10 @@ import numpy as np
 from simsure.sources import _roots
 from simsure.sources.objaverse import package as P
 
-#: category -> largest extent (m), the scale fallback when neither the screen nor the
+#: category -> largest extent (m), the scale fallback when neither `screen.json` nor the
 #: object prior gives a height.
-# Objaverse GLBs come in arbitrary units (mm/cm/inches). Physics needs metres:
-# a "900 m" cabinet gets its density scaled to ~0 by the leaf-mass cap and MuJoCo
+# Objaverse GLBs come in arbitrary units (mm/cm/inches). Physics needs metres.
+# A "900 m" cabinet gets its density scaled to ~0 by the leaf-mass cap and MuJoCo
 # rejects the body. Rescale to a per-category max-extent prior unless the model is
 # already plausibly metric (within 1.8x of prior).
 SIZE_PRIOR = [
@@ -94,11 +95,12 @@ def _scale_for(parts: dict, up_raw, height_m) -> float | None:
 
 def scale_and_source(uid: str, parts: dict, up_raw, height_m, category,
                      height_src: str = "screen.height_m", *, root: Path | None = None) -> tuple:
-    """(metres per raw unit, where the height came from) -- never a silent 1.0.
+    """(metres per raw unit, where the height came from). Never a silent 1.0.
 
     A fallback to scale 1.0 would simulate raw units as metres: a centimetre model would
-    be 100x too big and 10^6x too heavy. The screen's height is the source; failing that
-    the category size prior; failing that the object is not converted and says why.
+    be 100x too big and 10^6x too heavy. The given height (`screen.json` or the object
+    prior) is used first, else the category size prior. Failing both, the object is not
+    converted and says why.
     """
     from simsure.refine.rigid_package.build import meta_of
     s = _scale_for(parts, up_raw, height_m)
@@ -119,8 +121,8 @@ def scale_and_source(uid: str, parts: dict, up_raw, height_m, category,
 
 
 def emit_rigid(uid: str, root: Path | None = None, glb_path: Path | None = None) -> dict:
-    """The rigid package only. Height: the screen's, else the
-    object prior's. Writes `work/<uid>/emit_rigid.json` and `work/<uid>/pkg_rigid/`."""
+    """The rigid package only. Height: `screen.json`'s, else the object prior's.
+    Writes `work/<uid>/emit_rigid.json` and `work/<uid>/pkg_rigid/`."""
     from simsure.priors import reader as _op
     from simsure.core.fileio import atomic_json
     from simsure.refine.rigid_package.build import read

@@ -4,11 +4,11 @@ No layout is special-cased. A link's pose is the product of the joint `<origin>`
 root; a visual's pose is its link's pose times its own `<origin>` (and `scale`). That one
 reading covers every exporter tested:
 
-* PhysForge — `base -fixed-> part_1 -revolute-> part_k`, global-frame meshes offset into
-  the link frame by a visual origin;
-* PhysX-Omni and PhysXVerse itself — `parent -joint-> abstract -fixed(-pivot)-> mesh
-  link`, global-frame meshes;
-* our own export's `fixed/main/model.urdf` — link frames at the joints, rotated geoms.
+* PhysForge: `base -fixed-> part_1 -revolute-> part_k`, global-frame meshes offset into
+  the link frame by a visual origin.
+* PhysX-Omni and PhysXVerse itself: `parent -joint-> abstract -fixed(-pivot)-> mesh
+  link`, global-frame meshes.
+* our own export's `fixed/main/model.urdf`: link frames at the joints, rotated geoms.
 
 Everything is evaluated at q = 0.
 """
@@ -65,8 +65,8 @@ class ULink:
     name: str
     visuals: list[Visual] = field(default_factory=list)
     n_collisions: int = 0
-    #: `<collision>` meshes on disk, same pose rule as visuals. Read for the `pred` arm
-    #: only (`to_source` stages them); every other arm builds its own colliders.
+    #: `<collision>` meshes on disk, same pose rule as visuals. `to_source` stages them,
+    #: but no arm reads them: every arm builds its own colliders.
     collisions: list[Visual] = field(default_factory=list)
     #: `<collision>` elements that are primitives or whose mesh file is missing
     collisions_skipped: list[str] = field(default_factory=list)

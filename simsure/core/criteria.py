@@ -49,8 +49,8 @@ from simsure.core.readings import a6b_opens, a6b_unmeasurable, auto_open_defect,
 from simsure.core import profiles as P
 from simsure.core.static_pure import INWARD_GATE
 
-#: Gates measured unstable per object: G7 flips on about 1 % of objects across ladder
-#: rungs that cannot touch a collision mesh, and repeated runs of the same code give
+#: Gates measured unstable per object: G7 flips on about 1 % of objects across arms
+#: that do not change a collision mesh, and repeated runs of the same code give
 #: different patterns. G7 still gates; the record says it is noisy so a re-export that
 #: moves an object is visible rather than silent.
 NOISY_GATES = ("G7",)
@@ -100,11 +100,11 @@ NO_DECIDER = ("A2", "A4")
 
 #: A dynamic criterion is one of these, never a bare bool: reading a missing field as
 #: False would fail every object whose profile excused that gate.
-#:   pass / fail  — measured
-#:   excused      — the gate's own profile says it does not apply (`n/a`; wall-mounted
-#:                  objects are not asked to stand on a floor). Not required; recorded.
-#:   unmeasured   — no answer at all. Never a pass, never a behavioural failure:
-#:                  reason `not_measured`.
+#:   pass / fail: measured.
+#:   excused:     the gate's own profile says it does not apply (`n/a`; wall-mounted
+#:                objects are not asked to stand on a floor). Not required; recorded.
+#:   unmeasured:  no answer at all. Never a pass, never a behavioural failure:
+#:                reason `not_measured`.
 STATUSES = ("pass", "fail", "excused", "unmeasured")
 
 
@@ -161,8 +161,8 @@ COUNTED_AS_FAILED = ("verified_rigid_fallback",)
 
 
 def row_ship_tier(r: dict) -> str | None:
-    """The ship tier of an export index row (`v1_release._row`). Rows written before the
-    field existed read the release tags in `verdict_extra`."""
+    """The `ship_tier` of an export index row (`dataset.corpus._row`). Rows written before
+    the field existed read the release tags in `verdict_extra`."""
     if r.get("ship_tier"):
         return r["ship_tier"]
     if r.get("tier") != "verified":

@@ -12,8 +12,8 @@ Drawing the release as-is would measure its inventory rather than its physics:
   from the VLM prior, not from the path.
 
 So: cap per category, keep every category. `min(cap, available)` per (tier,
-category) means no category is dropped — coverage is complete in the sense that every
-label the release uses is represented — while none can dominate a rate.
+category) means no category is dropped: every label the release uses is represented,
+while none can dominate a rate.
 
 Within a category the pick is stratified by mesh size, not the first N: `usd_bytes`
 spans three orders of magnitude here, and the head of a hash-sorted list is an arbitrary
@@ -32,9 +32,9 @@ from simsure.sources.grutopia import catalog as cat
 #: 100 for the two object tiers: about 5.7K objects in all. Large articulated categories
 #: (trashcan, faucet) sit near 6 % each instead of 26 % combined, and for `object/others`
 #: the cap buys depth per prop kind without letting `book` dominate the rate.
-#: * `object/articulated` — the articulation experiment.
-#: * `object/others` — the rigid control, and a real negative class at this size.
-#: * `layout/articulated` — mounted architecture. Kept because cabinets are real
+#: * `object/articulated`: the articulated objects.
+#: * `object/others`: the rigid control, and a real negative class at this size.
+#: * `layout/articulated`: mounted architecture. Kept because cabinets are real
 #:   articulated furniture, but see `CATEGORY_CAPS` for windows.
 TIER_CAPS: dict[tuple[str, str], int] = {
     ("object", "articulated"): 100,
@@ -45,7 +45,7 @@ TIER_CAPS: dict[tuple[str, str], int] = {
 #: Per-category overrides, each with a reason. A cap without a reason is a magic number.
 CATEGORY_CAPS: dict[str, int] = {
     # A window is a pane in a frame: one hinge, no handle worth pulling, and it is
-    # mounted in a wall we do not ship. Hundreds of them would swamp the layout tier for
+    # mounted in a wall we do not export. Hundreds of them would swamp the layout tier for
     # a mechanism we learn nothing new from after a few.
     "window": 25,
     # `other` is the absence of a label, not a category. Kept small until the VLM prior
@@ -146,7 +146,7 @@ def build(rows: list[cat.Obj] | None = None) -> dict:
 
 def population(sample: dict | None = None,
                rows: list[cat.Obj] | None = None) -> list[cat.Obj]:
-    """The sampled objects, as catalog rows — exactly one per key.
+    """The sampled objects, as catalog rows: exactly one per key.
 
     Filtering `rows` by a key set would return two rows for a colliding key, so a shard
     would run the same id twice. First row per key wins, matching `build`.

@@ -19,13 +19,14 @@ exported meshes are exactly what was simulated.
       gate_input.json       sidecar for `simsure refine-urdf`: re-gate from the URDF
       hulls/<link>_<k>.obj  the gated collision hulls
       sim/fixed_main/       the MJCF the verdicts describe, verbatim (hardlinked)
-      sim/converted/        the same for the unrepaired state, when there is one
-      raw/  images/  images_as_shipped/   hardlinked
+      images/               with `--render`: the training views (`render_views`)
 
-**The object frame**: the stable pose (+Z up) at qpos0, metres, origin at the AABB centre
-of the visual geometry. `frame.T_object_from_mjcf` maps the shipped MJCF's world into it
-(a translation); `frame.T_object_from_source` maps the source's own files into it, fitted
-from the source meshes when the adapter supplies them (exact on PhysXVerse: 0.0 mm).
+Other states in `meta["sim"]` and files in `meta["links_to_copy"]` are hardlinked too.
+
+**The object frame**: the rest pose (+Z up) at qpos0, metres, origin at the AABB centre
+of the visual geometry. `frame.T_object_from_mjcf` maps the released MJCF's world into it
+(a yaw about Z and a translation). `frame.source_fit` maps the source's own files into it,
+fitted from the source meshes when the adapter supplies them (exact on PhysXVerse: 0.0 mm).
 
 No training normalization is baked in (pipelines disagree: unit cube, 64^3 voxels, ...).
 """
@@ -54,7 +55,7 @@ def _f(x, nd=9) -> float:
 
 
 def _sig(x, n=9) -> float:
-    """n significant digits: a tiny part's inertia (~1e-10 kg m^2) must not round to 0 --
+    """n significant digits: a tiny part's inertia (~1e-10 kg m^2) must not round to 0:
     a URDF link with zero inertia behind a joint does not load (MuJoCo: < mjMINVAL)."""
     return float(f"{float(x):.{n}g}")
 
@@ -266,11 +267,10 @@ DEPTH_TIE_RATIO = 0.95
 def _depth_axis(state_dir: Path, ext_mjcf) -> tuple[str, bool]:
     """(where depth comes from, whether a 90-degree yaw puts it on X).
 
-    The converter records `axes.depth_from`. A known depth axis is kept and only turned
-    onto X, never re-decided: `slide` (read off a drawer's slide; the converter's X) --
-    the shallower rule would undo it on near-square washers, fridges and cabinets -- and
-    `convention` (the Artiverse ladder's part-role frame; depth on its
-    Y). Otherwise, or if the rest pose stood that axis up, depth = the shallower
+    The converter records `axes.depth_from`. A known depth axis (`KNOWN_DEPTH_AXIS`: only
+    `slide`, read off a drawer's slide, the converter's X) is kept and only turned onto X,
+    never re-decided. The shallower rule would undo it on near-square washers, fridges and
+    cabinets. Otherwise, or if the rest pose stood that axis up, depth = the shallower
     horizontal extent."""
     try:
         info = json.loads((state_dir / "convert_info.json").read_text())
@@ -363,7 +363,7 @@ def _frame_convention(meta: dict, ext, yaw: float, fit: dict | None, M, P) -> di
 
     `to_source.R_object_from_plain` is the object frame against the source's plain
     Y-up->Z-up map (exact, from `source_fit`); `yaw_deg` is its angle when that is a
-    pure rotation about Z (else a rest-pose repair tilted the object: `rest_pose_deg`).
+    pure rotation about Z (else the rest-pose refinement tilted the object: `rest_pose_deg`).
     `front_sign` comes from the moving parts (`motion`: front turned to -X), else from a
     handle that sits on an X face; never guessed.
     """
@@ -385,7 +385,7 @@ def _frame_convention(meta: dict, ext, yaw: float, fit: dict | None, M, P) -> di
         if abs(Rp[2, 2] - 1.0) < 1e-3:
             ts["yaw_deg"] = _f(np.degrees(np.arctan2(Rp[1, 0], Rp[0, 0])), 4)
     out["to_source"] = ts
-    # front sign from a handle on an X face of the object frame
+    # front sign: from the moving parts, else from a handle on an X face of the object frame
     h = meta.get("handle") or {}
     out.update(front_sign=None, front_sign_source="none", front_sign_confidence=None)
     mo = meta.get("_motion")
@@ -439,8 +439,8 @@ def write(state_dir: str | Path, out: str | Path, meta: dict) -> dict:
     # The one horizontal convention for every source (`meta["canonical_depth_x"]`): depth
     # along X, the front at -X. Depth and front come from the moving parts (the side they
     # open toward, frame_version 2); without that signal, a known converter axis, else the
-    # shallower horizontal extent (front unknown). Applied here, after the stable pose, so
-    # no converter's frame and no rest-pose repair can break it. A yaw about Z only (a
+    # shallower horizontal extent (front unknown). Applied here, after the rest pose, so
+    # no converter's frame and no rest-pose refinement can break it. A yaw about Z only (a
     # multiple of 90 deg): the gated MJCF is untouched, so its verdicts stand.
     mo = _front_from_motion(M, visuals) if meta.get("canonical_depth_x") else None
     if mo:
@@ -611,7 +611,7 @@ def write(state_dir: str | Path, out: str | Path, meta: dict) -> dict:
                "method": st.get("method"), "max_residual_mm": None}
         if sb is not None and t_ is not None:
             # how well the declared transform explains the geometry: the source file's
-            # AABB, mapped, against the shipped visuals' AABB (object frame)
+            # AABB, mapped, against the released visuals' AABB (object frame)
             try:
                 corners = np.array([[x, y, z] for x in sb[:, 0] for y in sb[:, 1]
                                     for z in sb[:, 2]])
@@ -626,8 +626,8 @@ def write(state_dir: str | Path, out: str | Path, meta: dict) -> dict:
                 fit["aabb_error"] = f"{type(e).__name__}: {str(e)[:120]}"
     cf = meta.get("source_fit_mjcf")
     if cf and not srcm and not st:
-        # carried from an earlier release of this object (`reframe`): the source -> MJCF
-        # world map that release measured, put through today's object frame
+        # a source -> MJCF world fit given by the caller (e.g. measured on an earlier
+        # export of this object), put through this export's object frame
         s_, R_ = float(cf["scale"]), Rz @ np.asarray(cf["R"], float)
         t_ = P(cf["t"])
         fit = {**(cf.get("record") or {}), "scale": _f(s_, 9), "R": [_v(r, 9) for r in R_],
@@ -822,8 +822,8 @@ def write(state_dir: str | Path, out: str | Path, meta: dict) -> dict:
             (hardlink_tree(Path(sp), tmp / rel) if Path(sp).is_dir()
              else _link_file(Path(sp), tmp / rel))
     if meta.get("render"):
-        # the training views, from the shipped MJCF in its stable pose at qpos0 (same
-        # cameras as the VLM prior views; `render_views` has the argument)
+        # the training views, from the released MJCF in its rest pose at qpos0
+        # (`render_views` says why)
         from simsure.dataset import render_views
         try:
             asset["images"] = render_views.render_object(tmp / "sim" / "fixed_main",
@@ -847,8 +847,8 @@ def _link_file(src: Path, dst: Path) -> None:
 
 
 def _appearance(links_dir: Path, parts: list[dict]) -> dict:
-    """Texture statistics: mean albedo and the fraction of near-black texels (OmniPart
-    composites on black, and a dark object vanishes there)."""
+    """Texture statistics: mean albedo and the fraction of near-black texels (some
+    training pipelines composite renders on black, and a dark object vanishes there)."""
     try:
         from PIL import Image
     except ImportError:                                            # pragma: no cover
@@ -892,7 +892,7 @@ def _write_urdf(path: Path, name: str, links: list[dict], joints: list[dict],
                 "ixx": f"{I[0][0]:.9g}", "ixy": f"{I[0][1]:.9g}", "ixz": f"{I[0][2]:.9g}",
                 "iyy": f"{I[1][1]:.9g}", "iyz": f"{I[1][2]:.9g}", "izz": f"{I[2][2]:.9g}"})
         # one <visual> per part (the material unit), so a reader that sets mass from
-        # material — the generic gate — sees every part, not one merged mesh per link
+        # material (the generic gate) sees every part, not one merged mesh per link
         for i in l["parts"]:
             v = ET.SubElement(el, "visual", {"name": f"p{i}"})
             ET.SubElement(v, "origin", {"xyz": fmt(-p), "rpy": "0 0 0"})

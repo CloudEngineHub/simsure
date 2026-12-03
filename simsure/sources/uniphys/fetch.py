@@ -1,7 +1,7 @@
 """Stage one UniPhys-40K object: download its zip, adapt it, cache the result.
 
-Mirrors `sources.physxverse.fetch`'s contract — `stage_object(oid, fallback)` returns a
-root whose `<root>/<oid>/` is the object — so the runners and the prior authoring take
+Mirrors the contract of `sources.physxverse.fetch`: `stage_object(oid, fallback)` returns
+a root whose `<root>/<oid>/` is the object. So the runners and the prior authoring take
 one through the source registry without knowing which dataset they are on.
 
 Two differences from PhysXVerse, both because the release is shaped differently:
@@ -9,8 +9,8 @@ Two differences from PhysXVerse, both because the release is shaped differently:
 * **One zip per object**, so there is no single archive to range-read. A sample
   downloads only its own zips (~8 MB each on average).
 * **Only a third of each zip is unpacked.** `plys/` (36 % of the bytes) and
-  `full_model/` (32 %) are a point cloud and a concatenation of the part meshes —
-  neither is in the staged contract, and `full_model` is re-derivable.
+  `full_model/` (32 %) are a point cloud and a concatenation of the part meshes.
+  Neither is in the staged contract, and `full_model` is re-derivable.
 
 The zip is deleted once adapted. Keep it with `[sources.uniphys] keep_zips` when you
 want to re-adapt without re-downloading (an `ADAPT_VERSION` bump), at ~2x the storage.
@@ -39,9 +39,9 @@ BASE = f"https://huggingface.co/datasets/{REPO}/resolve/main"
 OBJECT_COUNT = 40014
 PER_SHARD = 1000
 
-#: Staged UniPhys objects, in the PhysXVerse contract. A dataset, so on
-#: `[sources.uniphys] cache` (~4.5 GB per 1,000 objects);
-#: "off" disables caching and stages per run. Default `<cache root>/raw/uniphys`.
+# Staged UniPhys objects, in the PhysXVerse layout, live in `[sources.uniphys] cache`
+# (~4.5 GB per 1,000 objects). "off" disables caching and stages per run. Default
+# `<cache root>/raw/uniphys`.
 
 def _zip_cache_dir() -> Path:
     """Where kept zips land when `[sources.uniphys] keep_zips` is on."""
@@ -68,7 +68,7 @@ def object_index(oid: str) -> int:
 
 def all_ids() -> list[str]:
     """Every id in the release. The index is a contiguous range, so this is the
-    population — no manifest to download and none to go stale."""
+    population. There is no manifest to download and none to go stale."""
     return [object_id(i) for i in range(OBJECT_COUNT)]
 
 
@@ -108,8 +108,8 @@ def _archive_file_count(d: Path) -> int:
 def _marker_ok(d: Path, oid: str) -> bool:
     """True when `d` holds a complete stage of `oid` at the current versions.
 
-    The entry count is checked, not merely recorded — the same guard
-    `sources.physxverse.fetch` documents. A stage killed between the last file and the
+    The entry count is checked, not merely recorded (the same guard as
+    `sources.staging.marker_ok`). A stage killed between the last file and the
     marker would otherwise be served to every future run and worker as a hit.
     """
     try:
@@ -207,7 +207,7 @@ def download_zip(oid: str, dest: Path, *, tries: int = 6) -> Path:
 
 
 #: Zip members the staged contract reads. `plys/` and `full_model/` are deliberately
-#: left in the archive — see the module docstring.
+#: left in the archive (see the module docstring).
 _WANTED = ("annotations/", "parts/", "meta_data.json")
 
 
@@ -229,9 +229,9 @@ def stage_object(oid: str, fallback_root: Path) -> Path:
 
     The shared stage-cache protocol (`sources.staging.stage_cached`) with UniPhys's own
     marker (:func:`_marker_ok`, written by :func:`_stage_into`). An unusable cache root
-    degrades to per-run staging; a failed download or adapt does not — it propagates,
-    because an object that silently loses its articulation gates as a rigid prop, which
-    looks like a pass.
+    degrades to per-run staging. A failed download or adapt does not: it propagates,
+    because an object that silently loses its articulation is tested as a rigid prop,
+    which looks like a pass.
     """
     return _staging.stage_cached(oid, Path(fallback_root), cache_root=raw_cache_dir(),
                                  stage_fn=_stage_into,

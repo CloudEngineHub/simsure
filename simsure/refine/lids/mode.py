@@ -1,4 +1,4 @@
-"""Lift-off lid release mode (a v8 step): ``lid_mode=joint|detached``.
+"""Lift-off lid release mode (one of the final steps, `refine.finalize`): ``lid_mode=joint|detached``.
 
 A lift-off lid (pot, jar, kettle, a box with a loose lid) is released two ways:
 

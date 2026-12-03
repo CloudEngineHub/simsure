@@ -1,10 +1,10 @@
 """Stage one PhysX-Mobility object into the layout the shared converter reads.
 
-PhysX-Mobility ships the same annotation as PhysXVerse — same `finaljson` schema (five
-annotated dimensions, per-part `density`, `group_info` kinematics), same URDF idiom
-(`l_<label>` links, `abstract_*` chains for compound joints) — over PartNet-Mobility
-meshes. The gate battery, converter and arms are properties of that schema, so a
-PhysX-Mobility run should reuse all of them rather than fork them.
+PhysX-Mobility has the same annotation as PhysXVerse, over PartNet-Mobility meshes: the
+same `finaljson` schema (five annotated dimensions, per-part `density`, `group_info`
+kinematics) and the same URDF idiom (`l_<label>` links, `abstract_*` chains for compound
+joints). The tests, converter and arms are properties of that schema, so a
+PhysX-Mobility run reuses all of them rather than forking them.
 
 **Two things differ, and this module is both of them.**
 
@@ -15,9 +15,10 @@ PhysX-Mobility run should reuse all of them rather than fork them.
    `partobj/<oid>/<label>/<label>.obj`, and its URDF gives each link exactly one
    `<visual>`. PhysX-Mobility keeps PartNet's per-face-group OBJs at
    `partseg/<oid>/objs/original-<n>.obj` and hangs **all of a part's meshes on one
-   link** as several `<visual>` elements — 91,898 OBJs across 2,024 objects, up to 249
-   on one. The shared `parse_urdf_text` reads `visual/geometry/mesh` (singular) and
-   matches `/(\\d+)/\\d+\\.obj$`, so it would see one mesh per link and no part id.
+   link** as several `<visual>` elements: 91,898 OBJs across 2,024 objects, up to 249
+   on one. The shared `refine.convert.urdf.parse_urdf_text` reads
+   `visual/geometry/mesh` (singular) and matches `/(\\d+)/\\d+\\.obj$`, so it would
+   see one mesh per link and no part id.
 
 So staging merges each part's OBJs into one mesh and rewrites the URDF to point at
 it. Nothing else about the URDF is touched: joints, origins, axes, limits, inertials
@@ -32,12 +33,12 @@ belongs to no part, no part lacks a link). The mapping is still derived from
 **Textures survive the merge.** `trimesh.util.concatenate` packs the source materials
 into one atlas and rewrites the UVs, which is exactly the `atlas.png` + per-vertex-UV
 form `Converter.texture_for` expects. Packing pads, so a 249-OBJ part packs to a
-16384x4096 sheet; the atlas is downscaled to :data:`ATLAS_MAX` on the long side, which
+16384x4096 sheet. The atlas is downscaled to :data:`ATLAS_MAX` on the long side, which
 UVs are invariant to. This matters beyond looks: the VLM prior's only input is a render
 of this geometry, and a flat-grey sheet is a different question to ask.
 
-**The shipped convex colliders are staged too, unreferenced.** PartNet-Mobility ships
-`original-<n>.obj.convex.stl` beside most OBJs and their URDF cites none of them. They
+**The source's convex colliders are staged too, unreferenced.** PartNet-Mobility has
+`original-<n>.obj.convex.stl` beside most OBJs, and their URDF cites none of them. They
 are copied to `partobj/<label>/convex/` so an arm using their own colliders is a
 converter change and not another staging run.
 """
@@ -52,17 +53,17 @@ from pathlib import Path
 
 from simsure.sources import staging
 
-#: The release, as one local zip: `[sources.physxmobility] archive`.
+# The release is one local zip: `[sources.physxmobility] archive` (see `archive_path`).
 
 #: Top-level directory inside the archive.
 ROOT = "PhysX_mobility"
 
-#: Staged objects, in the shared layout. A separate root from PhysXVerse's
-#: `raw_objects/` on purpose: these directories hold merged geometry that does not
-#: exist in either archive, and their `views.png` / prior answers describe a different
-#: corpus. `[sources.physxmobility] cache`; "off" disables it.
+# Staged objects, in the shared layout: `[sources.physxmobility] cache` ("off" disables
+# it). A separate cache from PhysXVerse's on purpose: these directories hold merged
+# geometry that does not exist in either archive, and their `views.png` and prior
+# answers describe a different corpus.
 
-#: Bump to invalidate every staged PhysX-Mobility object — the merge, the atlas cap and
+#: Bump to invalidate every staged PhysX-Mobility object. The merge, the atlas cap and
 #: the URDF rewrite are all part of what a stage is, so changing any of them makes the
 #: cached copies wrong. Separate from PhysXVerse's `STAGE_VERSION`, which they cannot
 #: affect.
@@ -70,7 +71,7 @@ STAGE_VERSION = 1
 
 #: Longest edge of a packed atlas, in pixels. `trimesh`'s packer pads to powers of two
 #: per source material, so a many-OBJ part lands at 16384x4096 for perhaps 1 MB of real
-#: texel content — tens of MB of PNG per object across a 2,024-object corpus. UVs are
+#: texel content: tens of MB of PNG per object across a 2,024-object corpus. UVs are
 #: normalised, so downscaling is lossless in the only sense that matters here.
 ATLAS_MAX = 2048
 
@@ -96,7 +97,7 @@ def open_archive() -> zipfile.ZipFile:
     """The archive, opened once per process.
 
     A corpus run touches 2,024 objects and every open re-reads a 297,000-entry central
-    directory; the archive is immutable, so one handle serves the whole process.
+    directory. The archive is immutable, so one handle serves the whole process.
     """
     global _ZIP
     if _ZIP is None:
@@ -122,7 +123,7 @@ def object_ids() -> list[str]:
 
 
 def load_index() -> tuple[dict[str, dict], dict[str, str]]:
-    """(finaljson by object id, URDF text by object id) — the whole 2,024, ~9 MB."""
+    """(finaljson by object id, URDF text by object id): the whole 2,024, ~9 MB."""
     zf = open_archive()
     meta = {oid: json.loads(zf.read(f"{ROOT}/finaljson/{oid}.json"))
             for oid in object_ids()}
@@ -134,7 +135,7 @@ def part_obj_map(meta: dict) -> dict[int, list[str]]:
     """`{part label: [source OBJ stem, ...]}` from the annotation.
 
     Order is theirs, so a re-stage of the same object merges in the same order and
-    produces the same vertex indices — a stage has to be reproducible for the hull
+    produces the same vertex indices. A stage has to be reproducible for the hull
     cache in front of CoACD to mean anything.
     """
     return {p["label"]: list(p.get("obj", [])) for p in meta.get("parts", [])}
@@ -198,7 +199,7 @@ def _merge_part(objs: Path, stems: list[str], dest: Path) -> dict:
 
 
 def _copy_convex(objs: Path, stems: list[str], dest: Path) -> int:
-    """Their shipped convex hulls for this part, staged but not referenced."""
+    """The source's convex hulls for this part, staged but not referenced."""
     n = 0
     for stem in stems:
         f = objs / f"{stem}.obj.convex.stl"
@@ -235,8 +236,8 @@ def rewrite_urdf(text: str, oid: str, obj_of: dict[str, int]) -> str:
     """Their URDF with each link's many `<visual>` replaced by the merged part mesh.
 
     `obj_of` maps a source OBJ stem to its part label. Joints, origins, axes, limits,
-    inertials and the mesh-free `abstract_*` chain are untouched — the kinematics are
-    the annotation under test and must reach the converter exactly as shipped.
+    inertials and the mesh-free `abstract_*` chain are untouched. The kinematics are
+    the annotation under test and must reach the converter exactly as released.
     """
     root = ET.fromstring(text)
     for el in root.findall("link"):
@@ -281,7 +282,7 @@ def fetch_object(oid: str, out_dir: Path) -> Path:
     obj_of = {stem: label for label, stems in parts.items() for stem in stems}
 
     # Raw sources land inside the stage and are deleted at the end, so a stage killed
-    # mid-merge leaves them where the surrounding `stage_into` already sweeps: it
+    # mid-merge leaves them where the surrounding `stage_into` already sweeps. It
     # extracts into a private temp directory and only renames a complete stage into
     # place, so a half-written `.src/` is never visible to another reader.
     raw = dest / ".src"

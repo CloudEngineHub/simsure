@@ -1,5 +1,4 @@
-"""`SourceMixin`: load the staged source, its prior dir, meshes, textures and shipped or
-predicted colliders.
+"""`SourceMixin`: load the staged source, its prior dir, meshes and textures.
 """
 from __future__ import annotations
 
@@ -91,7 +90,7 @@ class SourceMixin:
 
         The raw asset dir here. A dataset whose release tree is shared and read-only
         overrides this to point at a separate prior root; every prior read goes
-        through it, so the mass, handle, height and grounding rungs cannot disagree
+        through it, so the mass, handle, height and grounding reads cannot disagree
         about which file they consulted.
 
         The prior overlay (`priors.overlay.prior_overlay_root`) wins when it holds an
@@ -154,7 +153,7 @@ class SourceMixin:
         """Preserve the source's own metadata beside the converted asset.
 
         PhysXVerse's is a file, so this copies it. A dataset whose object metadata is
-        assembled rather than shipped overrides this and writes it — the point is that
+        assembled rather than stored in a file overrides this and writes it. The point is that
         `record.json` exists and holds whatever the source said, not that a particular
         file was copied.
         """
@@ -234,7 +233,7 @@ class SourceMixin:
     def mesh(self, part: int) -> trimesh.Trimesh | None:
         """This part's geometry, loaded with `skip_materials=True`.
 
-        PhysXVerse ships a baked `atlas.png` beside every part and the `.mtl` binds it
+        PhysXVerse gives a baked `atlas.png` beside every part and the `.mtl` binds it
         with `map_Kd`, so a materials-aware load decodes it. An atlas can be hundreds of
         MB decoded per part against a few kB of geometry, enough to run a worker out of
         memory on a many-part object.
@@ -256,13 +255,13 @@ class SourceMixin:
     def texture_for(self, part: int, mesh_dir: Path) -> str | None:
         """Copy this part's baked atlas into ``mesh_dir`` and return its material name.
 
-        PhysXVerse ships every part as OBJ + MTL + ``atlas.png``, with one UV per vertex.
+        PhysXVerse gives every part as OBJ + MTL + ``atlas.png``, with one UV per vertex.
         MuJoCo reads the ``vt`` lines out of the OBJ but ignores the .mtl sidecar, so
         without an explicit ``<texture>``/``<material>`` pair the UVs are loaded and then
         discarded and every asset renders in the flat default grey.
 
         Atlases are keyed by content, not by part. Parts of one object usually share a
-        single atlas, so hashing collapses them to one texture; but some objects ship
+        single atlas, so hashing collapses them to one texture. But some objects have
         several distinct atlases, and keying per object would texture parts with the
         wrong image. Returns ``None`` when the
         part has no atlas or no usable UVs, and the caller keeps its flat ``rgba``.
@@ -322,8 +321,8 @@ class SourceMixin:
         """Delete the .mtl/.png trimesh writes beside each exported OBJ.
 
         The OBJ export has to stay ``include_texture=True`` because that flag also
-        controls the ``vt`` lines, and MuJoCo reads the texcoords out of the OBJ —
-        exporting without it renders the atlas meaningless. But trimesh then also drops
+        controls the ``vt`` lines, and MuJoCo reads the texcoords out of the OBJ.
+        Exporting without it renders the atlas meaningless. But trimesh then also drops
         a sidecar pair, and every PhysXVerse part names its material ``material_0``, so
         each part overwrites the last: ~1.7 MB of unreferenced PNG per asset. MJCF binds
         ``tex_<hash>.png`` instead, so these are dead weight.

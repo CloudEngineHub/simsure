@@ -1,4 +1,4 @@
-"""Mass for PhysX assets, from the density they *do* ship.
+"""Mass for PhysX assets, from the density they *do* give.
 
 Every PhysX release writes ``mass=1.0`` into its URDFs, but every part in every
 ``finaljson`` carries a real per-part ``density`` (plus Young's modulus and Poisson's
@@ -52,7 +52,7 @@ DEFAULT_THICKNESS_M = 0.005
 
 #: Smallest mass any geom may carry, in kg. MuJoCo's own floor is ``mjMINVAL`` (1e-15):
 #: it refuses to compile a moving body whose mass or diagonal inertia falls below it.
-#: 1e-15 kg is not a usable floor here, because inertia goes as ``m*r^2`` — a 1e-15 kg
+#: 1e-15 kg is not a usable floor here, because inertia goes as ``m*r^2``. A 1e-15 kg
 #: geom on a 1 cm part gives 1e-19 kg*m^2 and fails the same check one step later. So
 #: the floor is mjMINVAL with the lever squared out of it, rounded to a round number:
 #: 1e-6 kg still compiles at r = 1 mm (1e-12 > mjMINVAL) and is far below any real
@@ -71,12 +71,12 @@ MIN_MASS_KG = 1e-6
 #: mjMINVAL"). A geom-carrying body never gets it.
 MIN_INERTIA_KGM2 = MIN_MASS_KG * 1e-3 ** 2
 
-# A real float, not `[\d.]+`. The loose class matches "0.0.27", which float() rejects —
+# A real float, not `[\d.]+`. The loose class matches "0.0.27", which float() rejects,
 # so one malformed annotation would raise out of a helper documented to return None, and
 # take the whole object down on every derived-mass arm.
 #
 # The alternation's second branch matters: `\d+\.?\d*` alone cannot match a leading-dot
-# decimal, so ".5 g/cm^3" would match the bare "5" and read 5000 instead of 500 — a 10x
+# decimal, so ".5 g/cm^3" would match the bare "5" and read 5000 instead of 500: a 10x
 # error, and worse than a crash.
 _DENSITY = re.compile(r"(\d+\.?\d*|\.\d+)\s*g/cm\^3")
 
@@ -110,19 +110,19 @@ def panel_thickness(material: str) -> float:
 
 
 def parse_density(text: str) -> float | None:
-    """Their free-text ``"7.8 g/cm^3"`` -> kg/m^3, or None when nothing parses.
+    """The source's free-text ``"7.8 g/cm^3"`` -> kg/m^3, or None when nothing parses.
 
     Never raises. A malformed annotation must cost the part its density, not the object
-    its conversion — see the `_DENSITY` note above.
+    its conversion. See the `_DENSITY` note above.
 
-    **Multi-valued strings take the first**, which is 9 % of PhysXVerse parts —
-    ``"7.8 g/cm^3 steel + 1.1 g/cm^3 rubber"``. First-in-string-order is deliberate: it
+    **Multi-valued strings take the first**, which is 9 % of PhysXVerse parts
+    (``"7.8 g/cm^3 steel + 1.1 g/cm^3 rubber"``). First-in-string-order is deliberate: it
     agrees with :func:`panel_thickness`, which resolves the earliest-named material family,
     so thickness and density describe the same constituent rather than two different ones.
 
     One format defeats that agreement, and it is rare enough to record rather than fix:
-    a list of materials with a single trailing unit —
-    ``"Steel: 7.8, Aluminum: 2.7, Plastic: 1.2 g/cm^3"`` — attaches the unit to the last
+    a list of materials with a single trailing unit
+    (``"Steel: 7.8, Aluminum: 2.7, Plastic: 1.2 g/cm^3"``) attaches the unit to the last
     value, so thickness picks steel's 1.2 mm gauge while density picks plastic's
     1200 kg/m^3. About 0.1 % of parts use that shape. Fixing it needs name-to-value
     pairing; not worth the machinery at that prevalence.
@@ -159,10 +159,10 @@ def part_volume(mesh, material: str, scale: float, model: str = "shell",
                 build: str | None = None) -> float:
     """The ``V`` in ``m = rho*V``, under one of the two readings available.
 
-    Their meshes are 100% non-watertight (measured: 335/335 parts), so mesh volume is
+    PhysX meshes are 100% non-watertight (measured: 335/335 parts), so mesh volume is
     ~0 and V is genuinely not determined by the geometry. Two readings exist and they
-    disagree by an order of magnitude, which is why the experiment makes the choice an
-    explicit arm rather than a hidden default:
+    disagree by an order of magnitude, which is why ``model`` makes the choice explicit
+    rather than a hidden default:
 
     ``hull``   solid convex hull. Assumption-free -- it imports nothing of ours -- and
                11.3x off in the measured evaluation, in both directions.

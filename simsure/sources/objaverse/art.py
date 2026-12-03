@@ -1,5 +1,5 @@
-"""The authored articulated Objaverse objects as a staged release, so the PhysX ladder
-suite runs them unchanged (`[run] source = "objaverse_art"`).
+"""The authored articulated Objaverse objects as a staged release, so the PhysXVerse
+pipeline runs them unchanged (`[run] source = "objaverse_art"`).
 
 Input is the joint export:
 `objects/<uid>/{record.json, parts.json, part_faces.npz}` + `manifest.jsonl`, one row per
@@ -9,11 +9,11 @@ size checked against `record.glb_bytes`). Staging one object:
 
 1. `package.emit_package` from the record's kept joints (moving parts, joint in the GLB
    frame, scale to metres) over the export's part split. emit_package hangs every leaf
-   off the base; `package.nest` then re-parents a joint whose anchor part is moved by
+   off the base. `package.nest` then re-parents a joint whose anchor part is moved by
    another joint onto that joint's leaf (a hinge chain of screen panels), so the
    all-joints release model moves it with its parent.
 2. `package.stage` writes the PhysXVerse layout (`<uid>.json`, `.urdf`, `partobj/`).
-   Each joint carries its review in `authored.joints[].review` (J1): the authoring model,
+   Each joint carries its review in `authored.joints[].review`: the authoring model,
    the final reviewer's verdict, confidence, problems and reasoning, any first review,
    and the static joint check.
 

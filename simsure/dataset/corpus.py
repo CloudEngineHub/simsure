@@ -12,22 +12,22 @@ Per object, at the release arm (`core.arms.RELEASE_ARM`):
 - **verdict** = `criteria.judge` on the arm's static + dynamic records, with
   `articulated` read the way `core.verdict.verdict` reads it, so the release
   and the run summary agree;
-- **model** = the multi-joint ship model kept by the dyn tier (`perjoint.kept_ship`:
+- **model** = the multi-joint model kept by the dynamic tier (`perjoint.kept_ship`:
   `ship/` + `build.json`, every joint movable), else the static tier's kept model
   (`kept_model`: single-joint or rigid);
-- **per-joint verdicts** = the dyn record's `perjoint.joints[]` (each joint driven with the
-  others locked on the ship geometry; `joint` names the ship model's joint);
+- **per-joint verdicts** = the dynamic record's `perjoint.joints[]` (each joint driven
+  with the others locked on that model's geometry; `joint` names its joint);
 - **part text/materials** = the kept dir's `record.json` (the source's own metadata);
-- **priors/** = the prior files the converter read plus the job-A joint flags
+- **priors/** = the prior files the converter read plus the VLM joint flags
   (`--prior-dir` / `--prior-root`, `--joint-flags`).
 `object_id` = the run's key.
 
 A `simsure refine --arm release` out dir (`release.json`), or a `simsure run --tier
 release` dir of them (`<run>/<key>/release.json`), exports the pipeline's FINAL model
 (`release.json` `model_dir`: the friction-stamped model, or the `refine.finalize` model) with
-the records of the arm it picked; where the `refine.finalize` model is released, its record
-(`v8_record.json`) sets the verdict, joints, `lids` and `vlm_flag` (`_v8_meta` /
-`_patch_asset`).
+the records of the arm it picked. Where the `refine.finalize` model is released, its record
+(`v8_record.json`, the final steps' record) sets the verdict, joints, `lids` and
+`vlm_flag` (`_v8_meta` / `_patch_asset`).
 """
 from __future__ import annotations
 
@@ -103,7 +103,7 @@ def _remap(p) -> Path:
 
 #: `--part-colours TABLE`: {object_id: {part_label: [r, g, b]}} for parts with no texture
 #: atlas whose flat source colour the converter dropped (PhysX-Mobility MTL Kd; UniPhys
-#: MTL not copied). Applied to the shipped MJCF; see `_apply_part_colours`.
+#: MTL not copied). Applied to the released MJCF; see `_apply_part_colours`.
 PART_COLOURS: dict = {}
 PART_COLOURS_FILE: list[str] = []
 
@@ -226,7 +226,7 @@ def _release_items(dirs: list[Path], source: str, key: str) -> tuple[list, calla
 
 def _release_make(oid: str, source: str, st: dict, dy: dict, nested: bool, rel: dict):
     """`make` on the pipeline's final model; where the `refine.finalize` model is released,
-    patched with its v8 record."""
+    patched with its final-steps record (`v8_record.json`)."""
     EXPORT_ARM[:] = [rel["arm"]]
     FALLBACK_ARM[:] = []
     if not rel.get("model_dir"):
@@ -242,8 +242,8 @@ def _release_make(oid: str, source: str, st: dict, dy: dict, nested: bool, rel: 
 
 
 def _v8_meta(meta: dict, r: dict, path: Path) -> None:
-    """Patch writer ``meta`` with a v8 record ``r``: the
-    new verdict, joint verdicts and welds, `provenance.v8`; `lids` / `vlm_flag` go into
+    """Patch writer ``meta`` with a final-steps record ``r`` (`v8_record.json`): the new
+    verdict, joint verdicts and welds, `provenance.v8`. `lids` / `vlm_flag` go into
     `asset.json` after the write (`_patch_asset`)."""
     old_v = dict(meta["verdict"] or {})
     new = {k: x for k, x in (r.get("new_verdict") or {}).items() if k != "error"}
@@ -274,7 +274,7 @@ def _v8_meta(meta: dict, r: dict, path: Path) -> None:
                              "source_name": o.get("source_name"),
                              "verified_reason": j.get("verified_reason")}
     meta["joint_meta"], meta["welded_joints"] = jm, welded
-    if rows:                              # the model the v8 steps released, as `make` words it
+    if rows:                              # the model the final steps released, as `make` words it
         meta["verdict_extra"]["model"] = (
             f"v8 model: {len(jm)} joint(s) movable, {len(welded)} welded" if jm
             else "rigid: every joint welded (v8 steps)")
@@ -288,7 +288,8 @@ def _v8_meta(meta: dict, r: dict, path: Path) -> None:
 
 
 def _patch_asset(objd: Path, r: dict) -> dict:
-    """`asset.json` gets the v8 record's `vlm_flag` per joint and its `lids` / `lid_modes`."""
+    """`asset.json` gets the final-steps record's `vlm_flag` per joint and its `lids` /
+    `lid_modes`."""
     a = json.loads((objd / "asset.json").read_text())
     flags = r.get("vlm_flag") or {}
     for j in a["joints"]:
@@ -306,7 +307,7 @@ def _patch_asset(objd: Path, r: dict) -> dict:
 def _source_declared(source: str, oid: str, arm: str,
                      stage_dir: Path | None = None) -> tuple[list, dict, str | None]:
     """(source joints, source meshes, why-not) from the source's OWN converter, which is
-    what built the shipped model: its parsed articulations are the declared joints in the
+    what built the released model: its parsed articulations are the declared joints in the
     converter's source frame (pivot = the chain's composed origins, exactly as it places
     them), and `mesh(part)` the source vertices it bakes into `p<part>_vis`. `v1.write`
     fits source -> object frame on those meshes and maps the joints with it.
@@ -360,8 +361,8 @@ def _source_declared(source: str, oid: str, arm: str,
 #: `--fallback-arm` (e.g. prim_release): exported only where the main arm's verdict is not
 #: accepted and this arm's is, as `core.verdict.release_of` picks it.
 FALLBACK_ARM: list[str] = []
-#: `--arm`: export another arm than the release arm (e.g. S1; needs that arm's kept
-#: models, `PXV_KEEP_ARMS`). Not a release.
+#: `--arm`: export another arm than the release arm (e.g. S1). Needs that arm's kept
+#: models, and a run keeps models only for `core.arms.release_arms()`. Not a release.
 EXPORT_ARM: list[str] = []
 
 
@@ -404,9 +405,10 @@ def _joint_row(j: dict) -> dict:
                                                "spinner", "continuous", "locked",
                                                "needed_sequence", "matched_by", "error")
                          if k in j}}
-    # The gate drives the ship itself (other joints locked). `problems` compares the ship
-    # with the per-target variant (target decisions only); its colliders always differ
-    # (the ship carves every leaf), so that is info. Only a broken target mapping voids the gate.
+    # The gate drives the multi-joint model itself (other joints locked). `problems`
+    # compares that model with the per-target variant (target decisions only). Their
+    # colliders always differ (the multi-joint model carves every leaf), so that is info.
+    # Only a broken target mapping voids the gate.
     if j.get("problems"):
         g["variant_consistency_legacy"] = j["problems"]
     row = {"gates": g, "source_name": j.get("source_name")}
@@ -421,8 +423,8 @@ def _joint_row(j: dict) -> dict:
 
 def make(oid: str, source: str, st: dict, dy: dict, nested: bool,
          model_dir: Path | None = None, stage_dir: Path | None = None):
-    """`model_dir`: ship this model dir instead of the kept one (the release pipeline's
-    final model: friction-stamped, v8 steps). Part colours are applied on top of it.
+    """`model_dir`: export this model dir instead of the kept one (the release pipeline's
+    final model: friction-stamped, final steps). Part colours are applied on top of it.
     `stage_dir`: the `--stage-dir` the run read the source from (source joints)."""
     from simsure.dataset.joints import joint_gates
     from simsure.core.verdict import _articulated
@@ -434,13 +436,13 @@ def make(oid: str, source: str, st: dict, dy: dict, nested: bool,
         raise NoRecord(oid, f"{arm} static record errored ({sa['outcome']})",
                        str(sa.get("err") or sa.get("error") or "")[:200])
     art = _articulated(da, sa)
-    # the object verdict on the model it ships: a multi-joint object's release model
+    # the object verdict on the model it releases: a multi-joint object's release model
     # (`perjoint.release`) when there is one, else the arm records
     v = criteria.judge_object(sa, da, articulated=art).as_record()
     pj = (da or {}).get("perjoint") if isinstance(da, dict) else None
     rel = criteria.release_block(da)
-    # the remapped (textured) root holds only the shipped tiers; anything else keeps its
-    # ladder model (e.g. a judged no_record object that still has one)
+    # the remapped (textured) root holds only the released tiers (verified, partial);
+    # anything else keeps the run's model (e.g. a judged no_record object that still has one)
     _model = _remap if v.get("tier") in ("verified", "partial") else Path
     ship = _model(pj["kept_ship"]) if isinstance(pj, dict) and pj.get("kept_ship") else None
     # a remapped root must hold the model the run kept: never fall back to another model
@@ -488,7 +490,7 @@ def make(oid: str, source: str, st: dict, dy: dict, nested: bool,
         for name, why in sorted((rel.get("welded") or {}).items()):
             r = rows.get(name) or {}
             jm = _joint_row(r)
-            # welded = not in the shipped MJCF; listed with its per-joint verdict + why
+            # welded = not in the released MJCF; listed with its per-joint verdict + why
             welded_joints.append({"name": name, "source_name": jm.get("source_name"),
                                   "verified": jm.get("verified"), "gates": jm.get("gates"),
                                   "verified_reason": f"welded at rest: {why}",
@@ -610,7 +612,7 @@ def _source_obj(M, geom_name: str) -> Path | None:
 
 
 def check(obj: Path) -> list[str]:
-    """Re-read a written v1 object against the MJCF it ships under sim/fixed_main.
+    """Re-read a written v1 object against the MJCF it holds under sim/fixed_main.
 
     Geometry: every part's OBJ equals the compiled visual geom (MJCF world - centre).
     URDF: parses as a tree, and its composed visual/collision poses place parts/ and hulls/
@@ -703,7 +705,7 @@ def _row(obj: Path, a: dict, rel: Path, sha: str) -> dict:
             "n_hulls": sum(len(l["hulls"]) for l in a["links"]),
             "n_joints_built": sum(1 for j in a["joints"] if j.get("built")),
             "n_joints_declared": sum(1 for j in a["joints"] if j.get("source")),
-            # movable and verified: a welded joint's verdict describes no shipped joint
+            # movable and verified: a welded joint's verdict describes no released joint
             "n_joints_verified": sum(1 for j in a["joints"]
                                      if j.get("built") and j.get("verified") is True),
             "n_joints_welded": sum(1 for j in a["joints"] if j.get("welded")),
@@ -798,7 +800,7 @@ def export(a) -> int:
                     after()
             except Exception as e:                                  # noqa: BLE001
                 if type(e).__name__ in ("NotBuilt", "NoRecord"):
-                    # no build to ship: an index row only, so the index still names
+                    # no build to export: an index row only, so the index still names
                     # every object that was evaluated. No release-arm record at all is
                     # `no_record`, as the run summary counts it.
                     uid = e.args[0] if e.args else str(it)

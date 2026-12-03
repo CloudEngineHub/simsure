@@ -1,4 +1,4 @@
-"""A SimReady package -> MJCF, as shipped: their colliders, masses, friction, joints.
+"""A SimReady package -> MJCF, as released: their colliders, masses, friction, joints.
 
 The result goes to `verify.mujoco.gate_mjcf`, which canonicalises names and runs the gates
 on exactly what NVIDIA's MuJoCo payload declares. Nothing here repairs the asset; every
@@ -10,7 +10,7 @@ The mapping (UsdPhysics -> MJCF):
 * every visible mesh -> a visual geom (group 2, contype = conaffinity = 0, massless);
   a guide-purpose collider (Palatial) -> collider geom only;
   a mesh with `PhysicsCollisionAPI` -> also a collider geom (group 3) on the same mesh
-  asset. MuJoCo collides any mesh as its convex hull, which is exactly the shipped
+  asset. MuJoCo collides any mesh as its convex hull, which is exactly the authored
   `physics:approximation = convexHull`; anything else is recorded as approximated;
 * mass, UsdPhysics precedence: a body's `PhysicsMassAPI` mass wins over its colliders
   (explicit `<inertial>` when centre of mass and diagonal inertia are authored, else that
@@ -18,7 +18,7 @@ The mapping (UsdPhysics -> MJCF):
   authored mass, else density from its own MassAPI, its body's MassAPI, its bound physics
   material, else the UsdPhysics default 1000 (counted: `mass_defaulted_colliders`; such
   a total is not staged as `declared`);
-  mesh inertia is `convex`, the shipped `mjc:inertia = convex`;
+  mesh inertia is `convex`, the authored `mjc:inertia = convex`;
 * friction = the bound physics material's dynamic friction (MuJoCo has one sliding
   coefficient); MuJoCo's default where no material is bound (recorded);
 * revolute/prismatic -> hinge/slide in the child body, limits as authored (degrees ->

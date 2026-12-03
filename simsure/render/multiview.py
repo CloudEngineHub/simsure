@@ -1,9 +1,9 @@
-"""Three-view (front / side / back) tiled rendering for experiment videos.
+"""Three-view (front / side / back) tiled rendering, for videos and `simsure render`.
 
-The user-facing videos should show the object from 2-3 sides at once: a door that
-opens away from the camera reads as "nothing happened" in a single view. One
-``mujoco.Renderer`` renders the same frame from three azimuths; the tiles are
-hstacked into one wide frame (3 x 640x480 -> 1920x480).
+A video should show the object from several sides at once: a door that opens away
+from the camera looks like nothing happened in a single view. One ``mujoco.Renderer``
+renders the same frame from three azimuths, and the tiles are stacked side by side
+into one wide frame (3 x 640x480 -> 1920x480).
 """
 from __future__ import annotations
 
@@ -32,14 +32,14 @@ def front_azimuth(model, data, target_body: str | None) -> float:
 
 
 class ThreeView:
-    """Renders front / side / back tiles of the current mj state.
+    """Renders front / side / back tiles of the current MuJoCo state.
 
     Two camera modes:
       * geometric (default): front derived from the leaf centroid at construction
-        time; offsets (18, 90, 198), 640x480 tiles.
-      * baked (``info`` with ``front_azimuth``/``bbox_min``/``bbox_max`` from
-        convert_info): cameras fully determined by the asset file,
-        offsets (0, 90, 180), 420x480 tiles — identical framing across rounds.
+        time. Offsets (18, 90, 198), 640x480 tiles.
+      * baked (``info`` with ``front_azimuth``/``bbox_min``/``bbox_max``, e.g. from
+        `convert_info.json`): cameras fully set by the asset file, so every render of
+        the asset is framed the same. Offsets (0, 90, 180), 420x480 tiles.
     """
 
     def __init__(self, model, data=None, target_body=None, lookat=None, distance=None,

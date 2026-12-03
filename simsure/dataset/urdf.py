@@ -1,7 +1,7 @@
-"""Emit URDF from the part graph — not from the source URDF.
+"""Emit URDF from the part graph, not from the source URDF.
 
-Source URDFs are pipeline inputs, often with placeholder masses. This is the exporter for
-the converted state: real masses, audited rest pose, and the CoACD hulls as multiple
+Source URDFs are pipeline inputs, often with placeholder masses. This writes the URDF of
+a built model: real masses, its rest pose, and the CoACD hulls as multiple
 `<collision>` elements per link (URDF permits this).
 
 **A URDF link is not a body.** Parts are the material/geometry unit
@@ -100,7 +100,7 @@ def _pose(d: dict, pos_key: str = "pos", quat_key: str = "quat") -> tuple:
 
 
 def _mesh_inverse(g: dict) -> tuple:
-    """`(mesh_pos, mesh_quat)⁻¹` — the compiler's re-centring, undone.
+    """`(mesh_pos, mesh_quat)⁻¹`: the compiler's re-centring, undone.
 
     MuJoCo's compiler rewrites mesh vertex data and records the transform it applied
     in `mesh_pos`/`mesh_quat`, so `v_file = mesh_pos + R_mesh · v_compiled`, and the
@@ -123,13 +123,13 @@ def _mesh_inverse(g: dict) -> tuple:
 
 
 def link_frames(graph: dict) -> tuple[dict, dict, dict]:
-    """`(shift, body_in_link, link_of)` — the whole frame bookkeeping in one place.
+    """`(shift, body_in_link, link_of)`: the whole frame bookkeeping in one place.
 
-    * `shift[link]` — where that link's frame sits inside its own body, i.e. the joint
+    * `shift[link]`: where that link's frame sits inside its own body, i.e. the joint
       position. Zero for the root.
-    * `body_in_link[body]` — `(t, R)` mapping a point in that body's frame into its
+    * `body_in_link[body]`: `(t, R)` mapping a point in that body's frame into its
       link's frame.
-    * `link_of[body]` — the link a body folds into.
+    * `link_of[body]`: the link a body folds into.
     """
     by_name = {b["name"]: b for b in graph["bodies"]}
     link_of = {b["name"]: b.get("link") or b["name"] for b in graph["bodies"]}

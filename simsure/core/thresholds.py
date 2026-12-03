@@ -84,7 +84,7 @@ G2_REST_FRAC = 0.025
 #: G4 needs a cavity of at least this many voxels (pitch = object diagonal / 128, so
 #: scale-free) before a filled one can fail it: 4^3, one cube 4 voxels wide. The cavity
 #: already loses a 2-voxel skin, so what is left below this is a sliver. Real cavities
-#: on panel objects measure 15,000-139,000 voxels, far above it. count.
+#: on test objects measure 15,000-139,000 voxels, far above it. count.
 G4_MIN_CAVITY_VOX = 64
 
 # --- S1 inward (static kinematic sweep) -------------------------------------------
@@ -130,7 +130,7 @@ TIP_RETEST_FRAC = 0.10
 #:   MOVE = max(K_TORQUE_DEFAULT * tau_ref,  PULL_MOVE_MARGIN * need),
 #:   need = 2 I theta / t^2   (theta = DRIVE_HOLD_FRAC of the travel, t = DRIVE_OPEN_S,
 #:          I = the DOF's inertia; a sufficient bound for a constant torque against
-#:          inertia). No damping term: damping is not on the ladder.
+#:          inertia). No damping term: no refinement sets damping.
 #: Without HOLD, a pull of K_TORQUE_DEFAULT * tau_ref alone can sit below frictionloss +
 #: gravity, and A8 cannot lift a gravity-loaded lid at all. MOVE keeps that pull as its
 #: floor: it stands in for the contact losses the model does not name. rel.
@@ -220,7 +220,7 @@ PLAUSIBLE_MICRO_HINGE_RAD = 0.14  # rad (8 deg), named micro-actuator. angle.
 #: s of wall clock for one per-joint sweep (variant builds + drives + sequential
 #: retests + release A5), per arm. Joints not reached are welded in the release model,
 #: reason "not measured (budget)". Sized so 3 corpus arms x (sweep + per-asset gates)
-#: + the release gate fit the 3,600 s per-object budget (`dynamic.object_budget_s`);
+#: + the release gate fit the 3,600 s per-object budget (`dynamic_run.object_budget_s`);
 #: without a cap, objects with many joints run out of that budget and are lost.
 #: Override: `SIMSURE_RUN_BUDGETS_PERJOINT_S` (`perjoint.sweep_budget_s`).
 PERJOINT_SWEEP_BUDGET_S = 600
@@ -258,7 +258,7 @@ REZERO_MM = 2.0
 #: N1: the asset's bbox diagonal may not grow past this multiple during the drive. rel.
 N1_BBOX_RATIO = 10.0
 #: N1: fatal codes that are not divergence: MuJoCo ran out of arena and dropped
-#: constraints. The model's memory is raised instead (`convert.arena_mb`,
+#: constraints. The model's memory is raised instead (`mjcf_text.arena_mb`,
 #: `dynamic.run_asset` retries), and a run still full at ARENA_MAX_MB is unmeasured.
 MEMORY_FULL_CODES = ("physics.warning.cnstrfull", "physics.warning.contactfull")
 #: arena sizing: constraint rows per collision hull (~11 measured, rounded up), the
@@ -276,7 +276,7 @@ G7_LEAF_WAFER_FLOOR_MM = 0.1
 # --- A5 joint isolation (perjoint.isolation) ---------------------------------------
 #: While one joint is driven (welded carcass, the others free), every other hinge/slide
 #: must move less than this, net of its own drift: the A3 self-open bar, so "a neighbour
-#: opened" means the same thing with and without a driver. On a multi-joint panel, net
+#: opened" means the same thing with and without a driver. On a set of multi-joint objects, net
 #: coupled excursions from contact jostle stayed <= 2.2 mm on slides and <= 2 deg on
 #: hinges, so the bar sits >= 2x above that ceiling. angle | abs.
 A5_HINGE_RAD = AUTO_OPEN_HINGE_RAD
@@ -425,7 +425,6 @@ A6B_NA = "n/a"
 #: declared-vs-mesh aspect disagreement above which the load is caveated, i.e. above
 #: which the shape we simulate is materially a choice of ours rather than the source's.
 #:
-#: The threshold is a reporting convention, not a finding, and the caveated fraction is
-#: a smooth function of it. So `summarise` emits the whole curve (`caveat_sensitivity`)
-#: alongside it.
+#: The threshold is a reporting convention, not a finding: the caveated fraction changes
+#: smoothly with it.
 CAVEAT_ASPECT_ERR = 0.10

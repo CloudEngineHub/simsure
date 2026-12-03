@@ -6,12 +6,12 @@ auto-open (A3) far more often.
 
 The scene is the welded model plus one plane per mount face:
 
-* ``wall``    — the BACK face: opposite the side the target leaf opens toward (the
+* ``wall``: the BACK face: opposite the side the target leaf opens toward (the
   leaf's motion at rest, horizontal part), snapped to the nearest horizontal hull face
   within SNAP_DEG; with no horizontal opening motion (a lid, a rigid object), the
   largest hull face with a horizontal normal.
-* ``ceiling`` — the top face.
-* ``builtin`` — back + bottom.
+* ``ceiling``: the top face.
+* ``builtin``: back + bottom.
 
 The face comes from geometry because the VLM's wall/builtin answers are unreliable;
 the support only picks WHICH faces. Each plane sits GAP_M (A4's sweep tolerance) behind

@@ -1,6 +1,6 @@
 """The Objaverse repair-ladder emitter: world-frame pieces + a joint -> MJCF on one arm.
 
-The collider and joint-resistance rungs are PhysXVerse's own (`convert.hulls`,
+The collider and joint-resistance repairs are PhysXVerse's own (`convert.hulls`,
 `convert.joints`), called with this emitter's repairs, so an arm means the same
 construction on both converters.
 
@@ -61,8 +61,8 @@ _thicken = meshprep.thicken
 def _coacd(m: trimesh.Trimesh, max_hulls: int, threshold: float = 0.05,
            budget_s: float | None = None) -> list[trimesh.Trimesh]:
     """Raw CoACD hulls. The degenerate filter is not applied here: which slivers survive
-    is the `thicken` rung's decision (`convert.hulls.survivors`); filtering them here
-    would drop them on every arm, so the rung would be always half-on."""
+    is the `thicken` repair's decision (`convert.hulls.survivors`). Filtering them here
+    would drop them on every arm, so the repair would be always half-on."""
     from simsure.refine.meshprep import MCTS_MAX_DEPTH, coacd_parts
     return list(coacd_parts(m, threshold=threshold, max_hulls=max_hulls,
                             decimate_faces=200_000,
@@ -299,11 +299,11 @@ def _write_obj(path: Path, V: np.ndarray, F: np.ndarray, UV: np.ndarray | None) 
 
 
 #: Handle-named nodes decompose on a tighter, smaller budget than the rest of the leaf
-#: (a bar needs its gap, not 24 hulls). Held constant down the ladder -- it is not a
-#: rung.
+#: (a bar needs its gap, not 24 hulls). Held constant on every arm: it is not a
+#: repair.
 HANDLE_COACD_THRESHOLD = 0.04
 HANDLE_COACD_MAX_HULLS = 8
-#: The friction PhysXVerse writes on every collider when the `friction` rung is off.
+#: The friction PhysXVerse writes on every collider when the `friction` repair is off.
 DEFAULT_FRICTION = "1 0.02 0.001"
 
 
@@ -312,7 +312,7 @@ class LadderEmitter:
 
     `rigid_package.convert.convert_authored` (URDF links) feeds this, with the same
     colliders, mass bake and exclude/hollow/friction/resistance logic as the PhysXVerse
-    converter, so an arm letter means the same asset construction on either.
+    converter, so an arm name means the same asset construction on either.
 
     Frames: every piece is in the output frame (Z-up, metres) in world coordinates;
     the emitter lifts the base by ``z_off`` and moves the leaf into its pivot frame.
@@ -496,7 +496,7 @@ class LadderEmitter:
         allv = np.vstack([p.mesh.vertices for p in allp])
         wmin, wmax = allv.min(0), allv.max(0)
         z_off = -float(wmin[2])
-        # the PhysXVerse rung logic's inputs and logs (`convert.hulls`, `convert.joints`)
+        # the PhysXVerse repair logic's inputs and logs (`convert.hulls`, `convert.joints`)
         self.object_diag_m = float(np.linalg.norm(wmax - wmin))
         self.log.coacd_retried = []
         self.log.residual_wafers = []
@@ -531,12 +531,13 @@ class LadderEmitter:
         ann_parts.append(car_part)
 
         # ---- carcass colliders
-        # One known difference from PhysXVerse, kept on purpose: on the CoACD rungs the
+        # One known difference from PhysXVerse, kept on purpose: on the CoACD arms the
         # carcass (and the leaf) is decomposed as one concatenated mesh, where PhysXVerse
         # decomposes each URDF part on its own budget. A GLB carcass is often
         # dozens-to-hundreds of nodes (screws, trim), and per-node CoACD at 24 hulls each
-        # would multiply the dominant cost of the pipeline. S0 is per part on both (one convex hull per node / link), so S0 pairs exactly; the
-        # CoACD rungs pair on rung semantics and budgets, not on part granularity.
+        # would multiply the dominant cost of the pipeline. S0 is per part on both (one
+        # convex hull per node / link), so S0 pairs exactly. The CoACD arms pair on
+        # repair semantics and budgets, not on part granularity.
         car_geoms: list[str] = []
         car_hulls: list[trimesh.Trimesh] = []
         if rp.coacd:
@@ -674,7 +675,7 @@ class LadderEmitter:
 
         # ---- mass
         # the profiler's solid/shell per part, on every arm (how the part is
-        # made, not a repair rung); a part with no answer keeps its material's flag
+        # made, not a repair); a part with no answer keeps its material's flag
         builds, build_notes = props_mod.prior_build_overrides(
             prior, [p.key for p in ann_parts])
         self.notes.extend(build_notes)
@@ -747,7 +748,7 @@ class LadderEmitter:
             **repairs_record(rp, self.arm, rigid=rigid),
             "hollow_verified": hollow_verified,
             # TODO(hack): `leaf_carcass_contact` and `coacd_volume_parts` are constants
-            # (the exclude and decomposed-mass repairs are gone) — kept so records stay
+            # (the exclude and decomposed-mass repairs are not in this repo) — kept so records stay
             # byte-identical with the equivalence reference outputs — drop the keys — at
             # the next record-schema bump.
             "leaf_carcass_contact": None if rigid else "live_as_shipped",
@@ -794,7 +795,7 @@ class LadderEmitter:
         return info
 
     def _friction_policy(self) -> None:
-        """The `friction` rung, applied on top of the material bake.
+        """The `friction` repair, applied on top of the material bake.
 
         The bake always writes the material's mu (and the gripper-pad policy on the
         handle). Off, every collider gets PhysXVerse's flat default instead and no
@@ -825,9 +826,9 @@ def _json_default(o):
     return str(o)
 
 def widen_range(jtype: str, hi: float, leaf_extent_m: float, notes: list) -> float:
-    """The `degenerate_range` rung: a hinge under 25 deg -> 80 deg; a slide under 5 cm
-    -> 0.6 x the leaf's own extent (never past `SLIDE_MAX_FRAC`). Shared by both
-    objaverse routes so the rung is one rule."""
+    """The `joint_range` repair for authored packages: a hinge under 25 deg -> 80 deg; a
+    slide under 5 cm -> 0.6 x the leaf's own extent (never past `SLIDE_MAX_FRAC`).
+    Called by `rigid_package.convert.convert_authored`."""
     if jtype == "hinge":
         if hi < HINGE_MIN_USEFUL:
             notes.append(f"hinge travel {np.degrees(hi):.0f} deg below "

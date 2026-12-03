@@ -14,7 +14,7 @@ from simsure.refine.convert.mjcf_edit import GEOM_PRIORITY, _scale_masses
 
 
 def _load_prior(asset_dir) -> tuple[dict, str]:
-    """`(raw prior, problem)` — `({}, "")` when there simply is none.
+    """`(raw prior, problem)`, or `({}, "")` when there is none.
 
     A malformed prior is an abstention, not a crash: the same rule the VLM client
     applies to a malformed answer.
@@ -70,11 +70,11 @@ class MassMixin:
     """MassMixin methods of `Converter` (see `build.Converter`)."""
 
     def declared_mass(self) -> dict | None:
-        """The source's own object mass in kg, where it ships one.
+        """The source's own object mass in kg, where it gives one.
 
-        PhysXVerse ships `mass=1.0` placeholders, so on it the mass model (density x
-        volume) is the only number there is. UniPhys ships a real per-object mass, and
-        `S0` is the source as shipped, so on UniPhys that mass is used: it is the final
+        PhysXVerse writes `mass=1.0` placeholders, so on it the mass model (density x
+        volume) is the only number there is. UniPhys gives a real per-object mass, and
+        `S0` is the source as given, so on UniPhys that mass is used: it is the final
         total on every arm (`_impose_declared_total`). The steps that price parts (the
         solid/shell build, the prior's part masses) only move how that total is split
         across parts. SimReady declares one too, under the
@@ -115,7 +115,7 @@ class MassMixin:
         self.mass_scale_to_declared, self.mass_before_declared_kg = k, before
 
     def declared_friction(self, part: int) -> float | None:
-        """The source's own sliding friction for this part, where it ships one
+        """The source's own sliding friction for this part, where it gives one
         (`declared_friction`: SimReady; `uniphys_friction`: UniPhys)."""
         pm = self.part_meta.get(part, {})
         v = pm.get("declared_friction", pm.get("uniphys_friction"))
@@ -126,7 +126,7 @@ class MassMixin:
         return v if np.isfinite(v) and v > 0 else None
 
     def source_density(self, part: int) -> float | None:
-        """The density the source ships for this part, kg/m^3, or None.
+        """The density the source gives for this part, kg/m^3, or None.
         PhysXVerse / PhysX-Mobility / UniPhys write free text (`g/cm^3`, parsed);
         Artiverse overrides this with its numeric annotation."""
         return mass_model.parse_density(
@@ -135,7 +135,7 @@ class MassMixin:
     def _density_spec(self, part: int, static: bool, is_handle: bool
                       ) -> tuple[str, str, float]:
         """``(material text, density text, fallback kg/m^3)`` for `mass_model`. A part
-        whose source ships a density keeps it (the text is parsed, or the numeric value
+        whose source gives a density keeps it (the text is parsed, or the numeric value
         is the fallback). A part with none takes the density of its material class
         (`_material_for`: the declared material word, else part name / role / category;
         `materials.MATERIALS`), and that class also names the panel gauge when the source
@@ -198,7 +198,7 @@ class MassMixin:
         return c.get(str(part)) or c.get(WHOLE_OBJECT)
 
     def density_of(self, part: int) -> float:
-        """Their free-text density -> kg/m^3. Multi-valued strings take the first
+        """The source's free-text density -> kg/m^3. Multi-valued strings take the first
         (the dominant/outer material in every observed case)."""
         m = re.search(r"([\d.]+)\s*g/cm\^3", str(self.part_meta.get(part, {}).get("density", "")))
         return float(m.group(1)) * 1000.0 if m else DEFAULT_DENSITY
@@ -223,7 +223,7 @@ class MassMixin:
                        "3": {"size_scale": 1.4}}}
 
         ``mass_kg`` replaces the geometric mass outright. ``size_scale`` multiplies it
-        by ``scale**3``: PhysXVerse ships a real per-part density and no volume. The
+        by ``scale**3``: PhysXVerse gives a real per-part density and no volume. The
         effective exponent on total mass is ~2, not 3 -- `part_volume` takes
         `min(area*s^2*t, hull*s^3)` and the shell term binds on most parts -- so a
         `size_scale` of k moves a part's mass by about k^2. A VLM is far better at "is
@@ -247,8 +247,8 @@ class MassMixin:
 
     def _part_build(self, part, material: str, record: bool = False) -> str | None:
         """The profiler's ``solid`` / ``shell`` for this part, or None (no answer: the
-        shell model). Read from the same prior file as every other prior rung, on every
-        derived-mass arm: it is how the part is made, not a repair rung.
+        shell model). Read from the same prior file as every other prior field, on every
+        derived-mass arm: it is how the part is made, not a repair.
         ``material`` is the part's mass material (`_density_spec`): a `solid` on a big
         piece of a dense material the table builds hollow becomes `shell`
         (`properties.effective_build`, the same cap the profiler path applies).
@@ -303,7 +303,7 @@ class MassMixin:
     def _prior_mass(self, part: int, kg: float | None) -> float | None:
         """The VLM prior's mass for this part, or ``kg`` unchanged.
 
-        A no-op unless the source ships no density for this part and the prior has an
+        A no-op unless the source gives no density for this part and the prior has an
         entry for it.
 
         A prior mass heavier than the part could physically be is rejected, not clamped.
@@ -315,7 +315,7 @@ class MassMixin:
         """
         if kg is None:
             return kg
-        # The prior's part mass applies only where the source ships no density for the
+        # The prior's part mass applies only where the source gives no density for the
         # part.
         base = (getattr(self, "part_meta", None) is not None
                 and hasattr(self, "source_density") and self.source_density(part) is None)
@@ -333,7 +333,7 @@ class MassMixin:
             return kg
         ceiling = self._part_mass_ceiling(part)
         if ceiling is not None and now > ceiling:
-            # Recorded, not silent: a rung that quietly declines to fire is
+            # Recorded, not silent: a step that quietly declines to fire is
             # indistinguishable from one that was never asked.
             self.log.vlm_prior_rejected.append({
                 "part": part, "name": self.part_meta.get(part, {}).get("name"),
@@ -342,7 +342,7 @@ class MassMixin:
                 "over_by": float(f"{now / max(ceiling, 1e-12):.4g}"), "via": how,
             })
             return kg
-        # TODO(hack): `base` is always True (the `vlm_prior` rung that wrote False is gone)
+        # TODO(hack): `base` is always True (the arm that wrote False is not in this repo)
         # — kept so records stay byte-identical with the equivalence reference outputs — drop the
         # key — at the next record-schema bump.
         self.log.vlm_prior_parts.append({
@@ -358,7 +358,7 @@ class MassMixin:
     def _material_for(self, part: int, static: bool, is_handle: bool) -> tuple[str, str]:
         """(material name, evidence) for one part, via `simsure.core.materials`.
 
-        PhysXVerse ships a bare family word per part (``"Wood"``, ``"Metal"``) that
+        PhysXVerse gives a bare family word per part (``"Wood"``, ``"Metal"``) that
         parses cleanly, so the declared string is the primary evidence and
         `materials.classify` is the fallback chain behind it
         (part name -> role -> the asset's category -> the furniture default).
@@ -373,22 +373,22 @@ class MassMixin:
                                   category=self.meta.get("category"))
 
     def _friction_attr(self, part: int, static: bool, is_handle: bool) -> str:
-        """The geom's ``friction`` (+ ``priority``) attributes -- the `friction` rung, or the constant.
+        """The geom's ``friction`` (+ ``priority``) attributes: the `friction` repair, or the constant.
 
-        Off the rung this is the constant ``1.0 0.02 0.001`` PhysXVerse colliders carry,
+        Without the repair this is the constant ``1.0 0.02 0.001`` PhysXVerse colliders carry,
         which with `floor_scene`'s default plane (``1 0.005 0.0001``, and MuJoCo mixing
         contact friction as the elementwise max) pins every material except rubber at
         mu = 1.0. An incline test would then report a sliding angle of 45 deg for almost
-        every asset, which is why I2 depends on this rung.
+        every asset, which is why I2 depends on this repair.
 
-        On the rung, mu comes from the 19-class table (mu 0.4-1.2) and `priority` goes
+        With the repair, mu comes from the 19-class table (mu 0.4-1.2) and `priority` goes
         on the object's geoms so the asset's mu wins the mix outright. The floor keeps
         priority 0: priority on the floor would pin every contact at the floor's mu,
         the same defect facing the other way.
         """
         if not self.repairs.friction:
-            # As shipped: the source's own mu where it declares one (UniPhys does, per
-            # part). With `priority`, like the rung: MuJoCo mixes contact friction as
+            # As given: the source's own mu where it declares one (UniPhys does, per
+            # part). With `priority`, like the repair: MuJoCo mixes contact friction as
             # the elementwise max, so against the floor's 1.0 a declared 0.45 would
             # never apply.
             mu = self.declared_friction(part)

@@ -1006,7 +1006,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--tier", choices=("release", "static", "dynamic"), default="release",
                    help="release (default): the release pipeline per asset, as `refine --arm "
                         "release`, into <out>/<id>/; static / dynamic: one tier of --arms, "
-                        "sharded records (research batch layout)")
+                        "sharded records (batch layout)")
     s.add_argument("--arms", type=_single_arm, nargs="+", default=None,
                    help="[static/dynamic] arms to run (default: release_v6)")
     s.add_argument("--prior-root", type=Path,
@@ -1065,7 +1065,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--part-colours", default=None, metavar="TABLE",
                    help="JSON(.gz) {id: {part_label: [r,g,b]}}: colour for untextured parts")
     s.add_argument("--grounding-strong-ids", type=Path, default=None,
-                   help="ids that moved tabletop -> loose grounding (grounding_caveat_strong)")
+                   help="file of ids known to be tabletop objects that the grounding prior "
+                        "calls loose; the export flags them grounding_caveat_strong")
     s.add_argument("--min-free-gb", type=float, default=0.0,
                    help="stop the shard (exit 3) below this much free disk; a re-run resumes")
     s.set_defaults(func=cmd_export)

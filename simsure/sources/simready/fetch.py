@@ -1,9 +1,9 @@
-"""SimReady as a staged release, so the PhysX ladder suite runs it unchanged
-(`[run] source = "simready"`).
+"""SimReady (and Palatial) as a staged release, so the PhysXVerse pipeline runs it
+unchanged (`[run] source = "simready"` or `"palatial"`).
 
-The packages are local (`paths.packages_root()`, a git checkout of
-`nvidia/simready-assets`); staging one = `stage.stage` into the shared raw cache
-(`[sources.simready] cache`), with the completion marker and race protocol of
+The packages are local (`paths.packages_root()`, downloaded with `simsure fetch
+simready|palatial`). Staging one is `stage.stage` into the shared raw cache
+(`[sources.<release>] cache`), with the completion marker and race protocol of
 `sources.staging.stage_into`. An object id is the package name.
 """
 from __future__ import annotations

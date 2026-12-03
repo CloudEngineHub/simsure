@@ -26,7 +26,7 @@ CAVITY_NVOX = 128
 def _hull(P):
     try:
         return ConvexHull(P)
-    except Exception:                                   # noqa: BLE001 — flat/too few points
+    except Exception:                                   # noqa: BLE001  flat/too few points
         return None
 
 

@@ -12,8 +12,8 @@
 Descriptor: 16,384 area-weighted surface points from every visual part mesh (`asset.json` parts,
 object frame: Z up, depth X), centred on the AABB, scaled by the largest extent, voxelised to a
 24^3 occupancy grid. Similarity = voxel IoU, maximised over the 8 yaw turns / mirrors of the
-footprint (the export fixes up; depth->X fixes yaw only up to these). No renders needed, so it
-runs on every split, GRUtopia included (its wave hash did not undo rotation).
+footprint (the export fixes Z up; depth->X fixes yaw only up to these). No renders needed, so it
+runs on every split, GRUtopia included (it reuses assets turned 90 degrees).
 `compare` writes each test object's top-5 train neighbours. On a sample, the same object
 re-sampled scores 0.93-0.98 and distinct objects <= 0.38; IoU >= --flag (0.6) goes to the hand
 check: a coarse flag only (box and cylinder furniture passes it easily). `refine` scores each

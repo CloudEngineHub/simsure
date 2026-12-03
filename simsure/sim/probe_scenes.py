@@ -35,11 +35,11 @@ GRAVITY = T.GRAVITY
 #: Three laws, not interchangeable: every record carries the name, so a mixed
 #: population is visible.
 #:
-#:  ``torque``       — default. ``tau = k * max(|qfrc_bias[dof]| at rest, m*g*r_cg)``,
+#:  ``torque``:       default. ``tau = k * max(|qfrc_bias[dof]| at rest, m*g*r_cg)``,
 #:                     applied as ``F = tau / L_arm``. No absolute newton term.
-#:  ``legacy_flat``  — ``20 * max(1, m/6)``, cap 250 N. Flat below 6 kg, so in practice
+#:  ``legacy_flat``:  ``20 * max(1, m/6)``, cap 250 N. Flat below 6 kg, so in practice
 #:                     it is a constant force for most leaves.
-#:  ``legacy_light`` — ``clamp(20*m/6, 2, 250)``. Pins most leaves at one of the clamps.
+#:  ``legacy_light``: ``clamp(20*m/6, 2, 250)``. Pins most leaves at one of the clamps.
 FORCE_LAW_TORQUE = "torque"
 FORCE_LAW_LEGACY_FLAT = "legacy_flat"
 FORCE_LAW_LEGACY_LIGHT = "legacy_light"
@@ -121,7 +121,7 @@ def resolve_force_law(force_law: str | None = None,
 def leaf_cg_arm_for(model, data, jid: int, bid: int, hinge: bool) -> float:
     """:func:`leaf_cg_arm` by raw ids, for callers with no probe ``R``.
 
-    The converter sizes the ``frictionloss`` repair against this lever, so the converter
+    The converter sizes the ``frictionloss`` refinement against this lever, so the converter
     and the probe share one implementation.
     """
     # `hbody`/`hgeom` are required: the CoM-on-axis fallback reads both via `_leaf_geoms`
@@ -256,7 +256,7 @@ def pull_torque(model, data, R, ref: dict, k: float = K_TORQUE_DEFAULT) -> dict:
     ``tau_move = max(k * tau_ref, PULL_MOVE_MARGIN * tau_need)`` with
     ``tau_need = 2 I theta / t^2`` (theta = DRIVE_HOLD_FRAC of the travel toward the
     farther limit, t = DRIVE_OPEN_S; no damping term). So the torque left after the
-    joint's own resistance is what moves the leaf, whatever frictionloss the repairs set. Every term scales with
+    joint's own resistance is what moves the leaf, whatever frictionloss the refinements set. Every term scales with
     the leaf's mass. Reads the mass matrix (`mj_compat.mass_diag`): call after ``mj_forward``."""
     d = int(R["dadr"])
     q = float(data.qpos[R["qadr"]])
@@ -321,8 +321,9 @@ def _resolve(model, info, jname: str | None = None, hbody_name: str | None = Non
     declared_direction = info.get("target_joint_declared_direction") if is_target else None
     opposite_travel = info.get("target_joint_opposite_travel") if is_target else None
     # relative small-range floor (a 5 mm trigger is not `range_too_small`). Arm-gated:
-    # it is `degenerate_range`'s repair, so only `degenerate_floor_relaxed` arms use it;
-    # others keep the absolute floor and the as-authored baseline does not move.
+    # it belongs to the `joint_range` refinement, so only arms with it (convert_info
+    # `degenerate_floor_relaxed`) use it. Others keep the absolute floor, so the
+    # as-authored baseline does not move.
     relaxed = bool(info.get("degenerate_floor_relaxed"))
     micro_actuator = (info.get("target_joint_micro_actuator")
                       if is_target and relaxed else None)
@@ -521,7 +522,7 @@ def _apply_at_handle(model, data, R, force_vec):
 
 
 def _apply_at_dof(model, data, R, tau):
-    """**A6b**: ``data.qfrc_applied[dofadr] = tau`` — the mechanism alone, no handle.
+    """**A6b**: ``data.qfrc_applied[dofadr] = tau``: the mechanism alone, no handle.
 
     Upper bound on A6, blind to handle defects. ``qfrc_applied`` **bypasses**
     ``forcerange``/``actuatorfrclimited`` (those clamp actuators), so the sweep carries
@@ -789,7 +790,7 @@ def carcass_pull_cap(model, data, R) -> dict:
 
 
 def _leaf_drift(model, data, q0) -> float:
-    """Largest movement of any non-free DOF since ``q0`` — the pinning's own check."""
+    """Largest movement of any non-free DOF since ``q0``: the pinning's own check."""
     worst = 0.0
     for j in range(model.njnt):
         if int(model.jnt_type[j]) in (int(mujoco.mjtJoint.mjJNT_HINGE), int(mujoco.mjtJoint.mjJNT_SLIDE)):

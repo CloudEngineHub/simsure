@@ -1,11 +1,11 @@
 """Rest poses: the stable resting faces of an asset, and rotating an asset in its MJCF.
 
-* :func:`test_pose` -- the pose a ``loose`` object is tested in: its most stable resting
+* :func:`test_pose`: the pose a ``loose`` object is tested in: its most stable resting
   face (:func:`stable_poses`, :func:`most_stable_pose`). A rotation for the floor scene;
   never written into the asset.
-* :func:`rest_set` -- G1's rest set: the other stable poses, settled and recorded.
-* :func:`apply_rotation` -- bake a rigid rotation into the MJCF (`floor_scene`).
-* :func:`standing_rest_pose` -- the rest-pose step of the release pipeline: a standing
+* :func:`rest_set`: G1's rest set: the other stable poses, settled and recorded.
+* :func:`apply_rotation`: bake a rigid rotation into the MJCF (`floor_scene`).
+* :func:`standing_rest_pose`: the rest-pose step of the release pipeline: a standing
   asset that does not settle as authored is turned onto a nearby support face
   (:func:`find_rest_pose`, faces from :func:`rest_pose_faces`), written into the MJCF.
 
@@ -176,7 +176,7 @@ def stable_candidates(pts, com, min_margin: float | None = None,
     For each distinct outward normal ``n`` of the convex hull, the support plane is the
     one touching the hull's extreme points along ``n``; the support polygon is the hull
     of those points. The face is a resting face iff the centre of mass, projected along
-    ``n``, lands inside that polygon — that is the definition, and it is the same
+    ``n``, lands inside that polygon. That is the definition, and it is the same
     CoM-in-support-polygon test G6 applies to a settled asset (same
     :func:`hull_2d` / :func:`polygon_margin`, so "stable" means one thing here and there).
 
@@ -184,8 +184,8 @@ def stable_candidates(pts, com, min_margin: float | None = None,
     smallest angle, plus the margin, the area, the CoM height above the face, and how
     far the asset would have to turn from the pose it was authored in.
 
-    ``min_margin`` / ``min_area`` default to a fraction of the asset's own size — see
-    ``MARGIN_FRAC``.
+    ``min_margin`` / ``min_area`` default to a fraction of the asset's own size (see
+    ``MARGIN_FRAC``).
     """
     import trimesh
 
@@ -280,8 +280,8 @@ def stable_poses(pts, com) -> list[dict]:
     """Every resting face of the collider hull, most probable first.
 
     ``trimesh.poses.compute_stable_poses`` (quasi-static drop probability) with its
-    yaw stripped -- only the rotation taking the support normal to -z is kept, see the
-    module docstring -- UNION :func:`stable_candidates`, whose size floors miss thin
+    yaw stripped (only the rotation taking the support normal to -z is kept, see the
+    module docstring), UNION :func:`stable_candidates`, whose size floors miss thin
     parts (scissors) but which catches faces trimesh's sampling does not list. A face
     only :func:`stable_candidates` found carries probability 0. Each pose: ``normal``,
     ``R``, ``prob``, ``tip_deg``, margin/area/height, ``source`` (trimesh / hull).
@@ -484,7 +484,7 @@ def _find_base(root: ET.Element) -> ET.Element | None:
 #: `freejoint` are deliberately absent: a joint on the BASE describes how the base moves
 #: relative to the world, not where the asset's own geometry sits, so rotating the
 #: contents must leave it alone. Joints on CHILD bodies ride along with their body's
-#: quat and are never rewritten — which is what keeps every joint axis correct.
+#: quat and are never rewritten, which is what keeps every joint axis correct.
 _POSED = ("geom", "body", "site", "camera", "light", "inertial")
 
 
@@ -496,7 +496,7 @@ def apply_rotation(asset_dir, R, model_xml: str = "model.xml",
 
     Rewrites the direct children of the base body only. Returns what it touched, or
     ``{"ok": False, "reason": ...}`` for a model whose base carries an element this
-    cannot rotate (``<frame>``, ``<composite>``, …) — corrupting such an asset silently
+    cannot rotate (``<frame>``, ``<composite>``, …). Corrupting such an asset silently
     would be far worse than declining it.
     """
     import mujoco

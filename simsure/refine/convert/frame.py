@@ -20,7 +20,7 @@ class FrameMixin:
 
     # ---- frame: +Y is up, and the declaration is only a scale ----------
     def _declared_dims(self) -> tuple[float, float, float] | None:
-        """Their declared ``W*D*H`` in metres, or None when it cannot be read.
+        """The source's declared ``W*D*H`` in metres, or None when it cannot be read.
 
         Returns None rather than raising: a missing declaration costs the asset its
         metric scale, not the whole build.
@@ -262,7 +262,7 @@ class FrameMixin:
         return votes
 
     def _object_extent_m(self) -> float | None:
-        """The object's longest side in metres, from their declared `dimension`.
+        """The object's longest side in metres, from the source's declared `dimension`.
 
         `getattr`: the extent is consulted from `joint_spec`, which some callers
         reach on a partially built converter.

@@ -1,6 +1,6 @@
 """Readable part names for GRScenes, read off the object's STRUCTURE.
 
-GRScenes ships no part labels at all: groups are `Group_<n>`, meshes `Component_<n>`,
+GRScenes has no part labels at all: groups are `Group_<n>`, meshes `Component_<n>`,
 `metadata.json` lists only materials, and the one semantic tag is the whole object's
 category. With every name empty, a profiler can only say "whole object", so no GRScenes
 part would get a handle, door or drawer intent.
@@ -11,7 +11,7 @@ The joint graph says what each part is:
   one (`Group_tv_screen_00` -> `tv_screen`, on some rigid objects); otherwise the
   carcass (root with the most geometry) is `body` and any other root is `part`;
 * a prismatic leaf is a `drawer`, or a `sliding_panel` when it moves sideways (door /
-  window objects, or a leaf thin across its slide -- `convert.DEPTH_PANEL_THIN`);
+  window objects, or a leaf thin across its slide: `convert.DEPTH_PANEL_THIN`);
 * a revolute leaf is a `dial` when small, a `door` on a vertical hinge, a `lid` on a
   horizontal hinge near the top, a `flap` on a horizontal hinge lower down (oven and
   dishwasher doors), else `rotating_part`; on a window object it is a `sash`.
@@ -44,7 +44,7 @@ SMALL_LEAF = 0.15         # a revolute leaf under this share of the object's siz
 LID_TOP = 0.75            # a horizontal hinge this high up the object: a lid
 
 
-#: `Group_<label>_<nn>` -- the source's own part label, on some rigid objects
+#: `Group_<label>_<nn>`: the source's own part label, on some rigid objects
 #: (`Group_bicycle_handle_00`, `Group_tv_screen_00`). `default` / `Static` say nothing.
 _GROUP_LABEL = re.compile(r"Group_([A-Za-z][A-Za-z_]*?)_?\d*$")
 _NOT_A_LABEL = {"default", "static"}

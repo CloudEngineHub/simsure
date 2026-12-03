@@ -8,7 +8,7 @@ passes its own parameter profile (tuned per use). `degenerate`, `thicken`, `fmt`
 Note: ``preprocess_resolution`` (manifold voxelization) and ``resolution`` (sampling) are
 different CoACD knobs; do not merge them.
 
-Cost model (one 4-part asset): runtime tracks CoACD's MCTS search, not mesh size — a
+Cost model (one 4-part asset): runtime tracks CoACD's MCTS search, not mesh size. A
 352-vertex drawer front can cost 48 s while a 744-vertex one costs 1.6 s. Knobs, vs the
 uncapped baseline (157 s), with hull-volume/convex-hull-volume as the fidelity check
 (higher = fatter colliders, which is what jams drawers):
@@ -23,7 +23,7 @@ Hence ``MCTS_MAX_DEPTH`` below.
 
 Mass/material policy lives in ``materials.py`` (what a part is made of) and
 ``properties.py`` (the bake: LEAF_MASS_KG, STATIC_MASS_KG, HANDLE_MASS_KG,
-MassPolicy) — converters must use those, not re-declare a density.
+MassPolicy). Converters must use those, not re-declare a density.
 """
 from __future__ import annotations
 
@@ -97,10 +97,10 @@ def degenerate(m: trimesh.Trimesh) -> str | None:
     build a hull and MuJoCo refuses the model. Catch it here rather than let the compile
     blow up on an asset we already claimed converted.
 
-    Measures `trimesh.extents`, the axis-aligned box — not the smallest principal
+    Measures `trimesh.extents`, the axis-aligned box, not the smallest principal
     extent. A thin slab lying at an angle has a large axis-aligned box and a tiny
     principal thickness, so it is invisible here and a wafer to G7. That gap is what
-    `refine.convert.hulls._wafer_hulls` and the `coacd_retry` rung exist for; do not
+    `refine.convert.hulls._wafer_hulls` and the `coacd_retry` step exist for. Do not
     "fix" it here without reading those.
     """
     if len(m.vertices) < 4:
@@ -130,7 +130,7 @@ def thicken(m: trimesh.Trimesh, t: float = 6e-3) -> trimesh.Trimesh | None:
     """Extrude a planar part into a slab ``t`` thick so it becomes loadable.
 
     MuJoCo cannot compile a zero-thickness mesh at all -- qhull fails on the flat point
-    set even for a non-colliding visual geom -- so a shelf shipped as a single quad makes
+    set even for a non-colliding visual geom -- so a shelf given as a single quad makes
     the whole model unloadable. Offsetting the vertices either side of the thin axis and
     taking the hull turns it into the slab it was always meant to be.
 
@@ -174,8 +174,8 @@ def fmt(v) -> str:
 # --- shape memo -------------------------------------------------------------
 # Authoring tools emit repeated parts as separate meshes (four drawer fronts
 # that are one shape translated in Y), so CoACD decomposes the same geometry several times per asset. Cache by
-# (n_vertices, n_faces, params) — exact integers, so no rounding-boundary
-# straddle — then confirm with a tolerant centroid-relative compare. Hits are
+# (n_vertices, n_faces, params), exact integers, so no rounding-boundary
+# straddle. Then confirm with a tolerant centroid-relative compare. Hits are
 # returned translated to the query's centroid, which is exact: CoACD's voxel
 # grid is fit to the mesh bounds, so its output is translation-equivariant.
 #
@@ -191,7 +191,7 @@ def _bucket_key(mesh: trimesh.Trimesh, kw: dict) -> tuple:
     `_same_shape`. Deliberately not the disk key either.
 
     A content hash can only be exact, while this bucket plus `_same_shape` tolerates
-    1e-3 of the part's own radius — which is what makes a mesh that has been
+    1e-3 of the part's own radius. That is what makes a mesh that has been
     round-tripped through float32 hit its float64 original. Authoring tools emit
     exactly that (`test_float32_roundtrip_noise_still_hits`).
 
@@ -228,7 +228,7 @@ def _memo_store(ckey, ref, hulls, ctr) -> None:
     """Insert, evicting the least recently used bucket when full.
 
     Clearing the whole memo on overflow would make an asset with more distinct
-    decompositions than the cap decompose everything once per arm — and the biggest
+    decompositions than the cap decompose everything once per arm, and the biggest
     objects are the ones that can least afford it.
     """
     cap = int(_config.load().cache.coacd_memo) or 256
@@ -279,14 +279,14 @@ def cached(mesh: trimesh.Trimesh, params: dict, compute) -> list[trimesh.Trimesh
 # Where: `[cache] hulls` in simsure.toml (default `<cache root>/hulls`; "off" disables;
 # env SIMSURE_CACHE_HULLS).
 
-#: Bump to invalidate every stored hull — post-processing changes, not just CoACD's.
+#: Bump to invalidate every stored hull: post-processing changes, not just CoACD's.
 #: 2: the key includes the part's scale (see `_disk_key`).
 HULL_CACHE_VERSION = 2
 
 #: Key quantisation, as a fraction of the part's own radius. The key is coarse on
 #: purpose and never trusted on its own: every hit is verified against the stored
 #: source geometry with `_same_shape`, exactly as the in-process memo does. That is
-#: what makes a loose key safe — a false positive costs a miss, never a wrong hull.
+#: what makes a loose key safe: a false positive costs a miss, never a wrong hull.
 KEY_QUANT = 1e-6
 
 _disk_warned = False
@@ -329,7 +329,7 @@ def _coacd_version() -> str:
 
 
 def _rel(mesh: trimesh.Trimesh) -> tuple[np.ndarray, np.ndarray, float]:
-    """(centroid, centroid-relative vertices, radius) — the translation-free view."""
+    """(centroid, centroid-relative vertices, radius): the translation-free view."""
     v = np.asarray(mesh.vertices, np.float64)
     ctr = v.mean(0)
     rel = v - ctr
@@ -340,7 +340,7 @@ def _disk_key(mesh: trimesh.Trimesh, params: dict) -> str:
     """Content hash of (shape, size, params, CoACD build, cache version).
 
     The size goes in explicitly. Quantising `rel / scale` alone is *scale
-    invariant*, so a 10 cm panel and a 20 cm copy of it hash the same — and the
+    invariant*, so a 10 cm panel and a 20 cm copy of it hash the same. The
     hulls are stored in absolute units, so serving one for the other would be a
     silently wrong collider. `frexp` splits the radius into mantissa and
     exponent so the quantisation stays relative rather than unit-dependent.
@@ -383,7 +383,7 @@ def _disk_load(key: str, mesh: trimesh.Trimesh, ctr: np.ndarray):
 
     A hit is verified: the entry carries the geometry it was computed from, and a
     query that is not the same shape (up to translation) is treated as a miss.
-    Without that, the key alone would be the whole guarantee — and CoACD is not
+    Without that, the key alone would be the whole guarantee, and CoACD is not
     even deterministic run to run, so a wrong hull would be invisible.
     """
     f = next((p for p in _disk_read_paths(key) if p.exists()), None)
@@ -392,8 +392,7 @@ def _disk_load(key: str, mesh: trimesh.Trimesh, ctr: np.ndarray):
     try:
         with np.load(f) as d:
             # Verified first, for timeout entries as well as hull entries: a spurious
-            # CoacdTimeout becomes a convex hull, which fills whatever cavity the part
-            # had.
+            # CoacdTimeout would replace the part's CoACD hulls with the caller's fallback.
             ref = trimesh.Trimesh(vertices=d["ref_v"], faces=d["ref_f"], process=False)
             _c, rel, _s = _rel(mesh)
             if not _same_shape(trimesh.Trimesh(vertices=rel, faces=mesh.faces,
@@ -450,9 +449,9 @@ class CoacdTimeout(RuntimeError):
     """CoACD exceeded its wall-clock budget on one part.
 
     Raised, not swallowed: `coacd_parts` has always left the fallback to the
-    caller (convex hull, thicken, skip), and a timeout is a fallback decision
-    like any other. The caller must also record it, or the asset silently ships
-    a coarser collider than the arm it claims to be.
+    caller (GSD hulls, thicken, skip), and a timeout is a fallback decision
+    like any other. The caller must also record it, or the asset is silently released
+    with a different collider than the arm it claims to be.
     """
 
     def __init__(self, budget_s: float, verts: int, faces: int):
@@ -505,9 +504,8 @@ def _run_coacd(verts, faces, kw, budget_s: float | None):
     and ignores signals, so nothing inside this interpreter can stop it once it
     starts.
 
-    It is a `subprocess`, not a `multiprocessing` fork: `run_one` executes inside a
-    `multiprocessing.Pool` worker, which is daemonic, and a daemonic process may not
-    have children ("daemonic processes are not allowed to have children"). A fresh
+    It is a `subprocess`, not a `multiprocessing` fork, so it also works when the caller
+    is a daemonic pool worker, which may not have children. A fresh
     interpreter with numpy and coacd costs 0.17 s, under 3 % of a typical part,
     and only ever on a cache miss.
     """
@@ -570,7 +568,7 @@ def coacd_parts(mesh: trimesh.Trimesh, *, threshold: float,
                 disk_cache: bool = True,
                 budget_s: float | None = None) -> list[trimesh.Trimesh]:
     """Run CoACD; return raw hull meshes (``process=False``). Raises on CoACD
-    failure — the caller owns its fallback (single convex hull, thicken, skip).
+    failure. The caller owns its fallback (GSD hulls, thicken, skip).
 
     Three layers sit in front of the decomposition, cheapest first: the
     in-process shape memo (``cache``), the content-addressed disk store
@@ -579,7 +577,7 @@ def coacd_parts(mesh: trimesh.Trimesh, *, threshold: float,
     ``budget_s`` caps one part's wall clock; exceeding it raises
     :class:`CoacdTimeout`, and the timeout is remembered on disk so the next run
     does not spend the budget rediscovering it. A later call with a larger
-    ``budget_s`` (or none) ignores that record and decomposes for real — which
+    ``budget_s`` (or none) ignores that record and decomposes for real. That
     is how a part skipped during a sweep gets re-hulled on demand, e.g. when a
     handle has to be found on it.
     """

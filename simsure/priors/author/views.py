@@ -4,15 +4,15 @@
 
 Alongside the labeled RGB tiles it writes, in the same directory as ``--out``:
 
-  * ``views_depth.npz`` — per-tile float depth (keys ``d0, d1, ...``, meters), so a
-    VLM 2D click can be unprojected to a 3D seed point;
-  * ``views_meta.json`` — the full camera record per tile (pose matrix, yfov,
-    azimuth, up handling). Downstream stages interpret ``hinge_edge:
-    "left"/"right"`` in view V0's camera frame from this file, never from a
-    re-derived world heuristic, which can flip on a rotated GLB.
+  * ``views_depth.npz``: per-tile float depth (keys ``d0, d1, ...``, meters), so a
+    2D point in a tile can be unprojected to a 3D point;
+  * ``views_meta.json``: the full camera record per tile (pose matrix, yfov,
+    azimuth, up handling). A view-relative answer (e.g. "left"/"right" in view V0)
+    must be read in that camera's frame from this file, never from a re-derived
+    world heuristic, which can flip on a rotated GLB.
 
-Tiles are labeled V0/V1/... so the VLM can reference a specific view, and clicks
-are given as (view_index, x_px, y_px) in tile coordinates.
+Tiles are labeled V0/V1/... so the VLM can refer to a specific view. A point in a
+tile is (view_index, x_px, y_px) in tile coordinates.
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ ELEVATION = -16.0
 #: 2 * d * tan(22.5 deg) = 0.828 * d, so d = 1.2 * span shows 0.994 * span: the
 #: bounding-box diagonal just fits at any orientation, and the diagonal is the largest
 #: projected extent a rotation can produce. A looser framing leaves thin objects (a
-#: sword, a scythe) too small in the frame for the guard to accept.
+#: sword, a scythe) too small in the frame.
 #:
 #: Overridable via `PRIOR_DIST_FRAC` so the framing can be swept against measured
 #: object fraction without editing the module the render subprocess imports.
@@ -98,19 +98,19 @@ def force_opaque(scene: "trimesh.Scene") -> int:
     """Make every material opaque. Returns how many were changed.
 
     Measured, not defensive: a stratified corpus sample rendered **4 of 19 sheets as
-    background and nothing else**, and on those assets the geometry is drawn — 46,189
-    pixels carry depth on the door below — but every one of them shades to exactly the
+    background and nothing else**, and on those assets the geometry is drawn (46,189
+    pixels carry depth on the door below), but every one of them shades to exactly the
     background colour, because the GLB declares ``baseColorFactor`` alpha **0** with
     ``alphaMode = MASK``. The object is rasterized and invisible.
 
-    That is a fine thing for a game to ship (the mesh is a cutout driven by a texture)
+    That is a fine thing for a game to release (the mesh is a cutout driven by a texture)
     and a useless thing to show a VLM, which is being asked what the object IS. The
     render is for looking at, so the asset's transparency intent does not apply.
 
         Door   alpha=0   mode=MASK   -> blank sheet
         chest  alpha=255 mode=None   -> renders fine
 
-    Does NOT explain every blank sheet — `fan` declares alpha 255 and still came back
+    Does NOT explain every blank sheet: `fan` declares alpha 255 and still came back
     empty, so it has some other cause and is not fixed here.
     """
     fixed = 0

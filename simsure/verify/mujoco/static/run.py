@@ -1,19 +1,24 @@
-"""Static gates — the attributes decidable from the COMPILED MODEL alone.
+"""Static gates: the attributes decidable from the COMPILED MODEL alone.
 
 The rest of the battery rolls physics (settle, sweep, force probe). These checks
-need no rollout: they read the compiled ``MjModel``, the authored ``model.xml``,
-and the asset's ``part_materials.json``, and answer the structural questions that
-no rollout asks:
+need no physics rollout: they read the compiled ``MjModel``, the authored ``model.xml``,
+and the asset's ``part_materials.json``. G2 and S1 run collision detection on fixed
+poses but do not step the simulation.
 
   * **A1**  tree / single root / URDF-able joint types
-  * **A1b** correct hierarchy — the carcass is the root, the leaf is its child
-  * **A7**  orphan geometry, uncontactable mass, detached links — per WELD COMPOSITE
+  * **A1b** correct hierarchy: the carcass is the root, the leaf is its child
+  * **A7**  orphan geometry, uncontactable mass, detached links, per WELD COMPOSITE
+  * **G2**  no interpenetration at rest
+  * **G3**  colliders exist and are separate from the visual meshes
+  * **G4**  no collider fills the cavity the target joint exposes
   * **G5**  collider budget: hulls per body, <=255 triangles per hull
   * **G7**  mesh hygiene: degenerate faces, duplicate shells, wafer-thin hulls
   * **M1**  metric scale
   * **M2**  plausible mass, and that VISUAL geometry contributes none
   * **M3**  valid inertia: positive-definite, triangle inequality, CoM inside body
   * **M4**  material assignment is complete, known, and matches the model
+  * **M5**  a size and mass a real object could have
+  * **S1**  the target leaf opens away from the carcass, not into it
 
 Each returns a :class:`~simsure.core.findings.Finding`, so the consumer contract
 is: a finding is a real failure iff ``passed is False`` and ``detail`` has no

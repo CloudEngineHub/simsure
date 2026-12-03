@@ -1,7 +1,8 @@
-"""The per-joint block of a dynamic record: A5 readings and the kept ship/release models.
+"""The per-joint block of a dynamic record: A5 readings and the kept models.
 
 `refine.multijoint.perjoint_and_a5` builds and sweeps a multi-joint object and calls
-:func:`a5_block`; :func:`keep_ship` keeps the ship and release models for the export.
+:func:`a5_block`. :func:`keep_ship` keeps the all-joints model (`ship/`) and the release
+model (`release/`) for the export.
 """
 from __future__ import annotations
 
@@ -68,9 +69,9 @@ def a5_block(arm_rec: dict, perjoint: bool = True) -> dict:
 
 
 def a5_for_model(d: Path, articulated: bool) -> dict:
-    """A5 for a model the runner gates as one build with no per-joint sweep (the Objaverse
-    runners, e.g. `rigid_package.convert.convert_authored`): read off the joints the model actually
-    ships. One free hinge/slide = ``n/a`` single joint, which is exactly what `a5_block`
+    """A5 for a model gated as one build with no per-joint sweep (`gate_mjcf` and
+    `rigid_package.build`): read off the joints the model actually has. One free
+    hinge/slide = ``n/a`` single joint, which is exactly what `a5_block`
     says for a one-articulation object; two or more and nobody measured isolation =
     ``not_run``, which fails the object (the export reads it `not_measured`)."""
     if not articulated:
@@ -88,16 +89,16 @@ def a5_for_model(d: Path, articulated: bool) -> dict:
 
 def keep_ship(oid: str, arm: str, mj: Path, dataset: str | None, *,
               root: Path | None = None, dst: Path | None = None) -> str | None:
-    """Keep the all-joints ship model of a multi-joint object at the release arm, and
-    its release model when `perjoint.release_gate` built one.
+    """Keep the all-joints model of a multi-joint object at the release arm, and its
+    release model when `perjoint.release_gate` built one.
 
-    The static tier keeps the per-asset build (one movable joint, the rest welded); the
-    export ships the release model, so it needs what this sweep built and then deletes
-    with the scratch. Copied to `<root>/_ships/<release>/<oid>/` (:func:`ship_label`;
-    ``dst`` overrides the whole path, e.g. to re-keep into a record's own `kept_ship`):
-    `ship/` = every joint movable, `release/` = :func:`keep_release`, plus
-    `build.json`; off when neither is given. The per-joint verdicts stay on the record
-    (`perjoint.joints[].joint` = the ship's joint names)."""
+    The static tier keeps the per-asset build (one movable joint, the rest welded). The
+    export releases the release model, so it needs what this sweep built, which is
+    otherwise deleted with the scratch dir. Copied to `<root>/_ships/<release>/<oid>/`
+    (`core.arms.ship_label`; ``dst`` overrides the whole path, e.g. to re-keep into a
+    record's own `kept_ship`): `ship/` = every joint movable, `release/` =
+    :func:`keep_release`, plus `build.json`. Off when neither is given. The per-joint
+    verdicts stay on the record (`perjoint.joints[].joint` = the joint names in `ship/`)."""
     if not root and dst is None:
         return None
     from simsure.core.arms import keep_subdir, release_arms
@@ -126,9 +127,9 @@ def keep_ship(oid: str, arm: str, mj: Path, dataset: str | None, *,
 
 
 def keep_release(rel: Path, dst: Path) -> str:
-    """Copy a release model dir (`perjoint.release_gate`) next to its kept ship: every
-    file but `meshes/`, which is the ship's (`multijoint.release_model` only deletes
-    joints), so it is a relative symlink `../ship/meshes`. Tmp + rename."""
+    """Copy a release model dir (`perjoint.release_gate`) next to its kept `ship/`: every
+    file but `meshes/`, which is the same as in `ship/` (`multijoint.release_model` only
+    deletes joints), so it is a relative symlink `../ship/meshes`. Tmp + rename."""
     tmp = dst.with_name(dst.name + ".tmp")
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)

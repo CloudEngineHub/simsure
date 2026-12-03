@@ -3,14 +3,15 @@
 The convention bridge. Each mapping below is a measured claim about UniPhys, not an
 assumption, because a convention mismatch does not raise. The ones that decide code are:
 
-* **Up is +Y.** Every probed object's part-mesh bbox has ``min(Y) ~ 0`` — the asset
+* **Up is +Y.** Every probed object's part-mesh bbox has ``min(Y) ~ 0``: the asset
   rests on the Y=0 plane. PhysXVerse is +Y too and `convert.compute_frame` hardcodes
   it, so no rotation is applied here. `up_axis_evidence` in the record carries the
   per-object measurement so the claim can be checked over a whole run instead of
   trusted.
-* **`object.json:volume` is `[L, W, H]` in cm**, height last — the same slot
+* **`object.json:volume` is `[L, W, H]` in cm**, height last. That is the same slot
   PhysXVerse's ``"W*D*H"`` string puts it in, and the only entry `_declared_dims`
-  actually uses. 30 of 40 probed objects agree that ``volume[2]`` is the Y extent;
+  actually uses (but see `choose_dimension`, which moves the height when the mesh
+  clearly disagrees). 30 of 40 probed objects agree that ``volume[2]`` is the Y extent;
   the L/W disagreement is the usual close-extents coin flip and costs nothing,
   because only the height sets the metric scale.
 * **Meshes are not normalised.** The longest axis ranges 0.1 - 325 mesh units across
@@ -18,18 +19,18 @@ assumption, because a convention mismatch does not raise. The ones that decide c
 * **Part meshes are in object-global coordinates** (the README builds `full_model` by
   concatenating them), so every link origin is ``0 0 0``, exactly as PhysXVerse writes.
 * **`motion_info.<T>.pos` is the hinge position in mesh units**, not a child-frame
-  transform — verified by matching each caster wheel's `pos` against its own part
+  transform. Verified by matching each caster wheel's `pos` against its own part
   bbox centre. That is what PhysXVerse's joint ``<origin>`` holds, so it maps across
   directly and the fixed joint below the pivot negates it.
 * **`range` is radians for `C`, mesh units for `B`.** PhysXVerse's URDF ``<limit>``
   wants exactly that; its `group_info` spec instead wants revolute lo/hi in units
   of PI (`convert.Converter.group_range`), so the spec divides and the URDF does not.
-* **`motion_types` uses the same A/B/C/D alphabet as PhysXVerse** — B prismatic,
+* **`motion_types` uses the same A/B/C/D alphabet as PhysXVerse:** B prismatic,
   C revolute, A contact-only, D fixed.
 
-Two things UniPhys has that PhysXVerse does not — a real object mass in kg and a
-per-part friction — are carried under a `uniphys` key and `parts[].uniphys_*`, never
-merged into a PhysXVerse field name, so no reader can mistake one for the other.
+UniPhys has two things PhysXVerse does not: a real object mass in kg and a per-part
+friction. They are carried under a `uniphys` key and `parts[].uniphys_*`, never merged
+into a PhysXVerse field name, so no reader can mistake one for the other.
 """
 
 from __future__ import annotations
@@ -53,14 +54,12 @@ MOTION_URDF = {"B": "prismatic", "C": "revolute"}
 #: whatever order the annotation lists them in.
 DOF_ORDER = ("B", "C")
 
-#: `affordance` is 1-10, "a smaller value means higher affordance" (dataset README) --
-#: the same direction and the same meaning as PhysXVerse's `priority_rank`
+#: `affordance` is 1-10, "a smaller value means higher affordance" (dataset README).
+#: That is the same direction and the same meaning as PhysXVerse's `priority_rank`
 #: (1 = most likely to be touched). Carried straight across; the converter uses it only
 #: to break exact hull-volume ties between groups.
 _AFFORDANCE_IS_PRIORITY_RANK = True
 
-#: Written into the finaljson so a record says which reader produced it. Bump when a
-#: mapping above changes meaning; a staged object below this version is re-adapted.
 #: Ratio |min|/extent below which an axis counts as sitting ON the ground plane.
 #: 1 % of the object's own size: tight enough that an origin-centred asset (~0.5)
 #: never qualifies, loose enough to survive a mesh whose floor is a hair off zero.
@@ -70,8 +69,9 @@ _FLOOR_TOL = 0.01
 #: before the declared height is moved out of the last slot.
 _REORDER_MARGIN = 0.05
 
-#: Written into every staged object's marker; a staged object of another version is a
-#: cache miss and re-stages.
+#: Written into the finaljson and every staged object's marker, so a record says which
+#: reader produced it. Bump when a mapping above changes meaning. A staged object of
+#: another version is a cache miss and re-stages.
 ADAPT_VERSION = 3
 
 
@@ -79,8 +79,8 @@ class AdaptError(ValueError):
     """This entity cannot be expressed in the staged contract at all.
 
     Raised, not swallowed: a half-adapted object reaching the converter is the failure
-    mode `fetch.stage_object`'s marker protocol exists to prevent, and an object that
-    silently loses its articulation gates as a rigid prop — which looks exactly like a
+    mode `fetch.stage_object`'s marker protocol exists to prevent. An object that
+    silently loses its articulation is tested as a rigid prop, which looks exactly like a
     pass (`convert.DroppedArticulation` documents the same trap).
     """
 
@@ -143,9 +143,9 @@ def obj_vertices(path: Path) -> np.ndarray:
 def _map_kd(part_obj: Path) -> Path | None:
     """The texture this part's MTL binds, or None.
 
-    UniPhys ships one `material.mtl` + `material_<n>.png` per entity and every part
+    UniPhys has one `material.mtl` + `material_<n>.png` per entity and every part
     names a single `usemtl`. A part naming more than one is left untextured rather
-    than textured with a guess — `convert.texture_for` keys atlases by content, so a
+    than textured with a guess. `convert.texture_for` keys atlases by content, so a
     wrong atlas is a wrong image on a real render, not a harmless default.
     """
     mtllib, used = None, set()
@@ -305,9 +305,9 @@ def _dofs_of(label: int, pj: dict, rec: dict) -> list[Dof]:
 
     A part that declares `motion_types: ["C"]` and then carries no `motion_info` entry,
     a null axis or a zero-length axis is the dataset's own gap, not ours. It is counted
-    (`declared_no_spec`) and the part stays rigid — but it is counted, because the
+    (`declared_no_spec`) and the part stays rigid. It is counted because the
     difference between "annotated articulated" and "buildable articulated" is the whole
-    point of running the gates over an annotation release.
+    point of running the tests over an annotation release.
     """
     ki = pj.get("kinematic_info") or {}
     declared = [t for t in (ki.get("motion_types") or []) if t in MOTION_URDF]
@@ -354,7 +354,7 @@ def _resolve_groups(parts: dict[int, dict], meshed: set[int], rec: dict) -> list
     gives), each one claims the labels nobody has claimed yet, and a part whose own
     label is already claimed loses its DOF entirely. Every loss is recorded. Static
     parts fall into group 0, the carcass, which is also the parent of every movable
-    group — UniPhys has no parent field, and `dependency` describes co-motion, not a
+    group. UniPhys has no parent field, and `dependency` describes co-motion, not a
     hierarchy.
 
     Flattening to one level loses little: a nested articulation would show up as one
@@ -418,7 +418,7 @@ def _urdf(oid: str, groups: list[Group], meshed: set[int]) -> str:
     of which carries the fixed joint down to the geometry.
 
     Joint origins compose by addition (no rotation in the rest pose), so DOF *i* gets
-    ``pos_i - pos_(i-1)`` and the terminal fixed joint negates the running sum — which
+    ``pos_i - pos_(i-1)`` and the terminal fixed joint negates the running sum. That
     is what puts the object-global mesh back where it was.
     """
     L: list[str] = ["<?xml version='1.0' encoding='utf-8'?>", '<robot name="scene">']
@@ -490,7 +490,7 @@ def _group_info(groups: list[Group]) -> dict:
 
     `convert.Converter.group_range` matches a spec back to a URDF joint by axis +
     origin, so the spec's origin is the joint's relative origin, not the absolute
-    hinge — identical for a one-DOF group, different inside a chain. Revolute lo/hi
+    hinge. The two are identical for a one-DOF group and differ inside a chain. Revolute lo/hi
     are in units of PI there (`return float(lo) * np.pi`); prismatic are mesh units.
     A multi-DOF group emits one entry per DOF so each joint has a spec to find.
     """
@@ -518,14 +518,14 @@ def choose_dimension(vol, extent) -> tuple[str | None, dict | None]:
     `convert.compute_frame` fixes up at mesh +Y and sets the metric scale as
     ``declared height / mesh-Y extent``, reading the height from the last slot. UniPhys
     documents `volume` as `[L, W, H]`, but on a 10,000-object sample the declared value
-    that best fits the mesh's vertical extent is not the last one on 24 % of objects --
-    a flat planner board declared 60*45*2 whose mesh stands 61 units tall would be scaled
+    that best fits the mesh's vertical extent is not the last one on 24 % of objects.
+    A flat planner board declared 60*45*2 whose mesh stands 61 units tall would be scaled
     30x too small, and mass goes as roughly the cube of scale.
 
     So the triple is matched to the mesh's three extents under one uniform scale and the
     best assignment of axes (the same axis-free idea as `convert._declared_residual`),
     and the declared value assigned to mesh Y goes last. Every number emitted is one the
-    release declared; only the slot changes. The up axis is not touched -- that stays
+    release declared. Only the slot changes. The up axis is not touched: it stays
     `compute_frame`'s +Y.
 
     Returns `(None, None)` when the declaration is unusable.
@@ -547,8 +547,8 @@ def choose_dimension(vol, extent) -> tuple[str | None, dict | None]:
             best = (err, perm, sc)
     err, perm, sc = best
     on_y = perm.index(1)
-    # The declared order wins unless another assignment fits clearly better. A tie --
-    # a cube, or two near-equal sides -- is not evidence against the declaration, and
+    # The declared order wins unless another assignment fits clearly better. A tie
+    # (a cube, or two near-equal sides) is not evidence against the declaration, and
     # moving a value on noise would trade one coin flip for another.
     declared_on_y = [p for p in itertools.permutations(range(3)) if p.index(1) == 2]
     as_declared = min(float(np.mean(np.abs(
@@ -630,7 +630,7 @@ def _up_axis_evidence(verts_by_part: dict[int, np.ndarray],
                       declared: list | None) -> dict:
     """Two independent readings of which axis is up, per object.
 
-    Not used to decide anything — `convert.compute_frame` fixes up at +Y for every
+    Not used to decide anything: `convert.compute_frame` fixes up at +Y for every
     source. Recorded so "UniPhys is +Y" is checkable across a whole run instead of
     believed.
 
@@ -721,7 +721,7 @@ def adapt(entity: Path, out_dir: Path, oid: str | None = None) -> dict:
     dst = Path(out_dir) / oid
     if dst.exists():
         # `fetch._stage_into` always builds in a private temp directory, so `dst` here
-        # is either absent or a half-written attempt — never a live object. A direct
+        # is either absent or a half-written attempt, never a live object. A direct
         # `adapt --out <the shared cache>` would be, though, and rmtree'ing a staged
         # object out from under a concurrent reader is not a mistake worth leaving
         # available. The marker is the same one `fetch._marker_ok` checks.

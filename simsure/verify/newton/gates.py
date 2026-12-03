@@ -218,7 +218,8 @@ def weld_usd_joints(st, paths) -> list[str]:
 
 def release_reference(ref: dict) -> tuple[dict, list[str] | None]:
     """A multi-joint reference is judged on its release model (`criteria.judge_object`):
-    (the reference with the release block's static + dynamic in place of the ship's,
+    (the reference with the release block's static + dynamic in place of the all-joints
+    model's,
     the release's welded reference joint names; None = weld every joint, a rigid
     release). A reference without a release block comes back unchanged with []."""
     from simsure.core import criteria
@@ -301,10 +302,10 @@ def align_mesh_seeds(st) -> dict:
     (Newton splits a shape transform into rotation and scale) and counted. Returns counts."""
     # TODO(hack): mesh colliders re-framed so Newton's MPR seed (the local AABB centre)
     # lies inside the hull — Newton 1.7/1.8 seeds MPR outside thin slanted hulls and reports
-    # (newton-physics/newton#5803)
     # deep contacts between separated hulls — real fix: Newton seeds MPR with an interior
-    # point (the hull's vertex mean or centroid) — unblock: #5803 fixed, i.e. a Newton release that reads two
-    # separated thin slanted hulls as apart without this re-framing.
+    # point (the hull's vertex mean or centroid) — unblock: newton-physics/newton#5803
+    # fixed, i.e. a Newton release that reads two separated thin slanted hulls as apart
+    # without this re-framing.
     from pxr import Gf, Usd, UsdGeom, UsdPhysics, Vt
     from scipy.spatial import QhullError
     from scipy.spatial.transform import Rotation
@@ -816,7 +817,7 @@ class Sim:
 
 def _cone(model) -> int:
     """The friction cone the solver uses: the model's `mjc:option:cone`, else Newton's
-    default (pyramidal) — `SolverMuJoCo`'s own resolution."""
+    default (pyramidal). This is `SolverMuJoCo`'s own resolution."""
     mj = getattr(model, "mujoco", None)
     if mj is not None and hasattr(mj, "cone"):
         return int(mj.cone.numpy()[0])
@@ -1258,8 +1259,8 @@ def a3_settle(sim, *, roles: dict | None = None, exempt: dict | None = None,
     # A mounted object comes in as the mount scene (Sim built with `mount_planes` and
     # `parent_f`): the wall/ceiling planes stop a leaf going into the mount, and the
     # base weld's peak load over the settle is N6 (`mount.WeldLoad`, ``weld`` out).
-    # Known gap, not a hack: MuJoCo-Warp has no noslip, so 1 g frictionloss-held leaves
-    # creep here where the source (noslip_iterations=10) holds them.
+    # Known gap, not a hack: MuJoCo-Warp has no noslip, so leaves held only by
+    # frictionloss can creep here where MuJoCo (noslip_iterations=10) holds them.
     from simsure.core import readings as S
     from simsure.sim import a3_settle as A3S
     m = sim.m

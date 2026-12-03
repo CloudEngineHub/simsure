@@ -122,7 +122,7 @@ def check_a1b_hierarchy(a: Asset) -> Finding:
 
 # --- A7: detachment / orphan geometry -------------------------------------------
 def _weld_groups(a: Asset) -> dict[int, list[int]]:
-    """Bodies grouped into MuJoCo's rigid composites — ``body_weldid`` is the id of
+    """Bodies grouped into MuJoCo's rigid composites. ``body_weldid`` is the id of
     the weld ROOT, and a hinge, slide or free joint starts a new group."""
     m = a.model
     out: dict[int, list[int]] = {}
@@ -137,7 +137,7 @@ def check_a7_attachment(a: Asset) -> Finding:
     Complements the exact leaf<->carcass gap of
     ``refine.rigid_package.articulation_check``: this is the cheap
     AABB version applied to EVERY jointed link (not just the target), plus the two
-    authoring accidents that produce orphan geometry — a mesh bound to a body it does
+    authoring accidents that produce orphan geometry: a mesh bound to a body it does
     not touch, and mass that no contact can ever reach.
 
     The unit is the weld composite, not the body. MuJoCo fuses bodies joined by no

@@ -5,21 +5,21 @@
 (``{outcome, profile, failed_gates, gates: {code: status}, total_mass_kg, g7}``), which
 `simsure.core.criteria` judges, computed from the USD instead of a compiled MjModel:
 
-* **bodies, tree, joints** — UsdPhysics prims (`RigidBodyAPI`, `*Joint` body0 -> body1).
+* **bodies, tree, joints**: UsdPhysics prims (`RigidBodyAPI`, `*Joint` body0 -> body1).
   MuJoCo's body tree is the joint tree; `body_weldid` = walk up through fixed joints.
-* **colliders / visuals** — a collider is a Gprim with `CollisionAPI` (collision enabled)
+* **colliders / visuals**: a collider is a Gprim with `CollisionAPI` (collision enabled)
   under a rigid body; a visual is any other renderable Gprim under a body (MuJoCo's
   `contype = conaffinity = 0`). `mjc:group` is read where authored (G3).
-* **geometry** — the authored mesh points and faces in world space (`UsdGeom.XformCache`);
+* **geometry**: the authored mesh points and faces in world space (`UsdGeom.XformCache`);
   exact repeats are merged first, as MuJoCo's mesh compiler does (`RemoveRepeated`), so
   vertex counts and the vertex cloud the G7 thickness SVD reads match `mesh_vert`. Mesh
   colliders are read as their vertex cloud, which is what MuJoCo's convex hull uses.
   USD primitives (Cube/Sphere/Capsule/Cylinder) map to MuJoCo sizes, z-axis convention.
-* **mass, CoM, inertia** — the Newton model `add_usd` builds (`roundtrip.builder`,
+* **mass, CoM, inertia**: the Newton model `add_usd` builds (`roundtrip.builder`,
   `MESH_MAXHULLVERT`): the masses Newton simulates, from MassAPI or accumulated from the
   colliders exactly as UsdPhysics prescribes (MuJoCo's compile-time inertia from geometry).
-* **what the reference ran on** — the MuJoCo record is gated on `verify.mujoco.canon`'s
-  ship of the model: root freejoint dropped (the root is welded to the world), the target
+* **what the reference ran on**: the MuJoCo record is gated on the canonical model
+  `verify.mujoco.canon` writes: root freejoint dropped (the root is welded to the world), the target
   joint = the heaviest-subtree hinge/slide, non-spinners first (`canon.canonicalise`), and
   `convert_info` = the canon fields plus only the object-prior fields
   (`priors.reader.convert_info_fields`). `ship_info` rebuilds that dict, so the profile, M5's
@@ -470,7 +470,7 @@ def canon_range(J: Joint) -> tuple[float, float]:
 
 
 def ship_info(a: UsdAsset, info: dict | None, target: Joint | None) -> dict:
-    """The `convert_info.json` canon writes for the ship the reference gated: canon's own
+    """The `convert_info.json` canon writes for the canonical model the reference gated: canon's own
     fields + the object-prior fields copied from the source info (`info_from`)."""
     from simsure.priors import reader as OP
     src = dict(info or {})
@@ -943,11 +943,11 @@ def check_m3_inertia(a: UsdAsset) -> Finding:
 
 def check_m4_materials(a: UsdAsset) -> Finding:
     """`static.mass.check_m4_materials` reads `part_materials.json` beside the MJCF; the
-    canon ship the reference gates has none, so it is n/a there too (diagnostic)."""
-    # TODO(hack): M4 is a fixed n/a, never measured on a USD — the reference (canon ship) has
-    # no part_materials.json either, so this matches it — real fix: read the export's part
-    # annotation and compare the USD's physics materials — unblock: M4 becomes gating, or
-    # the release ships part_materials.json beside model.usdc
+    canonical model the reference gates has none, so it is n/a there too (diagnostic)."""
+    # TODO(hack): M4 is a fixed n/a, never measured on a USD — the reference (the canonical
+    # model) has no part_materials.json either, so this matches it — real fix: read the
+    # export's part annotation and compare the USD's physics materials — unblock: M4
+    # becomes gating, or the release includes part_materials.json beside model.usdc
     return _na("M4_materials", "asset has no part_materials.json (legacy asset)")
 
 
@@ -990,8 +990,8 @@ def plausibility_measures(a: UsdAsset, info: dict) -> dict | None:
         "bulk_density_ceiling": TH.m3p_rho_max(vol ** (1.0 / 3.0))}
     if worst is not None:
         out["worst_body"] = worst
-    # `static.mass._prior_size` with no object_prior.json beside the ship: the height
-    # the converter recorded, plus the declared box, when the ship's info carries them
+    # `static.mass._prior_size` with no object_prior.json beside the canonical model: the
+    # height the converter recorded, plus the declared box, when its info carries them
     size, src = SP.prior_size(None, "arg", info, ext)
     return SP.add_prior_ratios(out, size, src)
 
@@ -1070,7 +1070,7 @@ class _CavityJoint:
 def _surface(s: Shape) -> np.ndarray:
     """A collider's points in world at rest: mesh vertices; a primitive's surface sample
     (`primitive_points`). `sim.cavity.Joint.world` reads `mesh_vert` at `geom_dataid`,
-    which for a primitive is index -1 — the last mesh's vertices; not reproduced."""
+    which for a primitive is index -1 (the last mesh's vertices). That is not reproduced."""
     if s.gtype == _G.mjGEOM_MESH:
         return s.verts
     return s.p + SP.primitive_points(s.gtype, s.size) @ s.R.T

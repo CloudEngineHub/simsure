@@ -1,8 +1,10 @@
 """The MuJoCo camera rig of the four-view renders.
 
-The VLM prior views (`views.png`) and the dataset's training views
-(`simsure.dataset.render_views`) share this rig, so framing, background and lighting agree.
-Rendering needs the `[render]` extra and EGL or OSMesa.
+The dataset's training views (`simsure.dataset.render_views`) use this rig, and
+`simsure render` uses its background composite. Tile size, azimuths and elevation match
+the VLM prior views (`simsure.priors.author.views`, a separate pyrender rig), so view
+`V<i>` faces the same side of the object in both. Rendering needs the `[render]` extra
+and EGL or OSMesa.
 """
 from __future__ import annotations
 
@@ -15,23 +17,21 @@ ELEVATION = -16.0
 #: Eye distance as a fraction of the bbox diagonal, tuned so the object fills the tile.
 DIST_FRAC = 0.8
 
-#: Sheet background, light grey rather than black, which is why the composite below
-#: exists: MuJoCo clears to black, and a black-albedo asset on black is invisible however
-#: it is lit (about 2 % of sheets). A near-black sheet does not make the VLM abstain; it
-#: answers confidently from what it can see, and that answer picks the object's gates.
-#: Light grey turns an unlit black object into a silhouette.
+#: Background grey level. MuJoCo clears to black, and a black-albedo asset on black is
+#: invisible however it is lit. Light grey turns an unlit black object into a
+#: silhouette. This is why the composite below exists.
 BG_LEVEL = 235
 
-#: Below this 99th-percentile object brightness, lift the object's own pixels too: a
-#: silhouette answers "what is this" but not "which way up", and some assets are dark
-#: enough that no interior form survives. Lifting only the masked pixels leaves a
+#: Below this 99th-percentile object brightness, lift the object's own pixels too. A
+#: silhouette shows what the object is but not which way up it stands, and some assets
+#: are dark enough that no interior form survives. Lifting only the masked pixels leaves a
 #: well-lit asset untouched.
 DARK_P99 = 70.0
 
 
 #: MuJoCo's free-camera `azimuth` is the direction the camera looks, so the eye lands
 #: 180 deg opposite. A view's `az_deg` names where the eye sits (`eye_for`), so the
-#: camera azimuth is `az_deg + 180`. View names are load-bearing: the prior speaks of
+#: camera azimuth is `az_deg + 180`. View names matter: the VLM prior refers to them,
 #: e.g. "hinge_edge left/right in view V0's camera frame".
 AZIMUTH_OFFSET_DEG = 180.0
 

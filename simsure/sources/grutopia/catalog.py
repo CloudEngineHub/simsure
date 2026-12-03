@@ -1,8 +1,8 @@
 """The GRScenes object library as a flat list of objects, built from the two zips.
 
-GRScenes is shipped as scenes, and is described as a scene dataset — but the scenes
+GRScenes is released as scenes, and is described as a scene dataset. But the scenes
 are symlink farms over a **shared per-object asset library**, and that library is what
-this project needs:
+SimSure needs:
 
     <root>/models/<object|layout>/<articulated|others>/<category>/<oid>/
         instance.usd     the object: Xform groups of meshes + PhysicsJoints
@@ -13,7 +13,7 @@ So no scene has to be opened and no prim has to be extracted from one: an object
 already an object, and `oid` is a content hash, which is also how the same wardrobe
 appearing in nine scenes is stored once.
 
-`--build` reads both central directories (~60 MB of range requests) and writes
+:func:`build` reads both central directories (~60 MB of range requests) and writes
 `catalog.json`: one row per object with its archive, bucket, category, id, entry size
 and the four entry addresses. Everything downstream addresses objects through this.
 
@@ -29,10 +29,9 @@ from pathlib import Path
 
 from simsure.sources.grutopia import archive as ar
 
-#: ~86K rows with four entry addresses each is ~25 MB, regenerable from the two central
-#: directories in about a minute, so it lives in the cache, not in the repo.
-#: `[sources.grutopia] catalog`; default
-#: `<cache root>/grscenes/catalog.json`.
+# The full catalog: ~86K rows with four entry addresses each is ~25 MB, regenerable from
+# the two central directories in about a minute, so it lives in the cache, not in the
+# repo. Path: `[sources.grutopia] catalog`, default `<cache root>/grscenes/catalog.json`.
 
 #: `simsure stage grutopia <key> --out D` writes the staged objects' rows here, in `D`, so
 #: `simsure refine grutopia <key> --stage-dir D` needs no full catalog
@@ -40,7 +39,7 @@ STAGED_CATALOG = "catalog.json"
 
 #: An object id that is the MD5 of the empty string. GRScenes uses it as the id for
 #: every object whose geometry was never exported (all in `layout/articulated`, all zero
-#: meshes). They are catalogued and flagged, not dropped, because "the release ships N
+#: meshes). They are catalogued and flagged, not dropped, because "the release has N
 #: empty records" is a finding.
 EMPTY_MD5 = "d41d8cd98f00b204e9800998ecf8427e"
 
@@ -132,7 +131,8 @@ def add_rows(dest: Path, rows: list[Obj]) -> None:
 
 def population(rows: list[Obj] | None = None, *, kind: str = "object",
                artic: str = "articulated", drop_empty: bool = True) -> list[Obj]:
-    """The experiment population. Defaults to the 1,977 articulated objects."""
+    """The full population of one tier (`runner.grutopia_run` without a sample).
+    Defaults to the 1,977 articulated objects."""
     rows = rows if rows is not None else load()
     out = [o for o in rows if o.kind == kind and o.artic == artic]
     if drop_empty:

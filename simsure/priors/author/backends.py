@@ -31,13 +31,13 @@ from simsure.priors.records import (  # noqa: F401  (re-exported for `vc.*` call
 
 
 # --------------------------------------------------------------------------- #
-# 2. backends — the only vendor-specific code in the VLM path
+# 2. backends: the only vendor-specific code in the VLM path
 # --------------------------------------------------------------------------- #
 class Backend:
     """``answer(views, prompt, schema) -> dict | None``. ``None`` = no answer.
 
     A backend does exactly one thing: turn images + a prompt into a raw dict. It does
-    not validate, cache, or record — those are the interface's job, so that two
+    not validate, cache, or record. Those are the interface's job, so that two
     backends' answers stay comparable.
     """
 
@@ -108,7 +108,7 @@ class AgentBackend(Backend):
         bump would change only the version stamp. `--force` takes the same path.
 
         Renamed rather than deleted, so a hand-written answer is never destroyed by a
-        re-ask — it is just no longer served under a contract it was not written for.
+        re-ask. It is just no longer served under a contract it was not written for.
         One `.superseded` copy is kept per answer file; its validated content is in the
         record the file already produced.
         """
@@ -125,7 +125,7 @@ class AgentBackend(Backend):
 class AnthropicBackend(Backend):
     """The Anthropic API path.
 
-    Degrades gracefully in every direction — no credentials, no ``anthropic`` package,
+    Degrades gracefully in every direction: no credentials, no ``anthropic`` package,
     an API error, or a reply that is not JSON all return ``None``, which leaves the
     asset with no prior and every consumer on its existing default. It never raises
     into a batch.
@@ -139,7 +139,7 @@ class AnthropicBackend(Backend):
                                    "claude-haiku-4-5-20251001")
 
     #: Total attempts per object. A large batch will meet a 429 or a 529, and this
-    #: class turns any failure into `None` = "no prior" — so without a
+    #: class turns any failure into `None` = "no prior". So without a
     #: retry a rate limit silently becomes missing coverage. The SDK retries exactly
     #: the retryable set (408/409/429/5xx, connection errors) with backoff and jitter,
     #: and never retries a 400.
@@ -163,7 +163,7 @@ class AnthropicBackend(Backend):
     def _has_credentials() -> bool:
         if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"):
             return True
-        # an `ant auth login` profile is credentials too — an unset env var is not
+        # an `ant auth login` profile is credentials too: an unset env var is not
         # proof that there is no key
         return (Path.home() / ".config" / "anthropic").exists()
 
@@ -239,7 +239,7 @@ class AnthropicBackend(Backend):
 
 
 class LocalVLMBackend(Backend):
-    """A vision model running on our own GPU — no key, no rate limit, no per-run bill.
+    """A vision model running on our own GPU: no key, no rate limit, no per-run bill.
 
     Why this exists alongside the API backend: an API model alias is not a fixed
     function. The prior feeds the metric scale and selects which gates an object is
@@ -294,7 +294,7 @@ class LocalVLMBackend(Backend):
         self.verbose = verbose
 
     def model_version(self) -> str:
-        # A local checkpoint is its version — the point of this backend.
+        # A local checkpoint is its version: the point of this backend.
         return f"local:{self.model}"
 
     @classmethod
@@ -433,7 +433,7 @@ def ask(views: str | Path, prompt: str, schema: dict, *,
 
     Returns the record: the surviving blocks at top level plus ``_meta`` (backend,
     model version, cache key, timestamp, problems, the raw answer). ``None`` means
-    no answer was obtained — every consumer then uses its existing default.
+    no answer was obtained, and every consumer then uses its existing default.
 
     An existing record for this key is returned without querying anything. The
     prior is a build-time input; a run must never turn into a fan-out of API calls.
@@ -454,7 +454,7 @@ def ask(views: str | Path, prompt: str, schema: dict, *,
     if stale or force:
         # What the backend would serve for the old key has to go first. The agent
         # backend answers out of a file that outlives the record, so without this the
-        # re-ask reads the same answer back and records it under the new key — a
+        # re-ask reads the same answer back and records it under the new key: a
         # schema bump that changes only the version stamp. Every other backend is a
         # no-op here. `getattr`: a caller may pass any object with `answer`.
         inv = getattr(backend, "invalidate", None)

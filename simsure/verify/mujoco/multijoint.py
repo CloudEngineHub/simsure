@@ -1,12 +1,12 @@
 """One model with every movable group, each joint driven with the others locked on it.
 
-The per-asset corpus welds all but one articulation into the carcass
+The per-asset build welds all but one articulation into the carcass
 (`Converter.multi_joint=False`): a 4-drawer dresser is one drawer and a block.
 `refine.multijoint.build` builds the object once with all of them (`multi_joint=True`,
-nested leaves inside their parent; its module doc has the build steps). This module
-tests every joint on THAT model:
+nested leaves inside their parent; its module doc has the build steps). That
+all-joints model lives in `ship/` (``ship_dir``). This module tests every joint on it:
 
-* :func:`write_view`: the shipped model with every joint but one LOCKED (deleted: its
+* :func:`write_view`: the all-joints model with every joint but one LOCKED (deleted: its
   body welds to its parent at qpos0, or at an open pose for a sequential retest) and
   `convert_info.json` re-pointed at that joint. A locked sibling is its own body, so the
   driven leaf's base<->leaf exclude does not cover it; a leaf nested in the driven one
@@ -29,7 +29,7 @@ from pathlib import Path
 import numpy as np
 from simsure.core.fileio import atomic_write
 
-#: ship vs variant group-mass tolerance (relative): rounding of re-split hull masses
+#: all-joints model vs variant group-mass tolerance (relative): rounding of re-split hull masses
 MASS_RTOL = 1e-4
 MODEL_FILES = ("model.xml", "model_noexclude.xml")
 #: why a joint was neither built nor driven: the per-joint sweep budget ran out
@@ -44,7 +44,7 @@ TARGET_KEYS = ("leaf_spinner", "leaf_role", "leaf_volume_frac", "leaf_part_names
 
 # --- consistency -----------------------------------------------------------------------
 def signature(model_xml: Path, decimals: int = 5) -> dict:
-    """What must be equal between the shipped model and a per-joint variant, keyed by
+    """What must be equal between the all-joints model and a per-joint variant, keyed by
     PHYSICS, not names (a chain target is emitted under different body names than the
     same chain as an extra leaf): each geom by (moving joint, mesh hash, world pos, contact
     bits, group), each moving group's mass, each joint's (type, anchor, axis, the meshes it
@@ -91,8 +91,8 @@ def signature(model_xml: Path, decimals: int = 5) -> dict:
     for b, j in jbody.items():
         k = (int(m.jnt_type[j]), r(d.xanchor[j]), r(d.xaxis[j]), md5(moves.get(b, [])))
         jkey[b] = k
-        # the same joint by its visuals only: the hollow carve cuts every leaf in the ship
-        # but only the target in a variant, so a carved leaf's collider hashes
+        # the same joint by its visuals only: the hollow carve cuts every leaf in the
+        # all-joints model but only the target in a variant, so a carved leaf's collider hashes
         # differ between the two
         vkey[b] = k[:3] + (md5(vmoves.get(b, [])),)
         joints[k] = {"range": r(m.jnt_range[j]), "limited": bool(m.jnt_limited[j]),
@@ -115,7 +115,7 @@ def signature(model_xml: Path, decimals: int = 5) -> dict:
 
     # The same three, keyed by the visual joint key: what `differences` compares. The
     # collider-hashed key differs for every carved leaf (the carve cuts all leaves in the
-    # ship, one in a variant), so a ship and its variant would never match on it.
+    # all-joints model, one in a variant), so the two would never match on it.
     def vgroup(b: int):
         o = owner(b)
         return "base" if o is None else vkey[o]
@@ -144,7 +144,7 @@ def signature(model_xml: Path, decimals: int = 5) -> dict:
 
 
 def differences(a: dict, b: dict) -> list[str]:
-    """What differs between the ship and a variant, on what both must share: visual
+    """What differs between the all-joints model and a variant, on what both must share: visual
     geoms, per-group mass and joints (frame, what it moves, range, parent), all keyed by
     the visual joint key. Colliders are not compared: the hollow carve makes them
     target-dependent by design, so comparing them would flag most joints on models whose
@@ -231,8 +231,8 @@ def _n_hinge_slide(m) -> int:
 
 def _locked_copy(ship_dir: Path, keep: set, dst: Path,
                  open_at: dict | None = None) -> tuple[list[str], int]:
-    """`dst` = the ship's model files with every hinge/slide not in ``keep`` locked, its
-    `meshes/` a symlink to the ship's. Returns (locked joints, ship joint count);
+    """`dst` = the all-joints model's files with every hinge/slide not in ``keep`` locked,
+    its `meshes/` a symlink to that model's. Returns (locked joints, model joint count);
     asserts locked == n - len(keep)."""
     import mujoco
     shutil.rmtree(dst, ignore_errors=True)
@@ -271,7 +271,7 @@ def _target_fields(m, name: str, joint_rec: dict | None, info: dict) -> dict:
 
 def write_view(ship_dir: Path, joint_rec: dict, dst: Path,
                open_at: dict | None = None) -> dict:
-    """The shipped model with every joint but ``joint_rec["joint"]`` locked, in ``dst``,
+    """The all-joints model with every joint but ``joint_rec["joint"]`` locked, in ``dst``,
     and its `convert_info.json` pointing at that joint (fields from the joint's own
     variant: declared direction, spinner, chain). Asserts locked == n - 1."""
     import mujoco
@@ -297,7 +297,7 @@ _TARGET_ONLY = ("handle_body", "handle_geom", "joint_direction_pick", "extra_joi
 
 def release_model(ship_dir: Path, movable, dst: Path, *, joints: list | None = None,
                   welded: dict | None = None) -> dict:
-    """The model a multi-joint object is released as: the ship with every
+    """The model a multi-joint object is released as: the all-joints model with every
     hinge/slide in ``movable`` free and every other one welded at rest, in ``dst``.
 
     ``joints`` = the build's joint rows (`build.json`), for the target's variant fields;
@@ -339,7 +339,7 @@ def release_model(ship_dir: Path, movable, dst: Path, *, joints: list | None = N
 
 
 def owners(model_xml: Path) -> dict[int, str]:
-    """{body id: name of the joint that moves it} (absent = carcass), on the ship."""
+    """{body id: name of the joint that moves it} (absent = carcass), on the all-joints model."""
     import mujoco
     m = mujoco.MjModel.from_xml_path(str(model_xml))
     jb = {int(m.jnt_bodyid[j]): mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_JOINT, j)
@@ -427,8 +427,8 @@ def _dynamic(d: Path, arm: str) -> dict:
 
 
 def gate(out: Path) -> dict:
-    """Per joint: the static + dynamic battery on its view of the shipped model. Whole
-    object: static gates and an all-joints-free floor settle on the shipped model.
+    """Per joint: the static + dynamic battery on its view of the all-joints model. Whole
+    object: static gates and an all-joints-free floor settle on the all-joints model.
     Writes `out/gates.json`."""
     from simsure.sim import floor_scene
     out = Path(out)

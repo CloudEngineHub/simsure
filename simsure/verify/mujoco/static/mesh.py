@@ -80,7 +80,7 @@ def check_g5_budget(a: Asset) -> Finding:
     per_body: dict[str, int] = {}
     tris: list[tuple[str, int]] = []
     n_primitive = 0
-    # INTENT, not effect: a geom the author shipped as a collider blows the budget
+    # INTENT, not effect: a geom the author flagged as a collider blows the budget
     # whether or not it currently has an eligible partner to touch.
     for g in a.contact_flagged_geoms():
         bn = a.body_name(int(m.geom_bodyid[g]))

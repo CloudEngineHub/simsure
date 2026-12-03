@@ -16,7 +16,7 @@ model that builds, runs and reports a plausible wrong number.
 1. **The geometry is Z-up; every stage declares `upAxis = Y`.** Measured, not
    assumed, and measured by part role rather than by shape: over 150 objects
    (world-frame joint axes) 111 of 114 prismatic slides are
-   horizontal if Z is up -- nothing in a furniture library slides vertically. The
+   horizontal if Z is up. Nothing in a furniture library slides vertically. The
    slides split X 74 / Y 37, so this rules Z in without ruling X or Y out. The
    decisive evidence is that the release's own metric sizes are only sensible with Z up (desk
    75 cm, microwave 27 cm, chair 81 cm, plate 1.7 cm thick, door 2.80 m) and that
@@ -24,13 +24,13 @@ model that builds, runs and reports a plausible wrong number.
    not.
    `Converter.compute_frame` takes `up = +Y` unconditionally (right for PhysXVerse),
    so a GRScenes object staged verbatim is laid on its side
-   before a single gate runs — and G1 then charges the fall to the asset. So the mesh,
+   before a single gate runs, and G1 then charges the fall to the asset. So the mesh,
    the pivots and the joint axes are all rotated by `RX_M90` here, and what is staged
    is genuinely Y-up. See `UP_AXIS_EVIDENCE` for what is explicitly not evidence: the
    tallest axis, the stack direction and the hinge axis all fail to discriminate.
 
 2. **`localRot0` rotates the joint axis, and it is never identity.** The axis attribute
-   is a token — `X`, `Y`, `Z` — in the joint's own frame, and the frame is
+   is a token (`X`, `Y`, `Z`) in the joint's own frame, and the frame is
    `localRot0`. Every chest of drawers in the sample declares `axis = X` and rotates it
    by -90 deg about Z, so the true slide direction is **+Y**: read the token alone and
    every drawer slides out through the side panel. Reading it alone does not fail, it
@@ -50,11 +50,12 @@ model that builds, runs and reports a plausible wrong number.
    PhysXVerse. The group Xforms are not identity in general: faucets, hobs and pedal-bin
    trashcans have rotated and sometimes scaled parent groups. See `_joints`.
 
-**What GRScenes does not ship**, and what therefore has to come from us or stay
+**What GRScenes does not provide**, and what therefore has to come from us or stay
 unmeasured: no `PhysicsCollisionAPI` on any prim (0/160 sampled), no `PhysicsMassAPI`,
-no `PhysicsRigidBodyAPI`, no density, and no part names — a part is `Group_140`, so
-`HANDLE_RE` and `_joint_role` have nothing to read. What it *does* ship, and
-PhysXVerse does not, is a trustworthy metric scale.
+no `PhysicsRigidBodyAPI`, no density, and no part names. A part is `Group_140`, so
+`HANDLE_RE` and `_joint_role` would have nothing to read; `part_names` derives names
+from the joint graph instead. What it *does* provide, and PhysXVerse does not, is a
+trustworthy metric scale.
 """
 from __future__ import annotations
 
@@ -97,7 +98,7 @@ class UsdSourceError(RuntimeError):
 
 
 def _pid_for(name: str, order: list[str]) -> int:
-    """A stable small integer per group — the converter keys parts by int."""
+    """A stable small integer per group: the converter keys parts by int."""
     return order.index(name)
 
 
@@ -113,7 +114,7 @@ def _part_prims(stage) -> list:
     """The part containers, found by structure rather than by name.
 
     A part is an `Xform` whose subtree carries real geometry and which has **no
-    descendant Xform that also does** — the innermost grouping level. That holds across
+    descendant Xform that also does**: the innermost grouping level. That holds across
     every layout this release uses:
 
     * `Group_00 / Component_8`         (articulated objects)
@@ -143,7 +144,7 @@ def _group_meshes(stage, group_prim, xform_cache):
     Walks the whole subtree rather than direct children: the layout assets nest a real
     mesh inside a point-less prim that is itself typed `Mesh`, and a direct-children
     read finds only the empty parent. (That same nesting is why `UsdGeom.BBoxCache`
-    prunes and reports an empty bound for those objects — a size of `-6.8e38` rather
+    prunes and reports an empty bound for those objects: a size of `-6.8e38` rather
     than an error.)
     """
     from pxr import Usd, UsdGeom
@@ -185,10 +186,11 @@ def _joints(stage):
     """Every physics joint, with its pivot and axis in object-global coordinates.
 
     `localPos0` / `localRot0` are in body0's local frame, not the object's. The world
-    pivot is `M0 * localPos0`, where `M0` is body0's local-to-world transform -- the same
-    transform `_group_meshes` bakes into every vertex. Group Xforms are not identity in
-    general: faucets, hobs and pedal-bin trashcans carry a rotated (sometimes scaled)
-    parent group, and raw `localPos0` would put their pivots up to metres from the part.
+    pivot is `M0 * localPos0`, where `M0` is body0's local-to-world transform. That is
+    the same transform `_group_meshes` bakes into every vertex. Group Xforms are not
+    identity in general: faucets, hobs and pedal-bin trashcans carry a rotated
+    (sometimes scaled) parent group, and raw `localPos0` would put their pivots up to
+    metres from the part.
 
     The check: a well-formed joint has `M0 * localPos0 == M1 * localPos1`.
     `pivot_disagree_cm` records the residual per joint so a malformed source joint is
@@ -254,8 +256,8 @@ def _urdf(order, joints, carcass) -> str:
     """The link/joint graph in PhysXVerse's own shape.
 
     Every movable DOF goes `carcass --(dof)--> abstract_N --fixed--> l_N`, with the
-    fixed joint carrying `-pivot` so the leaf mesh — which is already in global
-    coordinates — lands back where it was authored (conventions 3 and 4).
+    fixed joint carrying `-pivot`, so the leaf mesh (already in global coordinates)
+    lands back where it was authored (conventions 3 and 4).
     """
     def fmt(v):
         return " ".join(f"{x:.6g}" for x in v)
@@ -325,7 +327,7 @@ def stage_usd(usd_path: Path, oid: str, category: str, dest: Path) -> dict:
     roots = [g for g in order if g not in children]
     if not roots:
         raise UsdSourceError("every group is a joint child: no carcass")
-    # The carcass is the root group with the most geometry — a joint graph can have
+    # The carcass is the root group with the most geometry. A joint graph can have
     # several roots when a part was exported unattached.
     carcass = max(roots, key=lambda g: sum(len(m.vertices) for m in groups[g]))
     order = [carcass] + [g for g in order if g != carcass]
@@ -345,9 +347,9 @@ def stage_usd(usd_path: Path, oid: str, category: str, dest: Path) -> dict:
         allv.append(merged.vertices)
         parts.append({
             "label": pid,
-            # GRScenes ships no part names, materials or densities. `name` is filled
+            # GRScenes has no part names, materials or densities. `name` is filled
             # below by `part_names` from the joint graph (drawer / door / lid / ...)
-            # and the source's group labels -- read off structure, never invented,
+            # and the source's group labels: read off structure, never invented,
             # and never a handle word unless the source's own label says handle.
             "name": "", "material": "", "density": "",
             "usd_group": name.rsplit("/", 1)[-1], "usd_path": name,
@@ -388,7 +390,7 @@ def stage_usd(usd_path: Path, oid: str, category: str, dest: Path) -> dict:
     }
     (out / f"{oid}.json").write_text(json.dumps(meta, indent=1))
     # Part names, read off the joint graph and the source's group labels (the release
-    # ships none). Done from the staged files so the in-place relabel of an existing
+    # has none). Done from the staged files so the in-place relabel of an existing
     # stage cache and a fresh stage cannot disagree.
     from simsure.sources.grutopia.part_names import relabel
     relabel(out, apply=True)

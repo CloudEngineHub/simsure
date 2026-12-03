@@ -1,5 +1,5 @@
-"""v8 joint-range audit of one model: scan its ranges (`scan_asset`) and classify each
-(`classify`).
+"""Joint-range audit of one model, for the range rebuild of the final steps
+(`refine.finalize`): scan its ranges (`scan_asset`) and classify each (`classify`).
 """
 from __future__ import annotations
 
@@ -60,7 +60,8 @@ def scan_asset(a: dict, sim: str, d: str) -> list[dict]:
         xr = {}
     s = ci.get("scale_m_per_unit")
     notes = ci.get("notes") or []
-    # an `agentic_mjcf` model lists extra joints by name only
+    # an `agentic_mjcf` model (`verify.mujoco.canon`) lists extra joints by name only:
+    # those entries are skipped
     extras = {e.get("joint"): e for e in (ci.get("extra_joints") or []) if isinstance(e, dict)}
     pick = ci.get("joint_direction_pick") or {}
     rel = (a.get("verdict_extra") or {}).get("release") or {}

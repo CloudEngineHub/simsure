@@ -40,7 +40,7 @@ def _root_priors(source: str, oid: str, prior_dir: Path | None) -> Iterator[None
 
 def _copy_priors(root: Path, oid: str, prior_dir: Path | None, scratch: Path,
                  source: str) -> Path:
-    """``root`` itself, or a scratch copy of ``<root>/<oid>`` with the shipped prior files
+    """``root`` itself, or a scratch copy of ``<root>/<oid>`` with the released prior files
     beside it (staging may return a shared raw cache: never written). Artiverse: ``root``
     (its priors come from `prior_root`, :func:`_root_priors`)."""
     from simsure.sources.base import spec
@@ -54,10 +54,10 @@ def _copy_priors(root: Path, oid: str, prior_dir: Path | None, scratch: Path,
 
 def rebuild_stage(source: str, object_id: str, scratch: Path, *,
                   prior_dir: Path | None = None, stage_dir: Path | None = None) -> tuple:
-    """(src_root, oid, converter_for) for the range rebuild (`v8.rebuild`).
+    """(src_root, oid, converter_for) for the range rebuild (`refine.finalize.rebuild`).
 
     Default: `sources.base.stage_for_rebuild` (the source's own stager). ``stage_dir``: an
-    already staged `<stage_dir>/<oid>/`. ``prior_dir``: the asset's shipped prior files
+    already staged `<stage_dir>/<oid>/`. ``prior_dir``: the asset's released prior files
     (`priors/` in the release) go beside the staged object (Artiverse: see
     :func:`_copy_priors`)."""
     from simsure.sources.base import spec, stage_for_rebuild
@@ -172,10 +172,10 @@ def release(source: str, oid: str, out: Path, *, static_only: bool = False,
 
 def asset_budget_s(source: str) -> int:
     """The `run` child's kill timer for one asset's pipeline: every arm's budget
-    (`refine_one.arm_budget_s`), the v8 steps' (`[v8] one_timeout_s`), and 900 s for
+    (`refine_one.arm_budget_s`), the final steps' (`[v8] one_timeout_s`), and 900 s for
     staging and the friction stamp. The tier budgets inside fire first and write
     `timeout:` records; this catches what they cannot interrupt (a hang in C code, the
-    v8 steps)."""
+    final steps)."""
     from simsure import config
     from simsure.refine import release as R
     from simsure.sources.base import spec
@@ -273,7 +273,7 @@ def v8(model_dir: Path, source: str, oid: str, out: Path, *,
        joint_flags: Path | None = None, prior_dir: Path | None = None,
        stage_dir: Path | None = None, plan_row: Path | None = None,
        run: str | None = None, keep_work: bool = False) -> tuple[dict, dict | None]:
-    """The post-release steps on one finished model (`refine.finalize`): (result, v8 record).
+    """The post-release steps on one finished model (`refine.finalize`): (result, `v8_record` row).
 
     ``plan_row``: replay a batch plan row (`plan.jsonl`, with its paths pointing at local
     copies) instead of planning the asset here; the equivalence test uses it.
@@ -290,7 +290,7 @@ def v8(model_dir: Path, source: str, oid: str, out: Path, *,
 def _refine_verdict(md: Path) -> tuple[str, dict] | None:
     """(arm, verdict) of ``md`` from the `simsure refine` out dir that released it:
     `<out>/model` of `--arm release` (`release.json`), or the model an `--arm <arm>` run
-    ships (`summary.json`; `refine.release.shipped_model` of its records). None when
+    releases (`summary.json`; `refine.release.shipped_model` of its records). None when
     ``md`` is no such model."""
     from simsure.core import verdict as V
     from simsure.refine.release import shipped_model
@@ -318,7 +318,7 @@ def _refine_verdict(md: Path) -> tuple[str, dict] | None:
 
 def _baseline(model_dir: Path, oid: str, out: Path) -> tuple[str | None, dict]:
     """(arm, old verdict) of a bare model dir, the reference the regression guard
-    (`keep_released`) compares the v8 result with: its `simsure refine` run's verdict
+    (`keep_released`) compares the final steps' result with: its `simsure refine` run's verdict
     (:func:`_refine_verdict`), else a re-test of the model itself (release arm)."""
     from simsure.refine import finalize as V
     md = Path(model_dir).resolve()

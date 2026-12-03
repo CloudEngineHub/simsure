@@ -101,7 +101,7 @@ def jacp(model, data, point, body: int) -> np.ndarray:
 def gravity_bias(model, data) -> np.ndarray:
     """``qfrc_bias`` with every velocity zeroed (gravity only, no Coriolis): the reading
     `probe_scenes.torque_reference` takes. The MuJoCo path zeroes qvel, runs
-    `mj_forward` and restores qvel and the warmstart, as it always did."""
+    `mj_forward` and restores qvel and the warmstart."""
     if is_native(model):
         return data.gravity_bias()
     qvel = data.qvel.copy()

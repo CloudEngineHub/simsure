@@ -9,7 +9,7 @@ from simsure import config as _config
 
 @dataclass(frozen=True)
 class Repairs:
-    """Which repairs are switched on. ``Repairs()`` is the asset as shipped."""
+    """Which repairs are switched on. ``Repairs()`` is the asset as its source provides it."""
     coacd: bool = False          # decompose colliders instead of hulling the visual
     thicken: bool = False        # extrude thin parts into slabs; two triggers:
                                  # axis-aligned `_degenerate`, and the coarse CoACD
@@ -24,16 +24,16 @@ class Repairs:
     frictionloss: bool = False   # static resistance at the DOF, sized per joint
 
     def as_record(self) -> dict:
-        # TODO(hack): `ladder_order` is the constant "v6" (the research ladder the arm
-        # letters were numbered on) — kept so records stay byte-identical with the
+        # TODO(hack): `ladder_order` is the constant "v6" (the step order the arm
+        # names were numbered on) — kept so records stay byte-identical with the
         # equivalence reference outputs — drop the key — at the next record-schema bump.
         return {"repairs": sorted(k for k, v in self.__dict__.items() if v),
                 "ladder_order": "v6"}
 
 
-#: The release pipeline, as steps. One step may switch on two repairs: the "joint fix" is
-#: `joint_range` + `joint_direction`. S0 (the asset as shipped) -> S1 `coacd` -> S2
-#: `thicken` -> S3 `hollow` -> `rest_pose` -> joint fix -> `frictionloss`. `rest_pose`
+#: The release pipeline, as steps. One step may switch on two repairs: the "joint refinement" is
+#: `joint_range` + `joint_direction`. S0 (the asset as its source provides it) -> S1 `coacd`
+#: -> S2 `thicken` -> S3 `hollow` -> `rest_pose` -> joint refinement -> `frictionloss`. `rest_pose`
 #: comes before `frictionloss` because the joint friction is sized from gravity in the
 #: pose the asset rests in.
 RELEASE_STEPS: tuple[tuple[str, ...], ...] = (
@@ -53,14 +53,14 @@ def _on(steps) -> Repairs:
     return Repairs(**{r: True for step in steps for r in step})
 
 
-#: Arms with a name. `S0` = the asset as shipped (`verify --probes authored`).
+#: Arms with a name. `S0` = the asset as its source provides it (`verify --probes authored`).
 NAMED_ARMS: dict[str, Repairs] = {
     "S0": Repairs(),
     RELEASE_ARM: _on(RELEASE_STEPS),
     "release_v7": _on(RELEASE_V7_STEPS),
 }
 
-#: Primitive colliders. Coarse boxes fix most `will_not_open` objects, where zero-clearance
+#: Primitive colliders. Coarse boxes let most `will_not_open` objects open, where zero-clearance
 #: CoACD hulls jam the leaf. `prim_release` = the release pipeline with one box per
 #: connected component (`colliders.prim_boxes`) in place of CoACD; a part with more than
 #: `PRIM_MAX_BOXES` components keeps CoACD. Mass is the release rule (visual mesh, spread
@@ -137,8 +137,8 @@ def builds_release(arm: str) -> bool:
 
 
 def ship_label(dataset: str | None) -> str:
-    """The `_ships/<label>/` a kept ship goes under: the RELEASE. PhysX-Mobility rides
-    the PhysXVerse runner, so a runner name of `physxverse` (or none) is resolved by the
+    """The `_ships/<label>/` dir a kept model goes under: the source's release name.
+    PhysX-Mobility runs on the PhysXVerse runner, so a runner name of `physxverse` (or none) is resolved by the
     active release (`[run] source`)."""
     if (dataset or "physxverse") == "physxverse":
         return (_config.load().run.source or "physxverse").strip()

@@ -202,11 +202,11 @@ def a6b_opens(a6b: dict | None) -> bool | None:
 
 
 def a6b_unmeasurable(a6b: dict | None) -> bool:
-    """A6b ran and found no measurable reference torque — a massless leaf.
+    """A6b ran and found no measurable reference torque: a massless leaf.
 
     Distinct from "A6b was skipped" and from "the profile excluded it". Only this one
-    belongs in the `— A6b not asked` row; the other two have already left the
-    denominator via `gate_absent`.
+    counts as "A6b not asked". The other two have already left the denominator via
+    `gate_absent`.
     """
     return (isinstance(a6b, dict) and "not_run" not in a6b and "n/a" not in a6b
             and a6b.get("verdict") == T.A6B_NA)
@@ -216,8 +216,7 @@ def a6b_unmeasurable(a6b: dict | None) -> bool:
 
 # A movable joint drifting more than this from its closed pose under gravity alone
 # (no robot) means the asset opens on its own: an imbalanced/unheld leaf, or a
-# collision-ejection at the closed pose. Caught at screen time (cheap) instead of only
-# in the full grasp run.
+# collision-ejection at the closed pose. Caught in a cheap settle, with no robot.
 #
 # Hinges and slides need separate bars: 0.087 is 5 deg on a hinge but 8.7 cm on a
 # slide, most of the way out of a shallow carcass. Two joints' drifts are compared by
@@ -420,9 +419,9 @@ def spinner_target(leaf_spinner=None, range_role=None) -> bool | None:
     propeller, roller)? The one definition for `convert_info.json` and corpus records,
     which carry the same two fields.
 
-    * ``leaf_spinner``: `convert.leaf_share`'s answer, the one to trust.
+    * ``leaf_spinner``: the converter's `leaf_share` answer, the one to trust.
     * ``range_role == "spinner_unbounded"``: stamped by the `joint_range` repair; the
-      fallback for records without ``leaf_spinner`` (absent on arms below that rung).
+      fallback for records without ``leaf_spinner`` (absent on arms without that repair).
 
     Returns `None` when neither field is present: that means nobody asked, not "not a
     spinner". A stored `False` would override a truthful `convert_info`, so callers that
@@ -547,8 +546,8 @@ def is_spinner(rec: dict | None) -> bool:
 
     Two sources:
 
-    * ``leaf_spinner`` — written by `convert.leaf_share` on every arm. The answer.
-    * ``range_role == "spinner_unbounded"`` — stamped by the `joint_range` repair when
+    * ``leaf_spinner``: written by the converter's `leaf_share` on every arm. The answer.
+    * ``range_role == "spinner_unbounded"``: stamped by the `joint_range` repair when
       it exempts a continuous joint, so present only on arms with that repair on. A
       stored record with neither field cannot be rescored for this; it needs a re-run.
     """
@@ -591,7 +590,7 @@ def gate_not_run(rec: dict | None, gate: str) -> bool:
 
 
 def gate_absent(rec: dict | None, gate: str) -> bool:
-    """`n/a` or skipped — i.e. leaves both halves of any rate over this gate."""
+    """`n/a` or skipped, i.e. leaves both halves of any rate over this gate."""
     return gate_na(rec, gate) or gate_not_run(rec, gate)
 
 
@@ -674,7 +673,7 @@ def memory_full(rec: dict) -> bool:
 
 
 #: A8 failure reasons, most-upstream first. The first one that matches wins, so the
-#: shares are exclusive and sum to the failure count — unlike the four overlapping
+#: shares are exclusive and sum to the failure count, unlike the four overlapping
 #: counters in the gate table, which cannot be read as a decomposition.
 A8_FAILURE_ORDER = (
     ("range_too_small", "declared range too small to open"),

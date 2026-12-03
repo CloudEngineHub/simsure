@@ -28,8 +28,8 @@ from pathlib import Path
 from typing import Callable, Iterable, Iterator, Sequence
 
 #: A crashed child's exit code is negative (the signal). -11 is SIGSEGV, -9 SIGKILL
-#: (usually the OOM killer), -6 SIGABRT — the three ways a C extension takes the
-#: interpreter down without an exception ever existing.
+#: (usually the OOM killer), -6 SIGABRT. These are the three ways a C extension takes the
+#: interpreter down without raising an exception.
 _SIGNALS = {-11: "SIGSEGV", -9: "SIGKILL (OOM killer?)", -6: "SIGABRT",
             -7: "SIGBUS", -4: "SIGILL", -8: "SIGFPE"}
 
@@ -84,7 +84,7 @@ def run_objects(
 
     `argv_for(oid, result_path)` returns the CLI that makes the child write its record
     as JSON to `result_path`. `fallback(oid, why)` builds the record for an object
-    whose child died or timed out, so a crash is DATA — a row saying what happened —
+    whose child died or timed out, so a crash is DATA (a row saying what happened)
     rather than a gap that a later reader would have to notice on its own.
     """
     e = dict(os.environ)

@@ -1,7 +1,7 @@
-"""Repairs for the v8 interior defects (`verify.mujoco.interior`), on a release model
-(`<asset>/sim/fixed_main`), written to a new dir; the release is never touched.
+"""Repairs for the interior defects (`verify.mujoco.interior`) the final steps find, on a
+release model (`<asset>/sim/fixed_main`), written to a new dir. The release is never touched.
 
-* ``reseg`` (handle_only, panel_no_box): move the carcass parts that make up the rest of
+* ``reseg`` (handle_only, panel_no_box, front_only): move the carcass parts that make up the rest of
   the drawer into the moving link -- the sheet the handle sits on (``sheet_parts``
   covering the leaf, not the carcass face itself) and every part in the leaf's swept
   slot (``slot_parts``) -- re-measuring after each step until the joint reads ``ok``.
@@ -9,11 +9,11 @@
   gets its own hinge on its far edge with the axis reversed, a drawer's its own slide.
   A part spanning both groups is cut along its mesh components (visual) and the cut
   plane (colliders: each straddling hull is sliced into two convex pieces).
-* ``weld`` (no_interior, front_only, and every repair that fails): the joint is welded
+* ``weld`` (no_interior, and every repair that fails or is not tried): the joint is welded
   at rest (`multijoint.release_model`), recorded ``welded: <class>``.
 
 After a reseg/split, rest overlaps between the moved colliders and the carcass are
-cleared with the ladder's own `colliders.clear_rest_overlap`; a joint that then does
+cleared with the converter's own `colliders.clear_rest_overlap`; a joint that then does
 not open gets one `colliders.carve_leaves` pass. Every candidate is re-tested with the
 release verifier (:func:`retest`: per-joint A8b/A6b drives on views of the model, then
 `perjoint.release_gate` = static profile + object-level dynamic battery, judged by
@@ -422,7 +422,7 @@ def weld(ship: Path, joint: str, dst: Path, why: str) -> dict:
     movable = [j for j in M.joints if j != joint]
     shutil.rmtree(dst, ignore_errors=True)
     rel = MJ.release_model(ship, movable, dst, welded={joint: f"welded: {why}"})
-    # meshes is a symlink to the ship's: the retest only reads them
+    # meshes is a symlink to `ship`'s: the retest only reads them
     return rel
 
 
@@ -439,7 +439,7 @@ def retest(model_dir: Path, work: Path, arm: str, oid: str,
     (`perjoint.sweep_built`), then `perjoint.release_gate` (static profile + dynamic
     battery on the release model), judged by `criteria.judge_object`.
 
-    ``build_rows`` = {joint name: its `multijoint.build` row} (the kept ship's
+    ``build_rows`` = {joint name: its `multijoint.build` row} (the kept `ship/` model's
     `build.json`, or a fresh build's): each joint's variant decisions (declared
     direction, spinner, chain, target fields) as the release sweep had them. Without
     them a joint is driven from the model alone. ``keep_raw`` adds ``raw`` = {build, sweep,

@@ -6,18 +6,14 @@ and makes them a statement about the asset rather than about a grasp stack.
 Per object, per arm:
 
 ============  ====================================================================
-G1            settle on a floor as a FREE body — rests, or tips / slides / sinks?
+G1            settle on a floor as a FREE body: rests, or tips / slides / sinks?
 G6            stability margin: centre of mass over the support polygon, then a shove
-N1            divergence — NaN or a blown-up qacc anywhere in the rollout
+N1            divergence: NaN or a blown-up qacc anywhere in the rollout
 A3            auto-actuation: does a leaf swing open under gravity alone, unheld?
 G2 / A4       kinematic sweep of every joint: worst self-penetration, travel available
-A6            force at the handle, carcass welded
-A8            the same pull with the carcass free — does the asset stay put?
+A8 / A8b      pull at the handle / torque at the joint, carcass free on the floor
+A6 / A6b      the same drives with the carcass welded, run only when A8/A8b fail
 ============  ====================================================================
-
-The `direct` arm is not run here: with ``mass=1.0`` on every link and identity inertia,
-settle, toppling and force-response verdicts are undefined, so an asset as shipped
-cannot be evaluated dynamically without deriving mass first.
 
 The gates above score the one joint `pick_target` chose, with every other movable
 group welded. Every declared DOF is also swept the same way
@@ -62,7 +58,7 @@ N5_SINK_MM = floor_scene.SINK_FAIL_MM
 
 
 def _n5(rec: dict, floor) -> None:
-    """Record N5 — contact sanity — for every profile, `mounted` included.
+    """Record N5 (contact sanity) for every profile, `mounted` included.
 
     Read off the floor battery (`rollouts.battery.floor_battery`): floor sink at rest,
     the deepest floor penetration and lowest collider over the tilt ramp (scale-correct
@@ -281,10 +277,10 @@ def run_asset_once(asset_dir: Path, articulated: bool, *, stratum: str | None = 
 
     ``drives`` False skips the opening drives (:data:`DRIVE_GATES`, recorded
     `not_run`): the multi-joint release model, whose joints were driven one by one on
-    the ship (`perjoint.release_gate`).
+    the all-joints model (`perjoint.release_gate`).
 
     ``stratum``/``domain`` are the TAXONOMY pair (:func:`a3_class`), not the sample
-    bucket, and gate A3's verdict only — the drift is measured either way. Leaving them
+    bucket, and gate A3's verdict only. The drift is measured either way. Leaving them
     `None` applies the strict rule.
 
     ``probe_kw`` are the opt-in A6/A8 behaviours this arm's repairs switch on
@@ -397,7 +393,7 @@ def run_asset_once(asset_dir: Path, articulated: bool, *, stratum: str | None = 
 
 
 #: the opening drives `run_drives` writes; a release model (`perjoint.release_gate`)
-#: skips them because each joint was already driven on its view of the ship
+#: skips them because each joint was already driven on its view of the all-joints model
 DRIVE_GATES = ("A8_free_base", "A8b_free_dof", "A6_force_probe", "A6b_joint_dof")
 
 
@@ -420,15 +416,15 @@ A6_DROP = (
 
 
 def _compact_probe(asset_dir: Path, probe_kw: dict | None = None) -> dict:
-    """A6, trimmed for the corpus record — see :data:`A6_DROP`."""
+    """A6, trimmed for the corpus record (see :data:`A6_DROP`)."""
     from simsure.verify.mujoco import force_probe
     v = force_probe.probe(asset_dir, **(probe_kw or {}))
     return {k: val for k, val in v.items() if k not in A6_DROP}
 
 
 #: What an A8 record drops. Everything the free-base probe returns at top level (the
-#: deciding rollout's motion, the carcass's motion, the verdicts, which rollout won and
-#: the rest-pose search) is kept unless it is named here. A drop-list for the same
+#: deciding rollout's motion, the carcass's motion, the verdicts and which rollout
+#: won) is kept unless it is named here. A drop-list for the same
 #: reason as :data:`A6_DROP`.
 #:
 #: `rim_arm_m` is not in this record because `probe_freebase` does not emit it.
@@ -498,7 +494,7 @@ A8_KEEP_PRIMARY = ("open_fraction", "opened", "floor_blocked", "leaf_on_floor_fr
 
 
 def _compact_freebase(asset_dir: Path, probe_kw: dict | None = None) -> dict:
-    """A8, trimmed for the corpus record — see :data:`A8_DROP`.
+    """A8, trimmed for the corpus record (see :data:`A8_DROP`).
 
     The `primary_*` mirror is a whitelist (:data:`A8_KEEP_PRIMARY`) where the top level
     is a drop-list: the mirror is a second copy of 27 fields the deciding rollout

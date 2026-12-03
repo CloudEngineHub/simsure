@@ -268,7 +268,7 @@ def plan_at_apply(e: dict, src: Path, work: Path) -> dict:
 
 
 def untouched_row(r: dict, e: dict | None = None) -> dict:
-    """A recovered asset no v8 step touches: it ships its kept model as the re-judge left
+    """A recovered asset no final step touches: it releases its kept model as the re-judge left
     it (like an untouched released asset)."""
     return {"id": r["id"], "source": r["source"], "key": r["key"],
             "model_dir": r.get("released_model"), "old_verdict": r.get("old_verdict"),
@@ -319,12 +319,12 @@ _NO_VERDICT = {"ship_tier": None, "accepted": None, "failure": None, "profile": 
 
 
 class AlreadyFinalized(ValueError):
-    """The model already carries `convert_info.v8_apply`: the steps run once."""
+    """The model already carries `convert_info.v8_apply`: the final steps run once."""
 
 
 def refuse_finalized(model: Path) -> None:
     """Raise :class:`AlreadyFinalized` when the model dir ``model`` (`model.xml` +
-    `convert_info.json`) already had the v8 steps applied."""
+    `convert_info.json`) already had the final steps applied."""
     ci = json.loads((Path(model) / "convert_info.json").read_text())
     if "v8_apply" in ci:
         raise AlreadyFinalized(f"{model}: the v8 steps were already applied "
@@ -351,8 +351,8 @@ def entry_for(model_dir: Path, source: str, oid: str, *, joint_flags: Path | Non
     range rebuild (the build already ran today's range and friction-cap rules, so steps 1
     and 2 find nothing), and a model with a movable joint is hull-merged even when no
     other step has work: merging only touched assets would tie the merge to triggers the
-    build has already absorbed (a range or cap fix of an old model). A model with no
-    movable joint gets no v8 step (the re-test is per joint: it would call a rigid asset a
+    build has already absorbed (a range or cap refinement of an old model). A model with no
+    movable joint gets no final step (the re-test is per joint: it would call a rigid asset a
     rigid fallback)."""
     model_dir = Path(model_dir)
     aid = f"{source}/{oid}"
@@ -493,7 +493,7 @@ def _materialize(src: Path, dst: Path) -> Path:
 
 
 def _build_rows(e: dict) -> dict:
-    """The kept ship's `build.json` rows by joint (multi-joint released models only)."""
+    """The kept `ship/` model's `build.json` rows by joint (multi-joint released models only)."""
     md = e.get("prov_model_dir")
     if not md or Path(md).name != "release":
         return {}
@@ -508,7 +508,7 @@ def _build_rows(e: dict) -> dict:
 def rebuild(e: dict, work: Path, stage) -> dict:
     """Step 1: the asset rebuilt from source at its release arm with the current code
     (`refine.multijoint.build`, single joints included), then its per-material friction stamped
-    (`friction.stamp_xml`, with the `release_v7` rung's converter, as released models carry).
+    (`friction.stamp_xml`, with the `release_v7` arm's converter, as released models carry).
     ``stage(source, object_id, scratch) -> (src_root, oid, converter_for)`` stages the
     source object (the caller's source registry: `runner.release_run.rebuild_stage`).
     Returns {ship_dir, build_rows, stamp}."""
@@ -546,7 +546,7 @@ def _fl(d: Path) -> dict:
 
 
 def _resize(d: Path, only=None, check_only: bool = False) -> dict:
-    """Frictionloss re-sized with the 20 N floor cap (`force_panel.resize`, the
+    """Frictionloss re-sized with the 20 N floor cap (`friction.resize`, the
     converter's own `_joint_resistance`), written only for the joints in ``only`` (None =
     every joint); the other joints keep their released value (SimReady/Palatial joints
     with authored or zero friction are not re-sized as a side effect). ``check_only``:
@@ -676,7 +676,7 @@ def apply_one(e: dict, out: Path, *, stage=None, run: str = RUN,
             rec["notes"].append(f"rebuilt ship lacks released joints {lost}")
     # ---- 2. friction cap
     if e["range"]:
-        # the rebuilt ship was sized by today's converter (cap on): a check, no write
+        # the rebuilt `ship/` model was sized by today's converter (cap on): a check, no write
         rec["friction"] = {"planned_joints": e["friction_joints"],
                            "rebuilt_check": _resize(cur, check_only=True)}
         if e["friction_joints"]:
@@ -728,7 +728,7 @@ def apply_one(e: dict, out: Path, *, stage=None, run: str = RUN,
                             for a in r["attempts"]]}
         rec.setdefault("interior", []).append(out)
         if r["outcome"] != "welded" and repair_kind(r["outcome"]) not in rules.repairs:
-            # the repair passed, but this kind does not ship: the released joint stands
+            # the repair passed, but this kind is not released: the released joint stands
             out["outcome_dropped"] = out.pop("outcome")
             out["outcome"] = "repair dropped (audit_D)"
             rec.setdefault("repair_dropped", []).append(
@@ -941,8 +941,8 @@ def released_joints(e: dict) -> list[dict]:
 def v8_record(r: dict, e: dict | None = None, out: Path | None = None) -> dict:
     """The asset's v8 record from :func:`apply_one`'s result ``r`` (written under
     ``out``). A `keep_released` row releases the input model unchanged:
-    its `model_dir`, verdict and joint fields are the input's (no v8 step applies); the
-    v8 candidate it rejected is under `v8_candidate`."""
+    its `model_dir`, verdict and joint fields are the input's (no final step applies). The
+    candidate it rejected is under `v8_candidate`."""
     final = Path(out or ".") / "models" / r["key"] / "sim" / "fixed_main"
     lids = [x for x in r.get("lids") or [] if x.get("lid_modes") == ["joint", "detached"]]
     o = {**r, "model_dir": str(final),
@@ -1006,7 +1006,7 @@ def _flip_reasons(r: dict) -> list[str]:
 
 def regress_cause(r: dict) -> str | None:
     """For a regressed asset: `drift` when the baseline re-test of the released model fails
-    the same today (not v8), else `ours`. None when it did not regress."""
+    the same today (not the final steps), else `ours`. None when it did not regress."""
     if change_kind(r) != "regressed":
         return None
     bl = r.get("baseline") or {}
@@ -1015,7 +1015,7 @@ def regress_cause(r: dict) -> str | None:
 
 
 def change_kind(r: dict) -> str:
-    """same | d2_rigid (every movable joint welded by v8 on purpose: verified rigid by D2,
+    """same | d2_rigid (every movable joint welded by the final steps on purpose: verified rigid by D2,
     the intended outcome) | regressed (was verified, is not now) | recovered (was not
     verified, is now) | other (still verified, another kind)."""
     old = str((r.get("recovered_verdict") or r.get("old_verdict") or {}).get("ship_tier"))
@@ -1030,7 +1030,7 @@ def change_kind(r: dict) -> str:
         return "regressed"
     if (r.get("recovered_verdict") and old == "verified_rigid_fallback" and new not in ver
             and not nv.get("accepted")):
-        # a recovered rigid fallback (accepted, not verified) that v8 made fail
+        # a recovered rigid fallback (accepted, not verified) that the final steps made fail
         return "regressed"
     if old not in ver and new in ver:
         return "recovered"

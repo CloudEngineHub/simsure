@@ -6,10 +6,10 @@ stamp and whether it declares joints. Code that asks "which sources ..." reads i
 that does something per source reads a field or calls a hook of the spec (`stage_one`,
 `stage_rebuild`, `priors_at_root`, `catalog`, `rigid`) rather than comparing names.
 
-`static_run` and `dynamic_run` are the experiment: stage, convert in every arm, gate,
-record. A :class:`Dataset` names the per-source part of that (staging and the converter),
-so a new source is a registry entry rather than a forked runner, and an Artiverse S0 and
-a PhysXVerse S0 are the same question asked of different data.
+The corpus runners (`runner.static_run`, `runner.dynamic_run`) stage, convert in every
+arm, gate and record. A :class:`Dataset` names the per-source part of that (staging and
+the converter). So a new source is a registry entry rather than a forked runner, and the
+same arm on two sources asks the same question of different data.
 
 The release a process runs over (`[run] source`) is set with :func:`activated`, a config
 override that ranks above the user's `simsure.toml`.
@@ -42,11 +42,11 @@ class Dataset:
     name: str
     #: ``(oid, arm, out_root, src_root) -> Converter``
     converter_for: Callable
-    #: ``(oid, dst) -> Path`` — the dir holding the raw model
+    #: ``(oid, dst) -> Path``: the dir holding the raw model
     stage: Callable
-    #: ``(oid) -> bool`` — is the raw model already local?
+    #: ``(oid) -> bool``: is the raw model already local?
     is_staged: Callable
-    #: ``(limit: int | None) -> list[str]`` — the default object list
+    #: ``(limit: int | None) -> list[str]``: the default object list
     ids: Callable
 
 

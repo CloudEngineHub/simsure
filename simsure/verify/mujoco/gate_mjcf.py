@@ -1,18 +1,18 @@
 """Gate one authored MJCF as authored: canon -> the static + dynamic battery -> the
-object verdict (`criteria.judge_object`), no repair ladder. `simsure verify` runs it.
+object verdict (`criteria.judge_object`), with no refinement steps. `simsure verify` runs it.
 
 Writes `<out>/<oid>.json` (static, dynamic, verdict, canon notes, name map, code_sha)
-and keeps the canonical ship and any release model under `<out>/work/<oid>/`.
+and keeps the canonical model (`ship/`) and any release model under `<out>/work/<oid>/`.
 
-Routing is the corpus's (`refine.multijoint.perjoint_and_a5`): no hinge/slide = rigid; one = the
+Routing matches the refine pipeline (`refine.multijoint.perjoint_and_a5`): no hinge/slide = rigid; one = the
 per-asset battery with A5 `n/a`; two or more = every joint driven with the others locked
-(`perjoint.sweep_built`, the corpus sweep minus its converter build), then the release
+(`perjoint.sweep_built`, the refine pipeline's sweep minus its converter build), then the release
 model (passing joints free, the rest welded, none = rigid `joints_failed`) gated by
 `perjoint.release_gate`, which is what `judge_object` judges.
 
 ``arm`` only selects the probe behaviours (`dynamic.probe_kwargs`): `S0` = none, the
-model exactly as authored. A corpus release model re-gated for validation passes its
-own arm (`release_v6`) so the drives try both directions as they did there.
+model exactly as authored. To re-check a released model, pass the release arm
+(`release_v6`) so the drives try both directions, as they did when it was released.
 """
 from __future__ import annotations
 

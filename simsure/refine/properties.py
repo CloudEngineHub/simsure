@@ -1,10 +1,10 @@
 """Bake physical properties (mass/density from material, friction, contact
-stiffness) into a converted asset — one implementation for every source.
+stiffness) into a converted asset. One implementation for every source.
 
 Every physical property is estimated once, at convert time, and written into the
 MJCF, so an experiment loads a fully-specified asset and never mutates the model
 mid-simulation. A property that needs changing is changed here (asset build, or a
-``rebake``) — never during the physics rollout.
+``rebake``), never during the physics rollout.
 
 What this module does, given an asset dir (``model.xml`` + ``meshes/``) and a
 :mod:`simsure.core.materials` annotation:
@@ -12,8 +12,8 @@ What this module does, given an asset dir (``model.xml`` + ``meshes/``) and a
 1. **Volume.** Measure each collision geom's volume the way MuJoCo does (one probe
    compile at a known density), and each source part's hull volume + bbox.
 2. **Mass.** ``mass = material.density x V_eff``. For a part manufactured as a
-   shell/panel (``material.hollow``), ``V_eff = min(hull volume, shell volume)`` —
-   the shell term is what stops a convex-decomposed drawer box (CoACD solid-fills
+   shell/panel (``material.hollow``), ``V_eff = min(hull volume, shell volume)``.
+   The shell term is what stops a convex-decomposed drawer box (CoACD solid-fills
    the cavity) from weighing 60 kg, and the ``min`` keeps a genuinely solid panel
    at its true volume. A part built from several source meshes is the sum over its
    components, so a glass door in a wood cabinet is weighed as glass.
@@ -47,7 +47,7 @@ from simsure.core.materials import (DEFAULT_POLICY, HANDLE_FRICTION, HANDLE_MASS
 # A synthesized handle is geometry we invented so the gripper has something to hold;
 # the source object never had it. Weighing the deliberately chunky proxy bar as a
 # solid steel casting adds mass the real object does not have (~0.5 kg on a toilet
-# lid — enough to stop a marginal lid opening under the 20 N probe). Give it the mass
+# lid, enough to stop a marginal lid opening under the 20 N probe). Give it the mass
 # of a real cabinet pull instead.
 SYNTH_HANDLE_MASS_KG = 0.15
 # Density used when a part has no geometry to weigh at all.
@@ -64,11 +64,11 @@ HANDLE_PRIORITY = 2
 def shell_volume(extents, wall: float, policy: MassPolicy = DEFAULT_POLICY) -> float:
     """Material volume of a part manufactured as a shell/panel of thickness ``wall``.
 
-    Two shapes cover furniture: a panel (one extent much smaller than the others —
+    Two shapes cover furniture: a panel (one extent much smaller than the others:
     door, side, shelf, glass pane) is a sheet plus lips/frame; anything blockier (a
     carcass, a drawer box) is a five-sided box shell. Both are computed from the
-    bbox, deliberately not from mesh surface area: game/scan assets ship
-    double-sided and detail faces, so their area is not trustworthy.
+    bbox, deliberately not from mesh surface area: game/scan assets come
+    with double-sided and detail faces, so their area is not trustworthy.
     """
     e = sorted(float(max(x, 0.0)) for x in extents)
     if e[2] <= 0.0:
@@ -198,7 +198,7 @@ def _mesh_volumes(root: ET.Element, asset_dir: Path) -> dict[str, float]:
 
     The probe bodies carry no joint on purpose: a free body must have positive mass,
     and a paper-thin visual mesh (the ones the asset declares ``inertia="shell"``)
-    has none — one such mesh would fail the compile and cost every volume.
+    has none. One such mesh would fail the compile and cost every volume.
     Falls back to trimesh hulls if the compile fails anyway."""
     import mujoco
 
@@ -238,7 +238,7 @@ def _mesh_volumes(root: ET.Element, asset_dir: Path) -> dict[str, float]:
 
 def _mesh_volumes_trimesh(root: ET.Element, asset_dir: Path,
                           wanted: set[str]) -> dict[str, float]:
-    """Convex-hull volume per mesh — the fallback when MuJoCo won't measure them."""
+    """Convex-hull volume per mesh: the fallback when MuJoCo won't measure them."""
     import trimesh
 
     md = _meshdir(root, asset_dir)
@@ -325,7 +325,7 @@ def infer_annotation(asset_dir: str | Path, info: dict | None = None) -> Annotat
 
     Used for assets converted before the annotation existed, and by ``rebake``:
     each geom's material is classified from its own name, then geoms are grouped
-    into parts by (body, role, material) — so a steel-named shelf inside a wooden
+    into parts by (body, role, material), so a steel-named shelf inside a wooden
     carcass still becomes its own part. Coarser than what a converter records (no
     source-mesh components, no PBR evidence), but it makes every existing asset
     re-bakeable and annotatable.
@@ -607,7 +607,7 @@ def bake_with_parts(asset_dir: str | Path, parts, asset_name: str = "",
 
 
 def prior_build_overrides(prior: dict | None, part_keys) -> tuple[dict, list[str]]:
-    """`({part key: "solid" | "shell"}, notes)` — the profiler's per-part build,
+    """`({part key: "solid" | "shell"}, notes)`: the profiler's per-part build,
     matched to the part keys by `_match_prior_parts`. Empty when the prior has no `build`."""
     from simsure.priors import reader as object_prior
     try:
@@ -680,7 +680,7 @@ def _match_prior_parts(want: dict, part_keys, what: str) -> tuple[dict, list[str
         return {}, notes
     keys = list(part_keys)
     lower = {k.lower(): k for k in keys}
-    # Annotation keys are `role:name` — `base:carcass`, `leaf:leaf`, `leaf:handle`.
+    # Annotation keys are `role:name`: `base:carcass`, `leaf:leaf`, `leaf:handle`.
     # Match on the name before the role, because the role alone is ambiguous by
     # construction: `leaf` prefixes both `leaf:leaf` and `leaf:handle`, so a flat
     # either-side match would drop every leaf mass on a real asset.
@@ -723,7 +723,7 @@ def _match_prior_parts(want: dict, part_keys, what: str) -> tuple[dict, list[str
 
 
 def write_noexclude(asset_dir: str | Path) -> Path | None:
-    """Write ``model_noexclude.xml`` — the baked model with its contact excludes gone.
+    """Write ``model_noexclude.xml``: the baked model with its contact excludes removed.
 
     This is what the penetration gate (G2/A4) must sweep. ``model.xml`` already carries
     the base<->leaf ``<exclude>``, so sweeping *it* asks whether two bodies that cannot
@@ -731,7 +731,7 @@ def write_noexclude(asset_dir: str | Path) -> Path | None:
     cannot fail measures nothing. Leaf-into-carcass overlap is exactly what G2 exists
     to catch, so every converter must emit this file.
 
-    Call after :func:`bake` — the bake rewrites ``model.xml``, so a variant derived
+    Call after :func:`bake`. The bake rewrites ``model.xml``, so a variant derived
     before it would miss every mass, friction and contact edit.
 
     Returns the path written, or ``None`` when the model declares no excludes (then

@@ -1,7 +1,7 @@
 """The free-base floor scene: the one place an asset gets a freejoint and a ground.
 
 Our converters WELD the carcass to the world. That is a property of the *harness*, not
-of the object — a cupboard is free-standing furniture — and it is what makes every
+of the object (a cupboard is free-standing furniture), and it is what makes every
 whole-body gate blind: G1 settle, G6 stability margin, the rest-pose search and A8
 free-base articulation all ask what happens to an asset *standing on the floor*, and
 all need the same scene. It is built once here so the gates cannot drift apart.
@@ -9,7 +9,7 @@ all need the same scene. It is built once here so the gates cannot drift apart.
 The scene is: the base body given a 6-DOF freejoint, a ground plane at z=0, and the
 whole asset lifted so its lowest collider's BOTTOM starts ``lift`` above the floor
 (lifting by geom *centre* would leave a tall geom's lower face embedded and MuJoCo
-would eject it on step 1 — a false "unstable" reading).
+would eject it on step 1: a false "unstable" reading).
 
 The floor also carries an explicit **friction** (:data:`FLOOR_FRICTION`) and can be
 **tilted** (:func:`tilt_gravity`) and have the asset's joints **pinned**
@@ -34,7 +34,7 @@ from simsure.core.mjproto import mujoco   # lazy: loaded only by a MuJoCo code p
 
 from simsure.core import thresholds as T
 
-#: names we add to the scene — reserved, and looked up by name rather than by index so
+#: names we add to the scene: reserved, and looked up by name rather than by index so
 #: a converter that already emits its own joints cannot shift them out from under us.
 FLOOR_GEOM = "_floor"
 FREE_JOINT = "_freebase"
@@ -58,10 +58,10 @@ FLOOR_FRICTION = (0.4, 0.005, 0.0001)
 GRAVITY = T.GRAVITY
 
 LIFT_M = 0.05          # m of clear air under the lowest collider at t=0
-SETTLE_SECONDS = 3.0   # s — long enough to fall the lift and come to rest
+SETTLE_SECONDS = 3.0   # s: long enough to fall the lift and come to rest
 
 #: speed below which the asset counts as no longer moving. Used only to MEASURE when a
-#: settle converged — `step_until_rest` still runs the full window, because exiting
+#: settle converged. `step_until_rest` still runs the full window, because exiting
 #: early would change the verdicts.
 REST_SPEED = T.REST_SPEED
 
@@ -173,7 +173,7 @@ def build_floor_scene(asset_dir, model_xml: str = "model.xml", lift: float = LIF
     An asset that ALREADY carries a freejoint on its base (the rigid path emits one)
     is left alone rather than given a second.
 
-    ``friction`` is the floor geom's own (:data:`FLOOR_FRICTION`) — written, never
+    ``friction`` is the floor geom's own (:data:`FLOOR_FRICTION`): written, never
     defaulted, because MuJoCo max-mixes it against the asset's.
 
     ``pin_joints`` holds every non-free DOF at its authored value with a very large
@@ -291,7 +291,7 @@ def pin_articulation(model) -> int:
     """Hold every hinge/slide DOF where it is. Returns how many were pinned.
 
     Static friction at the DOF, which is a real MuJoCo constraint rather than a
-    kinematic freeze, so a pinned asset is still a legal dynamic model — the contacts,
+    kinematic freeze, so a pinned asset is still a legal dynamic model. The contacts,
     the solver and the trace all behave normally and only the leaves stop moving. It
     also pins the SETTLED pose rather than the authored one, which deleting the joints
     at compile time would not: an asset whose rest pose differs from its authored pose
@@ -336,7 +336,7 @@ def floor_friction_effective(model, data) -> float | None:
 
 
 def free_joint_qadr(model, name: str = FREE_JOINT) -> int:
-    """qpos address of the base freejoint. Looked up by name — assuming index 0 breaks
+    """qpos address of the base freejoint. Looked up by name: assuming index 0 breaks
     the moment a converter emits a joint on the base before ours."""
     jid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, name)
     if jid < 0:
@@ -377,7 +377,7 @@ def support_points(model, data, tol: float | None = None) -> np.ndarray:
     floor (default :func:`support_tol_m`, size-relative), as (n, 3) world positions.
 
     Contact points cannot be used for this. MuJoCo reports at most a handful of points
-    per geom pair, so a box resting squarely on the plane can come back with three —
+    per geom pair, so a box resting squarely on the plane can come back with three,
     and the hull of three corners of a rectangle is a triangle with half the area,
     which puts a perfectly centred centre of mass "outside" its own support. The
     footprint is geometry, not a solver output, so read it off the geometry.
@@ -434,7 +434,7 @@ def step_until_rest(model, data, seconds: float = SETTLE_SECONDS,
 def settle_on_floor(asset_dir, model_xml: str = "model.xml", *, pin_joints: bool,
                     trace_path=None, pose=TEST_POSE) -> dict:
     """G1. Physical placement test: drop the asset onto the floor and settle under
-    gravity — does it come to rest stably like a real free-standing appliance, or tip /
+    gravity. Does it come to rest stably like a real free-standing appliance, or tip /
     slide / sink through? Runs the settle primitive (:func:`simsure.sim.rollouts.primitives.settle`)
     and reads the verdict off its metrics (:func:`simsure.sim.rollouts.protocol.g1_reading`); the
     metrics go on the record under ``metrics``.

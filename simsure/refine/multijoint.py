@@ -10,13 +10,13 @@ refiner's edits, then hands it to verify:
      `j_<k>`.
   2. `v<i>/`: the same object built with articulation `i` as the target, ONLY to read
      what the converter decides per target (declared direction, hollow -> `exclude`,
-     spinner, chain); the ship itself stands in for its own target's variant. The CoACD
+     spinner, chain). The `ship/` build stands in for its own target's variant. The CoACD
      memo makes the geometry identical up to the hollow carve, which cuts every leaf in
-     the ship but only its target in a variant; `signature` checks the rest (geoms,
+     `ship/` but only its target in a variant. `signature` checks the rest (geoms,
      masses, joint frames, ranges), naming-independently, and matches a carved leaf by
      its visuals. The variant dirs are deleted after the build; their target fields are
      kept in `build.json`.
-  3. The shipped `model.xml` gets each leaf's `exclude` pairs from its own variant, plus
+  3. The `ship/` `model.xml` gets each leaf's `exclude` pairs from its own variant, plus
      leaf<->leaf pairs that overlap at rest. Rest pose and joint resistance (damping,
      frictionloss) are decided once, on this finished model.
 * :func:`sweep_object`: :func:`build`, then `perjoint.sweep_built` drives every joint.
@@ -58,7 +58,7 @@ def build(oid: str, arm: str, src_root: Path, out: Path, *, cfor,
     Raises :class:`SingleJoint` when fewer than two joints are emittable, unless
     ``single_ok`` (the per-joint tier then still records why the others did not build).
     Every repair works here: rest pose and joint resistance are applied once to the
-    finished shipped model, never per variant."""
+    finished `ship/` model, never per variant."""
     out = Path(out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
@@ -86,7 +86,7 @@ def build(oid: str, arm: str, src_root: Path, out: Path, *, cfor,
     for i, art in enumerate(arts):
         rec = {"articulation": i, "source_name": art.terminal.name, "n_dof": art.n_dof}
         if i == getattr(ship, "picked_articulation", None):
-            # the ship IS this articulation's variant (same target, same DOF): reading it
+            # `ship/` IS this articulation's variant (same target, same DOF): reading it
             # again would convert, and carve every leaf, a second time for nothing
             vi, vdir, vsig = ship_info, ship_dir, sig
         elif deadline is not None and time.time() > deadline:
@@ -100,7 +100,7 @@ def build(oid: str, arm: str, src_root: Path, out: Path, *, cfor,
                 v = converter(f"v{i}")
                 # its own leaf only: the variant is read for per-target decisions, and
                 # carving every leaf in every variant costs N^2 carves (10x the time on
-                # a 9-joint object). Its colliders then differ from the ship's,
+                # a 9-joint object). Its colliders then differ from `ship/`'s,
                 # so its joint is matched by visuals (`signature`).
                 v.carve_all_leaves = False
                 v.target_index = i
@@ -116,7 +116,7 @@ def build(oid: str, arm: str, src_root: Path, out: Path, *, cfor,
             variants.append(vdir)
         driven = next((c.get("name") for c in vi.get("target_chain_links") or []
                        if c.get("driven")), art.terminal.name)
-        # variant joint key -> ship joint key: exact, else by the visuals (`signature`:
+        # variant joint key -> `ship/` joint key: exact, else by the visuals (`signature`:
         # the hollow carve makes a leaf's colliders target-dependent)
         v2s = {vk: sig["jkey_of_vkey"][vv] for vv, vk in vsig["jkey_of_vkey"].items()
                if vv in sig["jkey_of_vkey"]}
@@ -138,12 +138,12 @@ def build(oid: str, arm: str, src_root: Path, out: Path, *, cfor,
                                 if k in MJ.TARGET_KEYS or (k.startswith("target_joint_")
                                                         and k != "target_joint_range")},
                    joint_direction_pick=(vi.get("joint_direction_pick") or {}).get("j_target"))
-        # which hollow repair this leaf got IN THE SHIP (carve | yield | none | refused)
+        # which hollow repair this leaf got IN `ship/` (carve | yield | none | refused)
         rec["leaf_repair"] = (ship_info.get("leaf_carves") or {}).get(rec["joint"])
         if rec["joint"] is None:
             rec["problems"].append("variant target joint not found in the shipped model")
         # the excludes this leaf gets as a target (vs the carcass and, nested, vs every
-        # leaf it hangs off), re-addressed by moving group to the shipped bodies
+        # leaf it hangs off), re-addressed by moving group to the `ship/` bodies
         ex = _EXCLUDE.findall((vdir / "model.xml").read_text())
         rec["exclude"] = bool(ex)
         rec["_exclude_groups"] = [(to_ship(vsig["body_group"].get(b1)),
@@ -192,7 +192,7 @@ def build(oid: str, arm: str, src_root: Path, out: Path, *, cfor,
     rest_clear = None
     if reps.frictionloss:
         # the no-slip pass the resistance writes makes a rest leaf-carcass overlap a
-        # lock: cleared on the finished ship first (`convert.clear_rest_overlap`)
+        # lock: cleared on the finished `ship/` model first (`convert.clear_rest_overlap`)
         rest_clear = mjcf_edit.clear_rest_overlap(ship_dir, reps)
         ship.repairs = reps
         ship.log.joint_resistance = []
@@ -230,11 +230,11 @@ def build(oid: str, arm: str, src_root: Path, out: Path, *, cfor,
         info["rest_overlap_cleared"] = rest_clear
     info["multi_joint_build"] = {k: v for k, v in record.items() if k != "ship_dir"}
     atomic_write(ship_dir / "convert_info.json", json.dumps(info, indent=1, default=str))
-    # the joint-range repair once more on the finished ship: rest pose / excludes move
+    # the joint-range repair once more on the finished `ship/` model: rest pose / excludes move
     # the leaf AABBs
     if reps.joint_range:
         record["range_floored_probe"] = mjcf_edit.raise_slides_to_probe_floor(ship_dir, stage="ship")
-    # `lid_mode` on the finished ship (the converter skips it when multi-joint)
+    # `lid_mode` on the finished `ship/` model (the converter skips it when multi-joint)
     if getattr(ship, "lid_mode", "joint") != "joint" or getattr(ship, "lid_joints", None):
         ship.apply_lid_mode(ship_dir)
         record["lid_mode"] = ship.lid_rec
@@ -345,9 +345,9 @@ def perjoint_and_a5(r: dict, oid: str, arm: str, work: Path, src_root: Path, *,
     The per-asset gates score the one joint `pick_target` chose with every other group
     welded; this probes each declared DOF the same way. Different denominators, so they
     never merge. One articulation: the per-asset build is that joint, so no rebuild. Needs ``articulated`` and ``n_articulations`` on ``r``. ``keep_as`` =
-    (source, object key) names the kept ship model when the dataset name or the oid
+    (source, object key) names the kept `ship/` model when the dataset name or the oid
     is not unique (GRUtopia: default converter, oid reused across categories).
-    ``keep_root``: keep the release arm's ship/release models under it
+    ``keep_root``: keep the release arm's `ship/` and release models under it
     (`release_model.keep_ship`; None = keep none). ``keep_dst`` keeps them there instead
     (`sources.generic_urdf.gate`: a generated object belongs to no corpus).
     ``cfor`` = the converter the sweep builds with

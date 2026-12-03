@@ -23,8 +23,8 @@ from simsure.core.fileio import atomic_write
 #: when one of them is the world. So a welded carcass has `body_weldid == 0`, the guard
 #: is false, and A6 sees the leaf hit the body it hangs off; `floor_scene` then adds a
 #: freejoint for every free-base gate, the weld stops being 0, and A8/G1/G6/G6b/I2
-#: silently lose that contact. Without this flag most A8 passes on as-shipped assets
-#: are leaves sitting inside a carcass.
+#: silently lose that contact. Without this flag most A8 passes on unrefined source
+#: assets are leaves sitting inside a carcass.
 #:
 #: Disabling the filter in the model, not in the probe, is what makes the two agree --
 #: a probe-side flag would fix A8 and leave G1/G6/G6b/I2 wrong, and a per-pair
@@ -36,11 +36,11 @@ from simsure.core.fileio import atomic_write
 #: the target leaf are the only parent-child weld pair in the file, and that is the pair
 #: we want. `tests/test_contact_filter.py` asserts no other contact appears.
 #: The collision-exclude `<exclude>` is unaffected and still suppresses the pair where a
-#: rung asks for it.
+#: repair asks for it.
 FILTERPARENT = "disable"
 
 
-#: The `frictionloss` rung's `k` in `frictionloss = k * tau_ref`. 1.2 because `tau_fric`
+#: The `frictionloss` repair's `k` in `frictionloss = k * tau_ref`. 1.2 because `tau_fric`
 #: must exceed the gravitational holding torque to hold at all. The residual creep above
 #: k = 1 is set by `solreffriction`, not by k (k = 1.0 to 3.0 give identical drift), so k
 #: only locates the k < 1 / k >= 1 threshold and a sweep needs {0.8, 1.0, 1.2}.
@@ -54,14 +54,13 @@ FILTERPARENT = "disable"
 #: never pooled in a rate.
 #:
 #: Neither can block A6/A8 by arithmetic: the handle pull is the joint's frictionloss +
-#: |gravity torque| + a move term (`PS.pull_torque`), so whatever this rung writes is
+#: |gravity torque| + a move term (`PS.pull_torque`), so whatever this repair writes is
 #: added to the pull.
 FRICTIONLOSS_K_GRAVITY = 1.2      # vs |qfrc_bias|: hold the leaf against its own weight
 
 
 #: The floor term as a fraction of `K_TORQUE_DEFAULT`. The pull adds frictionloss on
-#: top, so this no longer has to stay below the pull; the value is kept so converter
-#: output does not move.
+#: top, so the floor never blocks a pull.
 FRICTIONLOSS_FLOOR_OF_PROBE = 0.5
 
 
@@ -231,7 +230,7 @@ def friction_scale() -> float:
 
 
 def joint_noslip() -> bool:
-    """MuJoCo's no-slip pass (:func:`with_noslip`) on arms with the `frictionloss` rung,
+    """MuJoCo's no-slip pass (:func:`with_noslip`) on arms with the `frictionloss` repair,
     on by default: it removes nearly all A3 creep. Joints that jam under it are leaves
     touching the carcass at rest (see `rest_clear`). `SIMSURE_REFINE_JOINT_NOSLIP=0` turns
     it off for A/B runs."""
@@ -269,7 +268,7 @@ def clear_rest_overlap(asset: Path, repairs) -> dict | None:
 
 
 def noslip_option(model: str, repairs) -> str:
-    """No-slip only on an arm with the `frictionloss` rung, flag on. The
+    """No-slip only on an arm with the `frictionloss` repair, flag on. The
     no-slip pass needs a dense constraint matrix (8 * nefc^2 bytes), so the arena is
     sized with it (:func:`with_memory`)."""
     if repairs.frictionloss and joint_noslip():
