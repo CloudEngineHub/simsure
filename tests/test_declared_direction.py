@@ -246,7 +246,7 @@ def _micro_spec(lower, upper, dimension="25*5*18", part="Trigger", jtype="prisma
 def test_a_millimetre_part_keeps_its_range_whatever_its_name(part):
     """The part name does not matter; the probe's floor does."""
     s = _micro_spec(0.0, 0.0052, part=part, joint_range=True)
-    assert s["range_widened"] is None
+    assert s["range_widened"] is False
     assert "clears the probe's degeneracy floor" in s["range_exempt"]
     assert s["hi"] == pytest.approx(0.0052)
     if part == "Trigger":
@@ -262,7 +262,7 @@ def test_an_under_floor_range_is_raised_to_the_probe_floor_only(hi, part, jtype,
     """Raised to the floor, not widened (widened slides gain a defect on most joints),
     and recorded as our range."""
     s = _micro_spec(0.0, hi, dimension=dim, part=part, jtype=jtype, joint_range=True)
-    assert s["range_widened"] is None and s["range_floored"]
+    assert s["range_widened"] is False and s["range_floored"]
     assert s["hi"] == pytest.approx(floor * roles.DEGENERATE_FLOOR_MARGIN)
     assert s["range_exempt"] is None
     assert s["range_is_ours"] is True
@@ -273,7 +273,7 @@ def test_nothing_is_exempted_when_the_rung_is_off_or_the_range_is_large():
     considered, and with the rung off nothing is."""
     big = _micro_spec(0.0, 0.5, part="Drawer", dimension="200*60*180",
                       joint_range=True)
-    assert big["range_widened"] is None and big["range_exempt"] is None
+    assert big["range_widened"] is False and big["range_exempt"] is None
     s = _micro_spec(0.0, 0.0052)
     assert s["range_widened"] is None and s["range_exempt"] is None
 
@@ -400,3 +400,17 @@ def test_a_leaf_that_settled_off_zero_flips_from_where_it_rests(q_rest):
     assert (lo, hi) == pytest.approx((-q_rest, 0.2))
     assert (lo, hi) != pytest.approx((-2 * q_rest, -q_rest + 0.2))   # not the unclamped form
     assert olo >= -0.2 - 1e-9 and ohi <= 1.2 + 1e-9                  # the invariant
+
+
+def test_range_widened_records_false_and_changes_no_decision():
+    """`range_widened` is False when the range repair ran (nothing here widens), None when
+    it did not. A floored micro part keeps `micro_actuator`, and the range audit does not
+    count False as a widen."""
+    from simsure.refine.range_audit import classify
+    s = _micro_spec(0.0, 0.0005, part="Trigger", joint_range=True)   # 0.5 mm: under floor
+    assert s["range_widened"] is False and s["range_floored"]
+    assert s["micro_actuator"] is True
+    assert _micro_spec(0.0, 0.0005, part="Trigger")["range_widened"] is None
+    row = {"joint": "j_target", "type": "prismatic", "src_range": [0.0, 0.0005],
+           "range": [0.0, 0.0005], "range_widened": False}
+    assert "widened" not in classify(row)["kinds"]

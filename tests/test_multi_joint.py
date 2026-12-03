@@ -130,14 +130,14 @@ def test_the_range_repairs_fire_only_where_they_are_meant_to():
     sp = _Stub(_dresser(1), repairs=Repairs(joint_range=True)).joint_spec(
         tiny, np.eye(3), 1.0)
     assert sp["hi"] == pytest.approx(np.deg2rad(3.0) * 1.01)
-    assert sp["range_widened"] is None and sp["range_floored"]
+    assert sp["range_widened"] is False and sp["range_floored"]
     assert any("OUR repair" in n for n in sp["notes"])
 
     ok = Joint("o", "revolute", "l_0", "abs_9", np.zeros(3),
                np.array([0.0, 0, 1]), 0.0, 1.4)
     sp = _Stub(_dresser(1), repairs=Repairs(joint_range=True)).joint_spec(
         ok, np.eye(3), 1.0)
-    assert sp["hi"] == 1.4 and sp["range_widened"] is None
+    assert sp["hi"] == 1.4 and sp["range_widened"] is False
 
 
 def test_the_degenerate_range_repair_floors_a_slide_in_METRES():
@@ -155,7 +155,7 @@ def test_the_degenerate_range_repair_floors_a_slide_in_METRES():
     assert sp["hi"] == pytest.approx(0.002 * 1.01), (
         f"floored slide is {sp['hi']} m, not 2.02 mm — the mesh->metre conversion is "
         "wrong")
-    assert sp["range_widened"] is None and "cm" in sp["range_floored"]
+    assert sp["range_widened"] is False and "cm" in sp["range_floored"]
 
     small = Joint("m", "prismatic", "l_0", "abs_9", np.zeros(3),
                   np.array([1.0, 0, 0]), 0.0, 2.0)     # 8 mm: clears the 2 mm floor
@@ -166,5 +166,5 @@ def test_the_degenerate_range_repair_floors_a_slide_in_METRES():
                np.array([1.0, 0, 0]), 0.0, 50.0)       # 50 units = 0.2 m
     sp = _Stub(_dresser(1), repairs=Repairs(joint_range=True)).joint_spec(
         ok, np.eye(3), s)
-    assert sp["range_widened"] is None
+    assert sp["range_widened"] is False
     assert sp["hi"] == pytest.approx(0.2)

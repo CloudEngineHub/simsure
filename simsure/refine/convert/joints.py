@@ -660,9 +660,11 @@ class JointMixin:
         #
         # So a declared range at or above the probe's floor is kept as declared (it
         # scores `small_travel`); one below it is raised to that floor and no further,
-        # and recorded in `range_floored`. Spinners are exempt. `range_widened` stays in
-        # the record and is always None.
-        widened = None
+        # and recorded in `range_floored` (old -> new). Spinners are exempt. Nothing here
+        # widens a range, so `range_widened` is False when the repair ran and None when
+        # it did not (the authored-package route, `rigid_package`, does widen; its
+        # `range_widened` is True there).
+        widened = False if self.repairs.joint_range else None
         exempt = None
         floored = None
         if self.repairs.joint_range:
@@ -741,17 +743,13 @@ class JointMixin:
                 # mechanism. The scorer needs it too: a trigger that travels its full
                 # declared 5 mm has articulated.
                 #
-                # Two gates on it:
-                # 1. `self.repairs.joint_range`. `PS._resolve` reads it with no arm
-                #    gate, so writing it on a vanilla arm would re-score that arm
-                #    against the relaxed floor. The relaxation belongs to the repair.
-                # 2. `widened is None`. The flag says "its full declared travel counts
-                #    as articulating", and a widened range is no longer the declared
-                #    travel. Nothing widens a range now, so this gate always holds.
-                #    A `range_floored` bump is not a widen: it raises the range to the
-                #    micro floor and needs the flag to clear it.
-                "micro_actuator": bool(self.repairs.joint_range
-                                       and role == "micro" and widened is None),
+                # Gated on `self.repairs.joint_range`: `PS._resolve` reads it with no
+                # arm gate, so writing it on a vanilla arm would re-score that arm
+                # against the relaxed floor. The relaxation belongs to the repair. (A
+                # widened range would not be the declared travel, but nothing here
+                # widens one. A `range_floored` bump is not a widen: it raises the range
+                # to the micro floor and needs the flag to clear it.)
+                "micro_actuator": bool(self.repairs.joint_range and role == "micro"),
                 # --- whose annotation is this, and what does it permit ---------------
                 "declared_lower": None if decl_lo is None else float(decl_lo),
                 "declared_upper": None if decl_hi is None else float(decl_hi),

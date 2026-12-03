@@ -16,6 +16,10 @@
 - **VLM model variables**: `SIMSURE_AGENT_MODEL`, `SIMSURE_VISION_MODEL` and
   `SIMSURE_LOCAL_VLM` choose the prior models (CONFIG.md, `[priors]`). The older names
   are still read when the new one is unset.
+- **`range_widened`** in `convert_info.json` is `false` when the joint range refinement
+  ran and widened nothing (before: always `null`); `null` still means it did not run.
+  The PhysXVerse-family converter never widens (a too-small range is raised to the
+  probe floor, `range_floored`). Same joints, same models, same verdicts.
 
 ## 0.1.4 (2026-12-03)
 
