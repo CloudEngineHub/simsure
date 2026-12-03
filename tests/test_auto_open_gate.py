@@ -113,18 +113,3 @@ def test_the_class_is_recorded_but_no_longer_decides():
     assert s["stratum"] is None
     assert s["auto_opens"] and s["auto_opens_is_defect"]
 
-
-# --- classifying the category string ------------------------------------------
-
-def test_camelcase_categories_are_split_before_classifying():
-    for cat, stratum in (("StorageFurniture", "furniture-like"),
-                         ("WashingMachine", "furniture-like"),
-                         ("Refrigerator", "furniture-like"),
-                         ("FoldingChair", "furniture-like"),
-                         ("Car", "mechanism"),
-                         ("Door", "mechanism")):
-        assert readings.classify_category(cat)[0] == stratum, cat
-
-    assert readings.classify_category(None) == (None, None)
-    assert readings.classify_category("")[0] is None
-    assert readings.auto_open_is_defect(*readings.classify_category(None)[:1], True) is True

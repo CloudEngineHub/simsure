@@ -32,8 +32,8 @@ TEST_FORCE = REFERENCE_FORCE_N   # back-compat: the force for a reference-mass l
 GRAVITY = T.GRAVITY
 
 # --- the force law --------------------------------------------------------------
-#: Three laws, not interchangeable: every record carries the name and
-#: :func:`assert_one_force_law` refuses a mixed population.
+#: Three laws, not interchangeable: every record carries the name, so a mixed
+#: population is visible.
 #:
 #:  ``torque``       — default. ``tau = k * max(|qfrc_bias[dof]| at rest, m*g*r_cg)``,
 #:                     applied as ``F = tau / L_arm``. No absolute newton term.
@@ -116,21 +116,6 @@ def resolve_force_law(force_law: str | None = None,
     if force_law not in FORCE_LAWS:
         raise ValueError(f"unknown force_law {force_law!r}; expected one of {FORCE_LAWS}")
     return force_law
-
-
-def assert_one_force_law(records) -> str | None:
-    """Return the one ``force_law`` in ``records`` (None if empty); raise on a mix.
-
-    Two laws in one population is an instrument difference, not an asset one. Records
-    with no ``force_law`` read as ``legacy_flat``; ``force_source == "explicit"`` is skipped.
-    """
-    laws = set()
-    for r in records or ():
-        if isinstance(r, dict) and r.get("force_source") != "explicit":
-            laws.add(str(r.get("force_law") or FORCE_LAW_LEGACY_FLAT))
-    if len(laws) > 1:
-        raise ValueError(f"records mix force laws {sorted(laws)}; they are not comparable")
-    return next(iter(laws), None)
 
 
 def leaf_cg_arm_for(model, data, jid: int, bid: int, hinge: bool) -> float:

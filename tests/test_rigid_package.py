@@ -104,6 +104,22 @@ def test_same_arm_same_rules_as_the_reuse_route(pkg, tmp_path):
     assert float(root.find(".//joint[@name='j_target']").get("frictionloss")) > 0
 
 
+def test_collision_hulls_counts_the_finished_model_after_the_rest_clear(pkg, tmp_path):
+    """A door sunk 5 mm into the carcass at rest: the rest-overlap clear re-splits its
+    hull after emit, so the record must count the written model, not the emit."""
+    import mujoco
+    from simsure.refine.convert import mjcf_edit
+    u = pkg / "model.urdf"
+    u.write_text(u.read_text().replace("0.262000", "0.255000"))
+    arm = "release_v7-coacd+thicken+hollow+rest_pose+joint_range+joint_direction"
+    info = IPC.convert_authored(pkg, tmp_path / "out", arm=arm)
+    assert info["rest_overlap_cleared"]["joints"]["j_target"]["method"].endswith("_carve")
+    m = mujoco.MjModel.from_xml_path(str(tmp_path / "out" / "model.xml"))
+    n = sum(1 for g in range(m.ngeom) if m.geom_group[g] == 3)
+    assert n > 2                                     # emit wrote one hull per part
+    assert info["collision_hulls"] == n == mjcf_edit.collision_hulls(tmp_path / "out" / "model.xml")
+
+
 def test_author_up_axis_restands_the_package(pkg, tmp_path):
     a = IPC.convert_authored(pkg, tmp_path / "a", name="m")
     IPC.convert_authored(pkg, tmp_path / "b", name="m", up_axis="+Y")   # default

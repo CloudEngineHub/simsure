@@ -541,6 +541,22 @@ def _run_coacd(verts, faces, kw, budget_s: float | None):
         shutil.rmtree(td, ignore_errors=True)
 
 
+def canonical_order(parts: list) -> list:
+    """CoACD's ``(vertices, faces)`` hulls in a fixed order: by centroid, then vertex
+    count.
+
+    With the same ``seed`` CoACD returns the same hulls, but in an order that follows
+    its thread scheduling. The order becomes the geom order in ``model.xml``, which
+    sets MuJoCo's contact order, so a leaf that only just clears the carcass opened on
+    one build and stuck on the next."""
+    def key(p):
+        v = np.asarray(p[0], float)
+        c = v.mean(0) if len(v) else np.zeros(3)
+        return (*np.round(c, 9).tolist(), len(v), *np.round(v.min(0) if len(v)
+                                                             else np.zeros(3), 9).tolist())
+    return sorted(parts, key=key)
+
+
 def coacd_parts(mesh: trimesh.Trimesh, *, threshold: float,
                 max_hulls: int | None = None,
                 preprocess_mode: str = "auto",
@@ -619,8 +635,8 @@ def coacd_parts(mesh: trimesh.Trimesh, *, threshold: float,
         kw["mcts_max_depth"] = mcts_max_depth
 
     try:
-        parts = _run_coacd(np.asarray(mesh.vertices, np.float64),
-                           np.asarray(mesh.faces, np.int32), kw, budget_s)
+        parts = canonical_order(_run_coacd(np.asarray(mesh.vertices, np.float64),
+                                           np.asarray(mesh.faces, np.int32), kw, budget_s))
     except CoacdTimeout:
         if dkey is not None:
             _disk_store(dkey, query_ref, None, query_ctr, timeout=True,

@@ -248,7 +248,7 @@ def probe_freebase(asset_dir, force=None, model_xml: str = "model.xml", *,
         fair = TIP_RETEST_FRAC * run["total_mass_kg"] * GRAVITY
         deciding = _freebase_rollout(asset_dir, info, fair, model_xml, **kw)
         verdict_from = "retest"
-        # the floor fields let `dynamic.floor_blocked_verdict` rescore without a re-run
+        # the floor fields let a stored record be rescored without a re-run
         retest = {k: deciding[k] for k in
                   ("force_N", "force_per_asset_weight", "open_fraction", "opened",
                    "max_lean_deg", "max_slide_m", "tipped", "skated", "simulatable",

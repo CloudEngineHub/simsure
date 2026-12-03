@@ -118,18 +118,6 @@ def test_the_torque_law_is_scale_free_where_both_laws_it_replaces_are_not():
     assert t["tau_g"] == pytest.approx(0.0, abs=1e-9)      # horizontal slide: exactly 0
     assert t["force_N"] == pytest.approx(PS.K_TORQUE_DEFAULT * 3 * PS.GRAVITY, rel=1e-6)
 
-    # and only ONE law may be in force in a population, named once
-    torque = {"force_law": "torque", "force_source": "torque_law"}
-    legacy = {"force_law": "legacy_flat", "force_source": "scaled_to_leaf_mass"}
-    assert PS.assert_one_force_law([torque, dict(torque)]) == "torque"
-    with pytest.raises(ValueError):
-        PS.assert_one_force_law([torque, legacy])
-    # a record from before the torque law carries no `force_law` at all and must still
-    # collide loudly
-    with pytest.raises(ValueError):
-        PS.assert_one_force_law([torque, {"force_source": "scaled_to_leaf_mass"}])
-    # an explicit-newton run is law-free by construction and never triggers it
-    PS.assert_one_force_law([torque, {"force_source": "explicit"}])
     # `light_leaf_scaling=True` and `force_law=` are two spellings of one choice; only
     # one of them reaches the record, so disagreeing about it is refused up front
     with pytest.raises(ValueError):

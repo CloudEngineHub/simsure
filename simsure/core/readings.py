@@ -237,28 +237,6 @@ AUTO_OPEN_STRATA = frozenset({"furniture-like"})
 AUTO_OPEN_DOMAINS = frozenset({"architectural"})
 
 
-#: PartNet-Mobility `model_cat` is CamelCase with no separators (`StorageFurniture`,
-#: `WashingMachine`). taxonomy.tokenize splits on non-alpha, so an unsplit category is
-#: one nonsense token that reaches no anchor and falls through to `mechanism`.
-_CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
-
-
-def classify_category(category: str | None) -> tuple[str | None, str | None]:
-    """Category string -> ``(stratum, domain)``, or ``(None, None)`` when it cannot be
-    classified; an unclassified object keeps the strict verdict, never a free pass.
-
-    :mod:`simsure.core.taxonomy` is imported lazily: it pulls WordNet in.
-    """
-    if not category:
-        return None, None
-    try:
-        from simsure.core import taxonomy
-        v = taxonomy.stratum_for(_CAMEL.sub(" ", str(category)), articulated=True)
-        return v.stratum, v.domain
-    except Exception:                                               # noqa: BLE001
-        return None, None
-
-
 def _drift_thresh(jnt_type) -> float:
     """The threshold in this joint's own units."""
     return (AUTO_OPEN_HINGE_RAD if int(jnt_type) == MP.JNT_HINGE
@@ -693,65 +671,6 @@ def memory_full(rec: dict) -> bool:
                 walk(v)
     walk(rec)
     return hit
-
-
-#: The key that says "this record's top level is the deciding rollout". Written on
-#: every current record (`freebase_probe.PRIMARY_MIRROR` is unconditional), absent on
-#: legacy ones, so `floor_blocked_verdict` can read the flag straight off a current
-#: record and still refuse to guess on a legacy one.
-DECIDING_AT_TOP_LEVEL = "primary_open_fraction"
-
-
-#: `leaf_on_floor_frac` above which the leaf counts as blocked by the ground. Kept in
-#: step with `freebase_probe._freebase_rollout`, which has the same literal inline.
-LEAF_ON_FLOOR_FRAC = 0.5
-
-
-def floor_blocked_verdict(a8: dict | None, arm_rec: dict | None = None) -> bool | None:
-    """Was the leaf blocked by the floor on the rollout the verdict came from?
-
-    On a current record this is the stored flag, degenerate-range false positives
-    removed: `probe_freebase` spreads the deciding rollout at top level, so
-    `floor_blocked` and `range_too_small` already describe the run the verdict came
-    from.
-
-    The rest is for legacy records, where the top level was the primary pull and only
-    the verdict fields were the deciding run's. There the flag has to be recovered:
-
-    * the primary decided → the stored flag is the deciding run's. Return it.
-    * the retest decided and opened → `floor_blocked` ANDs `not opened`, so it is
-      False whatever the leaf did. Exact, no re-run.
-    * the retest decided and did not open → the answer needs a `leaf_on_floor_frac`
-      those records never stored. Return ``None``: unmeasured, counted in its own
-      column (`floor_blocked_unmeasured`), never folded into either bucket.
-    """
-    if not isinstance(a8, dict):
-        return None
-    # `arm_rec` is the object's arm record. Without it the spinner clause is dead on
-    # older records: they lack `leaf_spinner`, and `range_role` lives one level up, on
-    # the arm, not inside `A8_free_base`.
-    if DECIDING_AT_TOP_LEVEL in a8 or a8.get("verdict_from") != "retest":
-        return floor_blocked_from_record(a8, arm_rec)
-
-    # --- legacy records: the top level is the discarded first pull ---
-    rt = a8.get("tip_retest")
-    if isinstance(rt, dict) and "leaf_on_floor_frac" in rt:
-        # recomputed, not merged: the stored `floor_blocked` is the primary's verdict
-        # and would survive a `{**a8, **rt}` overlay unchanged. Mirrors
-        # `freebase_probe._freebase_rollout`'s rule, whose 0.5 is "the leaf spent most
-        # of the pull touching the ground".
-        return bool(float(rt.get("leaf_on_floor_frac") or 0.0) > LEAF_ON_FLOOR_FRAC
-                    and not rt.get("opened")
-                    and not range_too_small_from_record(a8)
-                    # the spinner clause applies on this branch too
-                    and not bool(spinner_target(
-                        a8.get("leaf_spinner"),
-                        a8.get("range_role") or (arm_rec or {}).get("range_role"))))
-    if isinstance(rt, dict) and rt.get("opened") is True:
-        return False
-    if range_too_small_from_record(a8):
-        return False        # range-degenerate is a property of the settle, not the pull
-    return None
 
 
 #: A8 failure reasons, most-upstream first. The first one that matches wins, so the

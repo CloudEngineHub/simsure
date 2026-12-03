@@ -169,13 +169,6 @@ def _decompose(part: Part, max_hulls: int) -> list[np.ndarray]:
     return done + [h[2] for h in heap]
 
 
-#: `pred` arm: a predicted collider whose convex hull is this much bigger than the mesh
-#: counts as non-convex (MuJoCo would collide with the hull, not the prediction).
-CONVEX_RATIO_TOL = 1.01
-#: Voxel grid (cells along the longest side) for the volume of a mesh that is not closed.
-CONVEX_VOXELS = 64
-
-
 #: `prim` arm (the agents' collider pipeline): boxes per connected component.
 #: A part with more components than this keeps CoACD (returns None).
 PRIM_MAX_BOXES = 64

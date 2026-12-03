@@ -325,7 +325,6 @@ class LadderEmitter:
         self.log = BuildLog()
         self.category = category
         self.assets: list[str] = []
-        self.hull_count = 0
         self.log.degenerate_parts = []
         self.log.coacd_timeouts = []
         self._textures: dict[str, str] = {}
@@ -472,7 +471,6 @@ class LadderEmitter:
     def _collider_geom(self, nm: str, h: trimesh.Trimesh, handle: bool) -> str:
         h.export(self.out / "meshes" / f"{nm}.obj")
         self.assets.append(f'    <mesh name="{nm}" file="{nm}.obj"/>')
-        self.hull_count += 1
         color = "0.9 0.45 0.1 0.6" if handle else "0.2 0.6 0.9 0.35"
         return (f'<geom name="{nm}" type="mesh" mesh="{nm}" group="3" rgba="{color}" '
                 f'solref="0.02 1"/>')
@@ -741,7 +739,9 @@ class LadderEmitter:
             "name": self.name,
             "carcass_body": "base",
             "collider_kind": "coacd" if rp.coacd else "implicit_convex_hull_per_part",
-            "collision_hulls": self.hull_count,
+            # from the finished model: the rest-overlap clear splits or drops leaf
+            # hulls after emit
+            "collision_hulls": mjcf_edit.collision_hulls(mo),
             "visual_geoms": len(car_vis) + len(leaf_vis),
             "textured_visual_geoms": self.n_textured,
             **repairs_record(rp, self.arm, rigid=rigid),

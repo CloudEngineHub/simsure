@@ -73,16 +73,6 @@ def test_the_spinner_rule_is_one_table_answered_the_same_way_at_every_entry_poin
         old, {"range_role": "spinner_unbounded"}) is False
 
 
-def test_the_stored_record_readers_apply_the_spinner_clause_too():
-    a8 = {"leaf_on_floor_frac": 1.0, "opened": False, "floor_blocked": True,
-          "range_too_small": False, "verdict_from": "probe_force",
-          "open_fraction": 0.0, "peak_open": 0.0}
-    assert RD.floor_blocked_verdict(a8) is True                 # nothing known
-    assert RD.floor_blocked_verdict(
-        a8, {"range_role": "spinner_unbounded"}) is False             # arm record knows
-    assert RD.floor_blocked_verdict(a8, {"range_role": "hinge_bounded"}) is True
-
-
 # --- 3. the hollow threshold follows the pull --------------------------------------
 
 def test_the_hollow_tolerance_scales_with_the_probe_and_stays_under_the_failure_band():

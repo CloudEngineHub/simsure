@@ -575,18 +575,6 @@ def height_of(prior: dict | None) -> float | None:
     return float(h) if isinstance(h, (int, float)) and float(h) > 0 else None
 
 
-def handle_of(prior: dict | None) -> str | None:
-    """The handle part, or None when the model says there is no handle.
-
-    The schema makes ``part`` required whenever a part list exists, so a ``kind: none``
-    answer still names a part (e.g. scissors). ``kind`` is the abstention;
-    ``none``/``unknown`` must not hand the `handle` repair a pull point."""
-    h = _block(prior, "handle")
-    if h.get("kind") in ("none", "unknown"):
-        return None
-    return h.get("part")
-
-
 def convert_info_fields(prior: dict | None) -> dict:
     """Exactly what the converter must merge into ``convert_info.json``.
 

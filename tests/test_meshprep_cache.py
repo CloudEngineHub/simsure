@@ -124,3 +124,16 @@ def test_converters_pass_the_depth_cap(monkeypatch):
     monkeypatch.setattr(meshprep, "coacd_parts", lambda m, **k: seen.update(k) or [])
     ladder._coacd(_box(extents=(1, 1, 1)), max_hulls=4)
     assert seen["mcts_max_depth"] == meshprep.MCTS_MAX_DEPTH
+
+
+def test_coacd_hulls_come_back_in_one_order_whatever_order_coacd_used(fake, monkeypatch):
+    """CoACD's hull order follows its thread scheduling; the geom order it becomes sets
+    MuJoCo's contact order, so a marginal leaf opened on one build and stuck on the
+    next. The same hulls in any order must give the same list."""
+    fwd = fake.run_coacd
+    monkeypatch.setattr(fake, "run_coacd", lambda cm, **kw: fwd(cm, **kw)[::-1])
+    a = meshprep.coacd_parts(_box(), cache=False, **PARAMS)
+    monkeypatch.setattr(fake, "run_coacd", fwd)
+    b = meshprep.coacd_parts(_box(), cache=False, **PARAMS)
+    assert [h.vertices.mean(0).tolist() for h in a] == [h.vertices.mean(0).tolist() for h in b]
+    assert [h.vertices.mean(0)[0] for h in a] == sorted(h.vertices.mean(0)[0] for h in a)

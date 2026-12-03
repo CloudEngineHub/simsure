@@ -248,7 +248,6 @@ def test_compaction_keeps_every_expected_a8_field_and_mirrors_the_thrown_pull(
     # a typo in the mirror list is invisible: the key would just read `None` on every
     # record
     assert set(dynamic.A8_KEEP_PRIMARY) < set(freebase_probe.PRIMARY_MIRROR)
-    assert RD.DECIDING_AT_TOP_LEVEL == f"primary_{dynamic.A8_KEEP_PRIMARY[0]}"
 
     # the top level is a drop-list: a field the probe learns to emit reaches the record
     monkeypatch.setattr(freebase_probe, "probe_freebase",
@@ -269,37 +268,6 @@ def test_the_a6_record_drops_only_the_bulky_summary(monkeypatch, tmp_path):
     assert out["flip_recovered"] is True and out["open_fraction_flipped"] == 0.98
     assert out["a_field_from_the_future"] == "<v>"
     assert "verifier" not in out
-
-
-# --- floor_blocked, read off the deciding rollout at the top level ---------------
-
-def _new(**kw) -> dict:
-    """A record in the current layout: the deciding rollout at top level, the primary
-    mirrored under `primary_*`."""
-    base = {"opened": False, "leaf_on_floor_frac": 0.9, "floor_blocked": True,
-            "range_too_small": False, "verdict_from": "probe_force",
-            "primary_open_fraction": 0.0}
-    base.update(kw)
-    return base
-
-
-def test_floor_blocked_is_read_off_the_deciding_rollout_and_refused_on_a_legacy_record():
-    for src in ("probe_force", "retest", "alt_rest_pose"):
-        assert RD.floor_blocked_verdict(_new(verdict_from=src)) is True
-        assert RD.floor_blocked_verdict(
-            _new(verdict_from=src, floor_blocked=False)) is False
-
-    assert RD.floor_blocked_verdict(_new(
-        verdict_from="retest",
-        tip_retest={"opened": False, "leaf_on_floor_frac": 0.9,
-                    "floor_blocked": True, "range_too_small": False})) is True
-
-    # the degenerate-range false positive stays dropped
-    assert RD.floor_blocked_verdict(_new(range_too_small=True)) is False
-
-    legacy = _new(verdict_from="retest")
-    legacy.pop("primary_open_fraction")
-    assert RD.floor_blocked_verdict(legacy) is None
 
 
 # --- a gate the PROFILE excludes is n/a: never a pass, never a fail --------------

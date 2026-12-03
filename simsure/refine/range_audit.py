@@ -44,13 +44,8 @@ def _xml_ranges(xml: str) -> dict:
     return out
 
 
-def scan_one(d: str) -> list[dict]:
-    a = json.load(open(os.path.join(d, "asset.json")))
-    return scan_asset(a, os.path.join(d, "sim", "fixed_main"), d)
-
-
 def scan_asset(a: dict, sim: str, d: str) -> list[dict]:
-    """`scan_one` on an asset dict + its model dir ``sim`` (a kept model that has no
+    """Scan one asset dict + its model dir ``sim`` (a kept model that has no
     export dir passes a pseudo `asset.json`: `refine.finalize.pseudo_asset`)."""
     joints = a.get("joints") or []
     if not joints:

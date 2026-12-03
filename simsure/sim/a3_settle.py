@@ -1,16 +1,11 @@
-"""A3 rollout: the welded settle with joints free (`_settle`), the floor settle and the
-joint sweep. The pure readers it calls are in :mod:`simsure.core.readings`.
+"""A3 rollout: the welded settle with joints free (`_settle`) and the joint sweep. The pure readers it calls are in :mod:`simsure.core.readings`.
 """
 from __future__ import annotations
 
-from pathlib import Path
-
 import numpy as np
 
-from simsure.core import mjproto as MP
 from simsure.core.mjproto import mujoco   # lazy: loaded only by a MuJoCo code path
 
-from simsure.sim import floor_scene
 from simsure.core import thresholds as T
 from simsure.core.readings import (
     A3_SAMPLE_HZ,
@@ -177,15 +172,6 @@ def _settle(model, data, stratum: str | None = None,
         "motion": motion,
         "pe_J": [round(pe0, 6), round(pe1, 6)],
     }
-
-
-# The free-base floor scene lives in simsure.sim.floor_scene, so G1/G6/A8 all drop
-# the asset onto the same ground.
-def _settle_on_floor(asset_dir: Path) -> dict:
-    """Physical placement test: give the base a FREE joint, drop the object onto a
-    floor from ~5 cm, and settle under gravity — does it come to rest stably like a
-    real free-standing appliance, or tip / slide / sink through the floor?"""
-    return floor_scene.settle_on_floor(asset_dir, pin_joints=True)
 
 
 def _sweep(model, data) -> dict:

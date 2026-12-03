@@ -116,15 +116,6 @@ def piece_mass(material: str, hull_volume: float, extents,
     return m.density * v, v
 
 
-def shell_mass(extents, material: str = mat_mod.DEFAULT_MATERIAL,
-               policy: MassPolicy = DEFAULT_POLICY) -> float:
-    """Mass of a shell/panel of ``material`` filling this bbox — the geometry-free
-    form of the mass model, for callers that must weigh a part identically across
-    variants of its colliders."""
-    return mat_mod.get(material).density * shell_volume(
-        extents, mat_mod.get(material).wall, policy)
-
-
 def part_mass(part: Part, hull_volume: float, extents,
               policy: MassPolicy = DEFAULT_POLICY, build: str | None = None) -> dict:
     """Target mass for a part, with the reasoning kept for the record.

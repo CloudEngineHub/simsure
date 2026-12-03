@@ -85,11 +85,6 @@ def rpy_to_mat(rpy) -> np.ndarray:
                      [-sp, cp * sr, cp * cr]])
 
 
-def _inertia_matrix(iquat, diag) -> np.ndarray:
-    R = _quat_to_mat(iquat)
-    return R @ np.diag([float(d) for d in diag]) @ R.T
-
-
 def _fmt(v) -> str:
     return " ".join(f"{float(x):.9g}" for x in np.asarray(v, float).ravel())
 
