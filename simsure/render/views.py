@@ -3,8 +3,9 @@
 The dataset's training views (`simsure.dataset.render_views`) use this rig, and
 `simsure render` uses its background composite. Tile size, azimuths and elevation match
 the VLM prior views (`simsure.priors.author.views`, a separate pyrender rig), so view
-`V<i>` faces the same side of the object in both. Rendering needs the `[render]` extra
-and EGL or OSMesa.
+`V<i>` faces the same side of the object in both. It is not the same rig: the camera
+distance (`DIST_FRAC` 0.8 here, 1.2 there), the background and the renderer differ.
+Rendering needs the `[render]` extra and EGL or OSMesa.
 """
 from __future__ import annotations
 

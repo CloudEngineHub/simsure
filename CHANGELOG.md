@@ -24,6 +24,10 @@
   `dataset.partgraph` (only tests used them; the export writes `model.urdf` itself, and
   `partgraph` keeps `link_map`), the `source_fit_mjcf` branch in `dataset.v1`, Artiverse
   `roots(subset=True)`, and an unused regex in the GRScenes reader.
+- **REFINEMENTS.md** gives both joint-range rules (the floor rule, and the authored-package
+  widening: hinge under 25° → 80°, slide under 5 cm → 0.6 × the leaf) and says plainly
+  why `prim_release` probes drive one way. A test checks that PhysX-Mobility meshes
+  resolve from the stage although the rewritten URDF path does not exist.
 
 ## 0.1.4 (2026-12-03)
 

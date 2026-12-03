@@ -238,6 +238,12 @@ def rewrite_urdf(text: str, oid: str, obj_of: dict[str, int]) -> str:
     `obj_of` maps a source OBJ stem to its part label. Joints, origins, axes, limits,
     inertials and the mesh-free `abstract_*` chain are untouched. The kinematics are
     the annotation under test and must reach the converter exactly as released.
+
+    The new filename, `./../partobj/<oid>/<label>/<label>.obj`, is PhysXVerse's own URDF
+    form, not a path into this stage (which writes `partobj/<label>/`). It does not need
+    to resolve: `parse_urdf_text` reads only the part id from it (`/<label>/<n>.obj`), and
+    the converter opens `<stage>/partobj/<label>/<label>.obj` itself
+    (`refine.convert.source`), as it does for a PhysXVerse stage.
     """
     root = ET.fromstring(text)
     for el in root.findall("link"):

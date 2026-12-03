@@ -292,6 +292,22 @@ def _needle():
                            process=False).convex_hull
 
 
+def test_the_staged_meshes_resolve_although_the_urdf_path_does_not(archive, tmp_path,
+                                                                   monkeypatch):
+    """The rewritten URDF names `./../partobj/<oid>/<label>/<label>.obj` (PhysXVerse's
+    form); the stage writes `partobj/<label>/`. The converter takes only the part id from
+    the URDF and opens the staged file, so both parts build with their merged meshes."""
+    import mujoco
+    dest = pmf.fetch_object("77", tmp_path / "out")
+    assert "./../partobj/77/1/1.obj" in (dest / "77.urdf").read_text()
+    assert not (dest / "partobj" / "77").exists()
+    _, info = _build("77", "S0", dest, tmp_path / "b", monkeypatch)
+    m = mujoco.MjModel.from_xml_path(str(tmp_path / "b" / info["name"] / "model.xml"))
+    # part 1 (the frame) merges two boxes: its visual has both boxes' 24 faces
+    frame = trimesh.load(dest / "partobj" / "1" / "1.obj", force="mesh", process=False)
+    assert len(frame.faces) == 24 and m.nmesh >= 2 and m.njnt >= 1
+
+
 # --------------------------------------------------------------------------- #
 # the empty leaf is a NAMED defect, not a MuJoCo string
 # --------------------------------------------------------------------------- #

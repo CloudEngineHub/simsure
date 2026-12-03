@@ -94,7 +94,15 @@ refinements (a custom arm, `release_v6-hollow+joint_range+...`).
   max(2 mm, 5 % of the leaf) for a slide) is kept. A smaller one is raised only to that
   floor. An earlier rule widened ranges to the prior or to 90° / 10 cm. An audit found
   most of those widened ranges were wrong, so the affected assets were rebuilt with
-  this rule (final step 1).
+  this rule (final step 1). A raised range is recorded in `range_floored` (old → new);
+  `range_widened` is `false`, since this rule never widens.
+- **Authored packages use a different rule.** The same `joint_range` switch on the
+  authored-URDF route (`refine.rigid_package`, `ladder.widen_range`) widens small
+  ranges: a hinge whose span is under 25° gets 80°; a slide under 5 cm gets 0.6 × the
+  leaf's largest extent, when that is longer. `range_widened` is `true` there, with a
+  note. It fires only on articulated packages: Objaverse rigid objects have no joint,
+  and the released Objaverse art went through the PhysXVerse converter (the floor rule
+  above).
 - After the build, slides are checked once more against the probe's floor on the
   finished model (`raise_slides_to_probe_floor`), since carving, welds and merging move
   the leaf.
@@ -134,8 +142,10 @@ budget), and A5 isolation is measured.
   `release_v6` if it passes, else `prim_release` if that passes.
 - Mass uses the same rule (visual mesh, spread over the colliders by volume).
 - Two things differ from `release_v6`: the collider source, and the drive direction.
-  `prim_release` probes drive each joint one way only (`+q`); `release_v6` tries both
-  signs. Compare fallback rates with that in mind.
+  `prim_release` has `joint_direction` on, but its opening probes drive each joint one
+  way only (`+q`): `core.arms.probe_kwargs` reads the named arms, and `prim_release` is
+  not one, so it gets the plain probes. `release_v6` tries both signs. Kept as released,
+  so records match. Compare fallback rates with that in mind.
 
 ## Friction stamp
 

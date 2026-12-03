@@ -407,7 +407,7 @@ DRIVES_PER_JOINT = ("release model: opening is decided per joint on the all-join
 #: learns to measure next (such as `rim_arm_m`, the lever arm, or `force_source`, the
 #: force law). With a drop-list a new probe field reaches the record with no edit here.
 A6_DROP = (
-    # the full TraceVerifier summary: kilobytes per record, on every object and arm.
+    # the probe's full verifier summary: kilobytes per record, on every object and arm.
     # `gates` is its compaction and is kept.
     "verifier",
     # the asset DIRECTORY name, which is the object id the record is already keyed by
@@ -429,7 +429,7 @@ def _compact_probe(asset_dir: Path, probe_kw: dict | None = None) -> dict:
 #:
 #: `rim_arm_m` is not in this record because `probe_freebase` does not emit it.
 A8_DROP = (
-    "verifier",     # the full TraceVerifier summary; `gates` is its compaction
+    "verifier",     # the probe's full verifier summary; `gates` is its compaction
     "asset",        # the directory name = the object id the record is keyed by
     "base",         # the literal "free" on every record of this gate
 )
