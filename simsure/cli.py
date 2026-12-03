@@ -73,6 +73,19 @@ def _single_arm(value: str) -> str:
     return value
 
 
+def _count(least: int):
+    """An argparse int type: an integer >= ``least`` (`--of`, `--workers`: 1; `--shard`: 0)."""
+    def parse(value: str) -> int:
+        try:
+            n = int(value)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"expected an integer, got {value!r}") from None
+        if n < least:
+            raise argparse.ArgumentTypeError(f"must be {least} or more, got {n}")
+        return n
+    return parse
+
+
 def arm_type(value: str) -> str:
     """`refine --arm`: `release` (the full pipeline) or one built arm (`_single_arm`)."""
     return value if value == "release" else _single_arm(value)
@@ -319,9 +332,23 @@ def cmd_verify(args) -> int:
     return 0 if v.get("accepted") else 3
 
 
+#: `verify --engine newton`: import name -> what to install. pxr = the [usd] extra; newton
+#: and warp come from the Newton env (docs/NEWTON.md), not from an extra
+NEWTON_MODULES = {"pxr": '[usd] (pip install -e ".[usd]")',
+                  "newton": "the Newton env (docs/NEWTON.md#install-and-run)",
+                  "warp": "the Newton env (docs/NEWTON.md#install-and-run)"}
+
+
 def _verify_newton(args) -> int:
     """`verify.newton.verify.verify` (or, with --static-only, the USD static
     record) on one exported USD; writes `<out>/<oid>.json` (oid = the export dir's name)."""
+    need = ("pxr",) if args.static_only else tuple(NEWTON_MODULES)
+    miss = [m for m in need if importlib.util.find_spec(m) is None]
+    if miss:
+        how = "; ".join(dict.fromkeys(NEWTON_MODULES[m] for m in miss))
+        print(f"simsure verify --engine newton: {', '.join(miss)} not installed; install {how}",
+              file=sys.stderr)
+        return 1
     from simsure.verify.newton import verify as NV
     oid = args.oid or Path(args.export_dir).name
     out = Path(args.out) / f"{oid}.json"
@@ -449,14 +476,21 @@ def cmd_finalize(args) -> int:
         return 1
     if _require("finalize", "refine"):
         return 1
+    from simsure.refine.finalize import AlreadyFinalized
     from simsure.runner import release_run
     prior_dir = args.prior_dir
     if prior_dir is None and (Path(args.model_dir) / "priors").is_dir():
         prior_dir = Path(args.model_dir) / "priors"
-    r, row = release_run.v8(args.model_dir, args.source, args.id, args.out,
-                            joint_flags=args.joint_flags, prior_dir=prior_dir,
-                            stage_dir=args.stage_dir, plan_row=args.plan_row,
-                            keep_work=args.keep_work)
+    try:
+        r, row = release_run.v8(args.model_dir, args.source, args.id, args.out,
+                                joint_flags=args.joint_flags, prior_dir=prior_dir,
+                                stage_dir=args.stage_dir, plan_row=args.plan_row,
+                                keep_work=args.keep_work)
+    except AlreadyFinalized as e:
+        # the steps would stack on their own output; nothing is written
+        print(f"simsure finalize: already finalized, nothing to do: {e}. The final steps run "
+              "once, on the model `simsure refine` built.", file=sys.stderr)
+        return 1
     nv = (row or {}).get("new_verdict") or r.get("new_verdict") or {}
     print(f"{args.id}: {r.get('outcome')} steps={r.get('steps')} "
           f"{nv.get('ship_tier')} keep_released={(row or {}).get('keep_released')} "
@@ -477,6 +511,12 @@ def cmd_run(args) -> int:
         return 1
     if args.tier == "release":
         return _run_release(args)
+    if args.prior_root is not None:
+        # the static / dynamic tiers stage each asset with its source's own prior files
+        # (the source config); they take no per-asset prior dir
+        print(f"simsure run --tier {args.tier}: --prior-root applies to --tier release only",
+              file=sys.stderr)
+        return 1
     args.arms = args.arms or ["release_v6"]
     if args.source == "grutopia":
         return _run_grutopia(args)
@@ -772,7 +812,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="per-joint VLM review (joint_flags.json); the final steps weld the "
                         "joints it rejects (UniPhys)")
     s.add_argument("--stage-dir", type=Path,
-                   help="already staged asset dir (default: stage from the configured source root)")
+                   help="stage root that `simsure stage --out` wrote (holds <id>/; default: "
+                        "stage from the configured source root)")
     s.set_defaults(func=cmd_refine)
 
     s = sub.add_parser("refine-urdf", help="refine and verify any URDF (generic source)")
@@ -845,8 +886,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--prior-dir", type=Path,
                    help="prior files for a range rebuild (default: <model_dir>/priors, if any)")
     s.add_argument("--stage-dir", type=Path,
-                   help="already staged source dir for a range rebuild (default: stage "
-                        "from the configured source root)")
+                   help="stage root that `simsure stage --out` wrote (holds <id>/), for a "
+                        "range rebuild (default: stage from the configured source root)")
     s.add_argument("--plan-row", type=Path,
                    help="replay a batch plan row instead of planning here "
                         "(equivalence test)")
@@ -865,9 +906,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--prior-root", type=Path,
                    help="[release] per-asset priors: <root>/<id>/ (prior files + joint_flags.json)")
     s.add_argument("--out", type=Path, help="run dir (default: [paths] results/<source>/<tier>)")
-    s.add_argument("--shard", type=int, default=0, help="this shard's index (0-based)")
-    s.add_argument("--of", type=int, default=1, help="number of shards")
-    s.add_argument("--workers", type=int, default=1,
+    s.add_argument("--shard", type=_count(0), default=0,
+                   help="this shard's index (0-based, below --of)")
+    s.add_argument("--of", type=_count(1), default=1, help="number of shards")
+    s.add_argument("--workers", type=_count(1), default=1,
                    help="assets run at once, each in its own process")
     s.add_argument("--merge", action="store_true", help="merge finished shards instead of running")
     s.add_argument("--keep-models", type=Path, help="keep each built model under this dir")
@@ -889,7 +931,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="re-check every object already under --out instead of writing")
     s.add_argument("--prior-dir", type=Path,
                    help="the prior files of the ONE asset exported (as given to `simsure refine`)")
-    s.add_argument("--prior-root", type=Path, help="prior files per asset: <root>/<id>/")
+    s.add_argument("--prior-root", type=Path,
+                   help="prior files per asset: <root>/<id>/ (prior files + joint_flags.json; "
+                        "--joint-flags wins for an id it names)")
     s.add_argument("--joint-flags", type=Path,
                    help="per-joint VLM review: joint_flags.json of one asset, or a .jsonl index "
                         "with rows {id, joint_flags}")
@@ -898,10 +942,12 @@ def build_parser() -> argparse.ArgumentParser:
                    help="arm exported where the release arm fails and this one passes "
                         "(prim_release)")
     s.add_argument("--ids", type=Path, help="file with ids to export (default: every id in the run)")
-    s.add_argument("--shard", type=int, default=0, help="this shard's index (0-based)")
-    s.add_argument("--of", type=int, default=1,
+    s.add_argument("--shard", type=_count(0), default=0,
+                   help="this shard's index (0-based, below --of)")
+    s.add_argument("--of", type=_count(1), default=1,
                    help="number of shards; with more than one, merge with `simsure index`")
-    s.add_argument("--limit", type=int, default=0, help="export at most this many ids")
+    s.add_argument("--limit", type=_count(0), default=0,
+                   help="export at most this many ids (0: all)")
     s.add_argument("--mjcf-world-frame", dest="canonical_depth_x", action="store_false",
                    help="keep the MJCF world's X/Y (default: depth along X, front at -X)")
     s.add_argument("--key-field", default=None,
@@ -981,7 +1027,11 @@ def _missing_input(args) -> Path | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if getattr(args, "shard", 0) >= getattr(args, "of", 1):
+        parser.error(f"--shard {args.shard} is out of range for --of {args.of} "
+                     f"(0 to {args.of - 1})")
     if (miss := _missing_input(args)) is not None:
         print(f"simsure {args.command}: {miss} does not exist", file=sys.stderr)
         return 1

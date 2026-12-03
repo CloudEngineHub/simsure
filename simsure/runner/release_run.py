@@ -328,6 +328,7 @@ def _v8(model_dir, source, oid, out, *, joint_flags, prior_dir, stage_dir, plan_
     elif (Path(model_dir) / "asset.json").is_file():
         e = V.entry_for(model_dir, source, oid, joint_flags=joint_flags)
     else:
+        V.refuse_finalized(Path(model_dir))          # before the baseline re-test runs
         Path(out).mkdir(parents=True, exist_ok=True)
         arm, old = _baseline(model_dir, oid, out)
         e = V.entry_for(model_dir, source, oid, joint_flags=joint_flags, arm=arm, old=old)

@@ -58,11 +58,90 @@ def test_every_subcommand_has_help(capsys):
                                   ["refine-urdf", "a.urdf", "--arm", "S0", "--out", "x"],
                                   ["run", "uniphys", "--tier", "static", "--arms", "release"],
                                   ["fetch", "nosuchsource"],
-                                  ["stage", "uniphys", "a"]])
+                                  ["stage", "uniphys", "a"],
+                                  ["run", "uniphys", "--shard", "3", "--of", "2"],
+                                  ["run", "uniphys", "--shard", "2", "--of", "2"],
+                                  ["run", "uniphys", "--shard", "-1"],
+                                  ["run", "uniphys", "--of", "0"],
+                                  ["run", "uniphys", "--workers", "0"],
+                                  ["run", "uniphys", "--workers", "-2"],
+                                  ["run", "uniphys", "--workers", "two"],
+                                  ["export", "r", "--source", "uniphys", "--shard", "4",
+                                   "--of", "4"],
+                                  ["export", "r", "--source", "uniphys", "--limit", "-1"]])
 def test_bad_args_exit_2_from_argparse(argv):
     with pytest.raises(SystemExit) as e:
         cli.main(argv)
     assert e.value.code == 2
+
+
+def test_shard_out_of_range_names_the_valid_range(capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["run", "uniphys", "--shard", "3", "--of", "2"])
+    assert "--shard 3 is out of range for --of 2 (0 to 1)" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        cli.main(["run", "uniphys", "--workers", "0"])
+    assert "--workers: must be 1 or more, got 0" in capsys.readouterr().err
+
+
+def test_stage_dir_help_names_the_stage_root(capsys):
+    for cmd in (["refine", "--help"], ["finalize", "--help"]):
+        with pytest.raises(SystemExit):
+            cli.main(cmd)
+        assert "stage root that `simsure stage --out` wrote" in \
+            " ".join(capsys.readouterr().out.split())
+
+
+def test_verify_newton_without_its_packages_names_them(monkeypatch, tmp_path, capsys):
+    """No traceback: one line naming the missing module and how to install it."""
+    (tmp_path / "m.usdc").write_text("")
+    (tmp_path / "asset").mkdir()
+    real = cli.importlib.util.find_spec
+    monkeypatch.setattr(cli.importlib.util, "find_spec",
+                        lambda m, *a: None if m in ("pxr", "newton", "warp") else real(m, *a))
+    argv = ["verify", "--engine", "newton", "--usd", str(tmp_path / "m.usdc"),
+            "--export-dir", str(tmp_path / "asset"), "--out", str(tmp_path / "o")]
+    assert cli.main(argv) == 1
+    err = capsys.readouterr().err.strip()
+    assert len(err.splitlines()) == 1
+    assert "pxr, newton, warp not installed" in err and '".[usd]"' in err \
+        and "docs/NEWTON.md" in err
+    assert cli.main(argv + ["--static-only"]) == 1             # USD static tier: pxr only
+    err = capsys.readouterr().err
+    assert "pxr not installed" in err and "NEWTON.md" not in err
+    assert not (tmp_path / "o").exists()
+
+
+def test_run_static_or_dynamic_refuses_prior_root(monkeypatch, tmp_path, capsys):
+    """The static / dynamic tiers take no per-asset prior dir: refused, not ignored."""
+    from simsure.runner import dynamic_run, static_run
+    ran = []
+    monkeypatch.setattr(static_run, "main", lambda argv: ran.append(argv))
+    monkeypatch.setattr(dynamic_run, "main", lambda argv: ran.append(argv))
+    (tmp_path / "i.txt").write_text("UP_1\n")
+    for tier in ("static", "dynamic"):
+        assert cli.main(["run", "uniphys", "--ids", str(tmp_path / "i.txt"), "--tier", tier,
+                         "--out", str(tmp_path), "--prior-root", str(tmp_path)]) == 1
+        assert "--prior-root applies to --tier release only" in capsys.readouterr().err
+    assert ran == []
+
+
+def test_finalize_an_already_finalized_model_is_a_clear_error(monkeypatch, tmp_path, capsys):
+    """The final steps run once: a model that carries `v8_apply` is refused before any
+    re-test runs, with one message and exit 1 (no traceback, nothing written)."""
+    import json
+    from simsure.runner import release_run
+    md = tmp_path / "m"
+    md.mkdir()
+    (md / "model.xml").write_text("<mujoco/>")
+    (md / "convert_info.json").write_text(json.dumps({"v8_apply": {"steps": ["hull_merge"]}}))
+    monkeypatch.setattr(release_run, "_baseline",
+                        lambda *a, **k: pytest.fail("re-tested a finalized model"))
+    assert cli.main(["finalize", str(md), "--source", "uniphys", "--id", "UP_1",
+                     "--out", str(tmp_path / "o")]) == 1
+    err = capsys.readouterr().err
+    assert "already finalized" in err and "hull_merge" in err
+    assert not (tmp_path / "o").exists()
 
 
 def test_verify_needs_model_or_newton_args(capsys):

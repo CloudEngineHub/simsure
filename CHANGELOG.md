@@ -6,6 +6,13 @@
   carve): a standing asset that does not settle as authored is turned by at most 15° onto
   the first of up to six support faces that rests. Records fill `convert_info.rest_pose`
   and the `rest_*` fields. See [REFINEMENTS](docs/REFINEMENTS.md#rest-pose).
+- **CLI checks**: `--shard` must be below `--of`, and `--of` / `--workers` at least 1
+  (usage error, exit 2). `verify --engine newton` without `pxr` / `newton` / `warp`,
+  `finalize` on a model already finalized, and `run --tier static|dynamic --prior-root`
+  now stop with a one-line message (exit 1).
+- `export --prior-root` copies each asset's `<root>/<id>/joint_flags.json`, as
+  `run --prior-root` reads it.
+- `[run] source` is no longer a config key: each command sets it from its `<source>`.
 
 ## 0.1.0 (2026-12-03)
 
