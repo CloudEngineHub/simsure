@@ -157,6 +157,36 @@ def test_a_hull_carved_away_leaves_its_mass_on_the_body(tmp_path):
     assert abs(door() - before) < 1e-6
 
 
+def test_a_carved_box_collider_becomes_mesh_hulls(tmp_path):
+    """A primitive carved in two (its own points, `Joint.verts`) is written as mesh
+    geoms with mesh assets, and the model still compiles."""
+    import mujoco
+    a = _asset(tmp_path, overlap=0.002)
+    t = (a / "model.xml").read_text().replace(
+        '<geom name="p1_c0" type="mesh" mesh="p1_c0"/>',
+        '<geom name="p1_c0" type="box" size=".5 .01 .2" pos="0 .3 0" mass="2"/>')
+    (a / "model.xml").write_text(t)
+    J = sim_cavity.Joint(a)
+    g = next(g for g in range(J.m.ngeom) if J.name(g) == "p1_c0")
+    V = J.verts(g)
+    halves = [trimesh.convex.convex_hull(V[V[:, 0] <= 0]), trimesh.convex.convex_hull(V[V[:, 0] >= 0])]
+    colliders._write_hulls(a, J, {g: halves})
+    m = mujoco.MjModel.from_xml_path(str(a / "model.xml"))
+    gs = [k for k in range(m.ngeom) if (m.geom(k).name or "").startswith("p1_c0")]
+    assert len(gs) == 2 and all(m.geom_type[k] == mujoco.mjtGeom.mjGEOM_MESH for k in gs)
+    import re
+    w = (a / "model.xml").read_text().split("<worldbody>")[1]
+    assert sum(float(x) for x in re.findall(r'name="p1_c0[^"]*"[^>]*mass="([^"]+)"', w)) == \
+        pytest.approx(2.0)
+    d = mujoco.MjData(m)
+    mujoco.mj_forward(m, d)
+    W = np.vstack([m.mesh_vert[m.mesh_vertadr[m.geom_dataid[k]]:m.mesh_vertadr[m.geom_dataid[k]]
+                                + m.mesh_vertnum[m.geom_dataid[k]]]
+                   @ d.geom_xmat[k].reshape(3, 3).T + d.geom_xpos[k] for k in gs])
+    assert np.allclose(W.min(0), (-.5, .29, -.2), atol=1e-5)
+    assert np.allclose(W.max(0), (.5, .31, .2), atol=1e-5)
+
+
 def test_carcass_gsd_reopens_a_drawer_channel_a_solid_hull_filled(tmp_path, monkeypatch):
     monkeypatch.setenv("SIMSURE_CACHE_HULLS", str(tmp_path / "cache"))
     drawer = trimesh.util.concatenate(_open_box((0.9, 0.3, 0.5)))  # open +y, turned to +z
