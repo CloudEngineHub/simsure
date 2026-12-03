@@ -76,7 +76,7 @@ def open_qpos(m) -> np.ndarray:
     import mujoco
     q = m.qpos0.copy()
     for j in range(m.njnt):
-        if m.jnt_type[j] not in (mujoco.mjtJoint.mjJNT_HINGE, mujoco.mjtJoint.mjJNT_SLIDE) \
+        if int(m.jnt_type[j]) not in (mujoco.mjtJoint.mjJNT_HINGE, mujoco.mjtJoint.mjJNT_SLIDE) \
                 or not m.jnt_limited[j]:
             continue
         a = m.jnt_qposadr[j]
@@ -103,7 +103,7 @@ def _target_body(m) -> int | None:
     """The body of the first hinge or slide (the view faces the side it opens to)."""
     import mujoco
     for j in range(m.njnt):
-        if m.jnt_type[j] in (mujoco.mjtJoint.mjJNT_HINGE, mujoco.mjtJoint.mjJNT_SLIDE):
+        if int(m.jnt_type[j]) in (mujoco.mjtJoint.mjJNT_HINGE, mujoco.mjtJoint.mjJNT_SLIDE):
             return int(m.jnt_bodyid[j])
     return None
 
