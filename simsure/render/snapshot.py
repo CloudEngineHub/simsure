@@ -1,0 +1,219 @@
+"""`simsure render`: one PNG of a MuJoCo model, closed and open, visual and colliders.
+
+A 2 x 2 sheet: columns = closed (the model's rest pose) and open (every limited hinge and
+slide at the end of its range farther from rest); rows = the visual geoms and the
+colliders (each body in its own colour). The camera is `multiview.ThreeView`'s front
+three-quarter view, the same for all four tiles.
+
+Rendering needs OpenGL. Headless, MuJoCo uses EGL (GPU) or OSMesa (CPU) through
+`MUJOCO_GL`; :func:`pick_gl` finds one that works before mujoco is imported.
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+
+#: headless backends tried in order when `MUJOCO_GL` is unset (Linux)
+HEADLESS = ("egl", "osmesa")
+#: tile size (px)
+TILE = 480
+#: collider colours, one per body (cycled)
+PALETTE = np.array([[0.90, 0.45, 0.20], [0.20, 0.55, 0.90], [0.30, 0.75, 0.35],
+                    [0.85, 0.30, 0.60], [0.95, 0.80, 0.25], [0.50, 0.40, 0.85]])
+
+_PROBE = ("import mujoco; m = mujoco.MjModel.from_xml_string("
+          "'<mujoco><worldbody><geom size=\"1\"/></worldbody></mujoco>'); "
+          "r = mujoco.Renderer(m, 8, 8); r.update_scene(mujoco.MjData(m)); r.render()")
+
+
+class NoGL(RuntimeError):
+    """No OpenGL backend can render here."""
+
+
+def gl_works(backend: str | None) -> bool:
+    """Can mujoco render with ``MUJOCO_GL=backend`` (None: unset)? Probed in a child
+    process: a failed backend cannot be swapped once mujoco is imported."""
+    env = dict(os.environ)
+    env.pop("MUJOCO_GL", None)
+    if backend:
+        env["MUJOCO_GL"] = backend
+    try:
+        r = subprocess.run([sys.executable, "-c", _PROBE], env=env, capture_output=True,
+                           timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return r.returncode == 0
+
+
+def pick_gl() -> str | None:
+    """The `MUJOCO_GL` to render with: the environment's if set and working, else the
+    first of :data:`HEADLESS` that works (Linux), else the platform default (""). None when
+    nothing works (`MUJOCO_GL=disable` included)."""
+    env = os.environ.get("MUJOCO_GL")
+    if env is not None:
+        return env if env.lower() != "disable" and gl_works(env) else None
+    if sys.platform.startswith("linux"):
+        tries = (*HEADLESS, "glfw") if os.environ.get("DISPLAY") else HEADLESS
+        return next((b for b in tries if gl_works(b)), None)
+    return "" if gl_works(None) else None
+
+
+def no_gl_message() -> str:
+    got = os.environ.get("MUJOCO_GL")
+    return ("no OpenGL backend can render here"
+            + (f" (MUJOCO_GL={got})" if got is not None else " (tried MUJOCO_GL=egl, osmesa)")
+            + ". Use MUJOCO_GL=egl with a GPU driver, or MUJOCO_GL=osmesa with OSMesa "
+              "installed (e.g. apt install libosmesa6); `simsure doctor` lists what it finds")
+
+
+def open_qpos(m) -> np.ndarray:
+    """qpos with every limited hinge and slide at the end of its range farther from
+    rest (`qpos0`); other joints at rest."""
+    import mujoco
+    q = m.qpos0.copy()
+    for j in range(m.njnt):
+        if m.jnt_type[j] not in (mujoco.mjtJoint.mjJNT_HINGE, mujoco.mjtJoint.mjJNT_SLIDE) \
+                or not m.jnt_limited[j]:
+            continue
+        a = m.jnt_qposadr[j]
+        lo, hi = m.jnt_range[j]
+        q[a] = hi if abs(hi - q[a]) >= abs(lo - q[a]) else lo
+    return q
+
+
+def _collides(m) -> np.ndarray:
+    return (m.geom_contype != 0) | (m.geom_conaffinity != 0)
+
+
+def _only(m, show: np.ndarray, colour_by_body: bool) -> None:
+    """Hide every geom not in ``show`` (group 5, switched off in the scene); colour the
+    shown ones by body."""
+    m.geom_group[~show] = 5
+    if colour_by_body:
+        for g in np.flatnonzero(show):
+            m.geom_matid[g] = -1
+            m.geom_rgba[g] = [*PALETTE[m.geom_bodyid[g] % len(PALETTE)], 1.0]
+
+
+def _target_body(m) -> int | None:
+    """The body of the first hinge or slide (the view faces the side it opens to)."""
+    import mujoco
+    for j in range(m.njnt):
+        if m.jnt_type[j] in (mujoco.mjtJoint.mjJNT_HINGE, mujoco.mjtJoint.mjJNT_SLIDE):
+            return int(m.jnt_bodyid[j])
+    return None
+
+
+def _subtree_geoms(m, bid: int) -> list[int]:
+    """Geoms of body ``bid`` and every body below it (a leaf's geoms often sit in a child
+    body)."""
+    under = {bid}
+    for b in range(bid + 1, m.nbody):              # MuJoCo orders parents before children
+        if m.body_parentid[b] in under:
+            under.add(b)
+    return [g for g in range(m.ngeom) if m.geom_bodyid[g] in under]
+
+
+def _poses(m, d) -> list:
+    """(closed, open) qpos (:func:`open_qpos`)."""
+    return [m.qpos0.copy(), open_qpos(m)]
+
+
+def _box(m, d, geoms, poses) -> tuple:
+    """(centre, diagonal) of the bounding spheres of ``geoms`` over ``poses``."""
+    import mujoco
+    lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
+    for q in poses:
+        d.qpos[:] = q
+        mujoco.mj_forward(m, d)
+        for g in geoms:
+            r = m.geom_rbound[g] if m.geom_rbound[g] > 0 else 0.0
+            lo = np.minimum(lo, d.geom_xpos[g] - r)
+            hi = np.maximum(hi, d.geom_xpos[g] + r)
+    return (lo + hi) / 2, float(np.linalg.norm(hi - lo))
+
+
+def _opening_azimuth(m, d, bid: int | None, poses) -> float | None:
+    """Camera azimuth facing the side body ``bid`` opens toward (its geoms' centre moves
+    from the closed to the open pose), with `multiview.front_azimuth`'s convention; None
+    when it does not move sideways. A drawer's centre sits inside the body at rest, so
+    `front_azimuth`'s rest-pose rule can face its back."""
+    import mujoco
+    gs = _subtree_geoms(m, bid) if bid is not None else []
+    if not gs:
+        return None
+    pos = []
+    for q in poses:
+        d.qpos[:] = q
+        mujoco.mj_forward(m, d)
+        pos.append(np.mean([d.geom_xpos[g] for g in gs], 0))
+    v = (pos[1] - pos[0])[:2]
+    if np.linalg.norm(v) < 1e-6:
+        return None
+    return float(np.degrees(np.arctan2(-v[1], -v[0])))
+
+
+def render(model_xml: str | Path, out_png: str | Path, tile: int = TILE) -> Path:
+    """Write the 2 x 2 sheet of ``model_xml`` to ``out_png``. Call with `MUJOCO_GL` set
+    before mujoco is imported (:func:`pick_gl`); raises :class:`NoGL` when no context
+    can be made."""
+    import mujoco
+    from PIL import Image, ImageDraw
+    from simsure.render.multiview import ThreeView
+    from simsure.render.views import _on_background
+
+    rows = []
+    for label, colour in (("visual", False), ("colliders", True)):
+        m = mujoco.MjModel.from_xml_path(str(model_xml))
+        col = _collides(m)
+        planes = m.geom_type == mujoco.mjtGeom.mjGEOM_PLANE
+        if not colour and not (~col & ~planes).any():
+            # no visual-only geom (a model whose colliders are its look, or a released
+            # asset before its visual meshes are placed): the colliders, as authored
+            label, show = "visual = colliders", np.ones_like(col)
+        else:
+            show = col if colour else ~col
+        show &= ~planes
+        _only(m, show, colour)
+        d = mujoco.MjData(m)
+        poses = _poses(m, d)
+        bid = _target_body(m)
+        # framed on both poses, so the open leaf stays in the tile
+        ctr, diag = _box(m, d, np.flatnonzero(show), poses)
+        d.qpos[:] = poses[0]
+        try:
+            view = ThreeView(m, d, target_body=mujoco.mj_id2name(
+                m, mujoco.mjtObj.mjOBJ_BODY, bid) if bid is not None else None,
+                lookat=ctr, distance=1.3 * diag, w=tile, h=tile)
+        except Exception as e:                                       # noqa: BLE001
+            raise NoGL(f"{no_gl_message()}; MuJoCo said: {type(e).__name__}: {e}") from e
+        cam = view.cams[0]                             # ThreeView's front three-quarter
+        front = _opening_azimuth(m, d, bid, poses)
+        if front is not None:
+            cam.azimuth = front + 18.0
+        opt = mujoco.MjvOption()
+        opt.geomgroup[:] = 1
+        opt.geomgroup[5] = 0
+        cells = []
+        for state, q in zip(("closed", "open"), poses):
+            d.qpos[:] = q
+            mujoco.mj_forward(m, d)
+            view.renderer.update_scene(d, camera=cam, scene_option=opt)
+            rgb = view.renderer.render().copy()
+            view.renderer.enable_segmentation_rendering()
+            seg = view.renderer.render().copy()
+            view.renderer.disable_segmentation_rendering()
+            # light background, dark assets lifted: the dataset views' rule
+            img = Image.fromarray(_on_background(rgb, seg))
+            ImageDraw.Draw(img).text((8, 6), f"{label}, {state}", fill=(30, 30, 30))
+            cells.append(np.asarray(img))
+        view.close()
+        rows.append(np.hstack(cells))
+    out_png = Path(out_png)
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(np.vstack(rows)).save(out_png)
+    return out_png

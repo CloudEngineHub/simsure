@@ -44,7 +44,7 @@ def test_every_subcommand_has_help(capsys):
     sub = next(a for a in parser._actions if a.dest == "command")
     names = set(sub.choices)
     assert names == {"fetch", "stage", "refine", "refine-urdf", "verify", "judge", "finalize", "run",
-                     "export", "index", "neardup", "prior", "doctor", "usd"}
+                     "export", "index", "neardup", "prior", "doctor", "usd", "render"}
     for name in names:
         with pytest.raises(SystemExit) as e:
             cli.main([name, "--help"])

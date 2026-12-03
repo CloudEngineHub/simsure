@@ -451,6 +451,28 @@ def cmd_usd(args) -> int:
     return 0 if ok else 3
 
 
+def cmd_render(args) -> int:
+    """`render.snapshot.render`: one PNG, closed and open, visual and colliders."""
+    from simsure.render import snapshot as S
+    gl = S.pick_gl()
+    if gl is None:
+        print(f"simsure render: {S.no_gl_message()}", file=sys.stderr)
+        return 1
+    if gl:
+        os.environ["MUJOCO_GL"] = gl              # read when mujoco is first imported
+    if gl == "egl":
+        # Mesa warns once per /dev/dri node it may not open, then renders anyway
+        os.environ.setdefault("EGL_LOG_LEVEL", "fatal")
+    out = args.out or Path(f"{verify_oid(Path(args.model))}.png")
+    try:
+        S.render(args.model, out, tile=args.size)
+    except S.NoGL as e:
+        print(f"simsure render: {e}", file=sys.stderr)
+        return 1
+    print(out)
+    return 0
+
+
 def cmd_judge(args) -> int:
     from simsure.core import verdict as V
     path, arm = Path(args.record), args.arm
@@ -929,6 +951,15 @@ def build_parser() -> argparse.ArgumentParser:
                    help="skip the Newton load check (joints, colliders, mass)")
     s.add_argument("--json", action="store_true", help="print the conversion record as JSON")
     s.set_defaults(func=cmd_usd)
+
+    s = sub.add_parser("render", help="one PNG of an MJCF model: closed and open, visual "
+                                      "and colliders (needs EGL or OSMesa when headless)")
+    s.add_argument("model", type=Path, help="model.xml")
+    s.add_argument("--out", type=Path,
+                   help="PNG to write (default: <name>.png in the current dir, named as "
+                        "`verify` names records)")
+    s.add_argument("--size", type=_count(64), default=480, help="tile size in px (default 480)")
+    s.set_defaults(func=cmd_render)
 
     s = sub.add_parser("judge", help="judge a verifier record into a tier and verdict")
     s.add_argument("record", type=Path, help="record.json written by verify/refine")
