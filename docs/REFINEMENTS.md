@@ -258,7 +258,8 @@ Objaverse art runs the main pipeline (it is read through the PhysXVerse converte
 `simsure finalize <asset_dir>` runs step 5 alone on an existing model, with the range
 rebuild (it stages the source; `--prior-dir`, `--stage-dir`). On a bare model dir the
 verdict before the steps (what `keep_released` guards) is its `simsure refine` run's, else
-a re-test of the model.
+a re-test of the model. The steps run once: a model that already carries
+`convert_info.v8_apply` is refused (exit 1).
 
 ### Rebuilding a released asset
 
