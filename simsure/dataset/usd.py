@@ -6,7 +6,8 @@ Runs in the Newton env plus `mujoco-usd-converter` (docs/NEWTON.md#writing-the-u
 
 1. NVIDIA's `mujoco-usd-converter` writes the USD from `sim/fixed_main/model_visual.xml`
    (the model plus visual meshes, written by the dataset's placement script) when present,
-   else `sim/fixed_main/model.xml`. The release welds are in that MJCF, so they carry over.
+   else `sim/fixed_main/model.xml` (a dir with no `sim/fixed_main/`, such as an example:
+   the files in the dir itself). The release welds are in that MJCF, so they carry over.
 2. `harden` authors what the MJCF means but the converter leaves implicit: parent-child
    contact, raw MuJoCo joint limits, the integrator, masses of unmassed bodies, contype /
    conaffinity exclusions, flat-plate inertia margin.
@@ -40,8 +41,10 @@ _INTEGRATORS = {0: "euler", 1: "rk4", 2: "implicit", 3: "implicitfast"}
 
 def source_mjcf(asset_dir: Path) -> Path:
     """The MJCF `convert` reads: `model_visual.xml` (with visual meshes) if present, else
-    `model.xml`."""
-    fm = Path(asset_dir) / "sim" / "fixed_main"
+    `model.xml`, in `sim/fixed_main/` of an exported asset, else in ``asset_dir`` itself
+    (`verify.newton.verify.model_dir`: the examples' layout)."""
+    from simsure.verify.newton.verify import model_dir
+    fm = model_dir(asset_dir)
     vis = fm / "model_visual.xml"
     return vis if vis.is_file() else fm / "model.xml"
 

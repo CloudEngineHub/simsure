@@ -119,6 +119,13 @@ def test_visual_model_is_preferred(tmp_path):
     assert U.source_mjcf(tmp_path) == fm / "model_visual.xml"
 
 
+def test_an_example_dir_converts_its_own_model(tmp_path):
+    """No sim/fixed_main/: the model next to convert_info.json (the examples' layout)."""
+    from simsure.dataset import usd as U
+    (tmp_path / "model.xml").write_text("<mujoco/>")
+    assert U.source_mjcf(tmp_path) == tmp_path / "model.xml"
+
+
 def test_cabinet_converts_to_a_hardened_usd(tmp_path):
     pytest.importorskip("pxr")
     pytest.importorskip("mujoco_usd_converter")

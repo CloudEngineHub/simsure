@@ -3,8 +3,8 @@ from the USD and its export metadata (no MJCF, no MuJoCo run), then run the Newt
 battery (`gates.gate_usd`) and the USD static gates (`static_usd`).
 
 Inputs: the release USD (`<asset>/model.usdc`, release welds baked in) and the asset's
-export dir (`<asset>`: `sim/fixed_main/convert_info.json`,
-`interaction_profile.json`, `asset.json`). What a MuJoCo run would hand over is computed
+export dir (`<asset>`: `sim/fixed_main/convert_info.json`, or `convert_info.json` in
+`<asset>` itself as in `examples/`; `interaction_profile.json`, `asset.json`). What a MuJoCo run would hand over is computed
 here on the Newton model:
 
 * profile / support / grounding: `profiles.read_axes(convert_info)` (pure);
@@ -44,15 +44,23 @@ def _read_json(p: Path) -> dict:
         return {}
 
 
+def model_dir(asset_dir) -> Path:
+    """Where an asset dir keeps its model and `convert_info.json`: `sim/fixed_main/` of an
+    exported asset, else the dir itself (an example: `model.xml` next to
+    `convert_info.json`)."""
+    fm = Path(asset_dir) / "sim" / "fixed_main"
+    return fm if fm.is_dir() else Path(asset_dir)
+
+
 def export_inputs(export_dir) -> dict:
     """The export metadata the verifier reads: convert_info (prior answers, joint roles),
     the interaction profile and asset.json. A missing convert_info is an error: the
     profile, support and test pose come from it, and reading it as {} would judge the
     object under the default profile without saying so. The other two read as {}."""
     e = Path(export_dir)
-    ci = e / "sim" / "fixed_main" / "convert_info.json"
+    ci = model_dir(e) / "convert_info.json"
     if not ci.is_file():
-        raise FileNotFoundError(f"no convert_info.json under {e} (export dir moved or removed?)")
+        raise FileNotFoundError(f"no convert_info.json in {e} or {e / 'sim' / 'fixed_main'}")
     return {"convert_info_path": str(ci), "convert_info": _read_json(ci),
             "interaction_profile": _read_json(e / "interaction_profile.json"),
             "asset": _read_json(e / "asset.json")}

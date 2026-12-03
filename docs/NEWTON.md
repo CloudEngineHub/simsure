@@ -40,8 +40,9 @@ simsure verify --engine newton --usd <asset>/model.usdc --export-dir <asset> --o
 ```
 
 - `--usd`: the asset's USD model, with the release welds baked in (`simsure usd`).
-- `--export-dir`: the asset's export folder. It must contain
-  `sim/fixed_main/convert_info.json`. The run refuses to judge without it (see Notes).
+- `--export-dir`: the asset's folder: an export with `sim/fixed_main/convert_info.json`,
+  or a folder with `convert_info.json` next to `model.xml` (`examples/<name>`). The run
+  refuses to judge without it (see Notes).
 - `--out`: output dir. The record goes to `<out>/<oid>.json`, where `oid` is the
   export folder's name unless `--oid` is given.
 - `--static-only`: only the USD static tests (`static_usd.static_record`), no simulation.
@@ -81,7 +82,9 @@ simsure usd <asset> --out usd/<id>  # somewhere else
 `simsure usd` (`simsure.dataset.usd`) is the writer that made SimSure-100K's USD models.
 
 - Input: `sim/fixed_main/model_visual.xml` if the placement script wrote it, else
-  `sim/fixed_main/model.xml` (colliders only, no `Textures/`). `--mjcf` picks another file.
+  `sim/fixed_main/model.xml` (colliders only, no `Textures/`). A folder with no
+  `sim/fixed_main/` (`examples/<name>`) gives its own `model.xml`. `--mjcf` picks another
+  file.
   The release welds are in the MJCF, so the USD has the same joints.
 - NVIDIA's [mujoco-usd-converter](https://github.com/newton-physics/mujoco-usd-converter)
   writes the USD. We then author what the MJCF means but the converter leaves out:

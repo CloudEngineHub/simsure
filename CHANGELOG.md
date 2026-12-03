@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Newton on the examples' layout**: `simsure usd <dir>` and `verify --engine newton
+  --export-dir <dir>` read `model.xml` / `convert_info.json` from `<dir>/sim/fixed_main/`
+  or, when that does not exist, from `<dir>` itself (`examples/<name>`). A missing
+  `convert_info.json` or model is one line on stderr (exit 1), not a traceback.
+  examples/README.md has a Newton row; NEWTON.md says which folders work.
+
 - **CoACD timeout warning**: when CoACD runs out of its budget on a part, one line on
   stderr says the fallback hulls can make the build differ, and names
   `coacd_budget_s` (and the slowdown from `OMP_NUM_THREADS=1`). A timeout replayed from

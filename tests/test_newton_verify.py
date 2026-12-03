@@ -38,6 +38,24 @@ def _slab(tmp_path: Path) -> tuple[Path, Path]:
     return usd, exp
 
 
+def test_export_inputs_read_an_export_or_an_example_dir(tmp_path):
+    """`convert_info.json` from `<dir>/sim/fixed_main/` (an export) or `<dir>/` (an
+    example); neither: FileNotFoundError naming both places."""
+    from simsure.verify.newton import verify as V
+    ex = tmp_path / "example"
+    ex.mkdir()
+    (ex / "convert_info.json").write_text(json.dumps({"support": "floor"}))
+    x = V.export_inputs(ex)
+    assert x["convert_info"] == {"support": "floor"} and x["asset"] == {}
+    exp = tmp_path / "export"
+    (exp / "sim" / "fixed_main").mkdir(parents=True)
+    (exp / "sim" / "fixed_main" / "convert_info.json").write_text(json.dumps({"a": 1}))
+    (exp / "convert_info.json").write_text(json.dumps({"a": 2}))      # not read
+    assert V.export_inputs(exp)["convert_info"] == {"a": 1}
+    with pytest.raises(FileNotFoundError, match="sim/fixed_main"):
+        V.export_inputs(tmp_path)
+
+
 def test_collider_cloud_reads_the_newton_model(tmp_path):
     pytest.importorskip("pxr")
     pytest.importorskip("newton")

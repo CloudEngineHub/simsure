@@ -427,6 +427,12 @@ def _verify_newton(args) -> int:
         return 1
     from simsure.core import progress
     from simsure.verify.newton import verify as NV
+    try:
+        NV.export_inputs(args.export_dir)       # profile and support come from it
+    except FileNotFoundError as e:
+        print(f"simsure verify --engine newton: {e}; --export-dir takes the asset dir "
+              f"(an export, or an examples/ dir)", file=sys.stderr)
+        return 1
     oid = args.oid or Path(args.export_dir).name
     out = Path(args.out) / f"{oid}.json"
     # minutes on the CPU: one line per test group on stderr
@@ -462,7 +468,9 @@ def cmd_usd(args) -> int:
     from simsure.dataset import usd
     mx = args.mjcf or usd.source_mjcf(args.asset_dir)
     if not Path(mx).is_file():
-        print(f"simsure usd: {mx} does not exist", file=sys.stderr)
+        d = Path(args.asset_dir)
+        where = mx if args.mjcf else f"model.xml in {d} or {d / 'sim' / 'fixed_main'}"
+        print(f"simsure usd: no {where}; pass --mjcf <model.xml>", file=sys.stderr)
         return 1
     rec = usd.convert(args.asset_dir, args.out, mjcf=mx, check=not args.no_check)
     if args.json:
@@ -954,7 +962,8 @@ def build_parser() -> argparse.ArgumentParser:
                         "or release (also the reverse direction and alternative rest poses)")
     s.add_argument("--static-only", action="store_true", help="[newton] run the static tier only")
     s.add_argument("--usd", type=Path, help="[newton] USD file to verify")
-    s.add_argument("--export-dir", type=Path, help="[newton] exported asset dir of the USD")
+    s.add_argument("--export-dir", type=Path, help="[newton] the USD's asset dir: an export (sim/fixed_main/convert_info.json) "
+                        "or a dir with convert_info.json (examples/<name>)")
     s.add_argument("--device", default="cpu",
                    help="[newton] warp device (default: cpu; only CPU is validated)")
     s.add_argument("--out", type=Path,
@@ -973,10 +982,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_verify)
 
     s = sub.add_parser("usd", help="write an asset's USD model (model.usdc + Textures/) for Newton")
-    s.add_argument("asset_dir", type=Path, help="exported asset dir (with sim/fixed_main/)")
+    s.add_argument("asset_dir", type=Path, help="asset dir: an export (sim/fixed_main/) or a dir with "
+                                         "model.xml (examples/<name>)")
     s.add_argument("--out", type=Path, help="output dir (default: the asset dir)")
-    s.add_argument("--mjcf", type=Path, help="MJCF to convert (default: sim/fixed_main/"
-                                             "model_visual.xml if present, else model.xml)")
+    s.add_argument("--mjcf", type=Path, help="MJCF to convert (default: model_visual.xml if "
+                                             "present, else model.xml, in sim/fixed_main/ or "
+                                             "the asset dir)")
     s.add_argument("--no-check", action="store_true",
                    help="skip the Newton load check (joints, colliders, mass)")
     s.add_argument("--json", action="store_true", help="print the conversion record as JSON")

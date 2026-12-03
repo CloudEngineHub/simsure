@@ -28,6 +28,15 @@ and how it rests).
 All ten take about 2.5 minutes in total, run one after another. The slow tests in
 `tests/test_examples.py` run every row and check its result and profile.
 
+## In Newton
+
+The eight model folders also run in Newton, in its own env
+([NEWTON](../docs/NEWTON.md#install-and-run)): write the USD model, then verify it.
+
+| Example | Commands | Expected result |
+|---|---|---|
+| `fridge_articulated_standing` | `simsure usd examples/fridge_articulated_standing --out out/fridge_usd`<br>`simsure verify --engine newton --usd out/fridge_usd/model.usdc --export-dir examples/fridge_articulated_standing --out out/fridge_newton` | `verified`, about 8 minutes on a CPU |
+
 ## Before and after: the bedside cabinet
 
 `bedside_cabinet_raw` is the source asset built as it comes, with no refinement (step S0

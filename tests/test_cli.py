@@ -112,6 +112,33 @@ def test_verify_newton_without_its_packages_names_them(monkeypatch, tmp_path, ca
     assert not (tmp_path / "o").exists()
 
 
+def test_verify_newton_without_convert_info_is_one_line(monkeypatch, tmp_path, capsys):
+    """An asset dir with no convert_info.json (neither in it nor in sim/fixed_main/):
+    one line, exit 1, before anything runs or is written."""
+    real = cli.importlib.util.find_spec
+    monkeypatch.setattr(cli.importlib.util, "find_spec",
+                        lambda n, *a: object() if n in cli.NEWTON_MODULES else real(n, *a))
+    (tmp_path / "m.usdc").write_bytes(b"")
+    (tmp_path / "asset").mkdir()
+    argv = ["verify", "--engine", "newton", "--usd", str(tmp_path / "m.usdc"),
+            "--export-dir", str(tmp_path / "asset"), "--out", str(tmp_path / "o")]
+    for extra in ([], ["--static-only"]):
+        assert cli.main(argv + extra) == 1
+        err = capsys.readouterr().err
+        assert err.count("\n") == 1 and "no convert_info.json in" in err, err
+    assert not (tmp_path / "o").exists()
+
+
+def test_usd_without_a_model_is_one_line(monkeypatch, tmp_path, capsys):
+    real = cli.importlib.util.find_spec
+    monkeypatch.setattr(cli.importlib.util, "find_spec", lambda n, *a: object()
+                        if n in ("pxr", "mujoco_usd_converter", "newton", "warp")
+                        else real(n, *a))
+    assert cli.main(["usd", str(tmp_path)]) == 1
+    err = capsys.readouterr().err
+    assert err.count("\n") == 1 and "no model.xml in" in err and "--mjcf" in err
+
+
 def test_run_static_or_dynamic_refuses_prior_root(monkeypatch, tmp_path, capsys):
     """The static / dynamic tiers take no per-asset prior dir: refused, not ignored."""
     from simsure.runner import dynamic_run, static_run
@@ -243,6 +270,7 @@ def test_verify_newton_prints_progress_on_stderr_unless_quiet(monkeypatch, tmp_p
                         lambda n, *a: object() if n in cli.NEWTON_MODULES else real(n, *a))
     (tmp_path / "m.usdc").write_bytes(b"")
     (tmp_path / "cab").mkdir()
+    (tmp_path / "cab" / "convert_info.json").write_text("{}")      # the examples' layout
     argv =["verify", "--engine", "newton", "--usd", str(tmp_path / "m.usdc"),
             "--export-dir", str(tmp_path / "cab"), "--out", str(tmp_path / "out")]
     assert cli.main(argv) == 0
