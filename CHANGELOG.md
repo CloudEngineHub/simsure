@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`verify` on a URDF** stops with one line pointing to `simsure refine-urdf` (exit 1).
+  Before, it tried to load the URDF as MJCF and reported `does_not_load` (exit 3).
+
 - **Record text**: the per-joint mapping problems and the matching weld reason name "the
   all-joints model" (before: "the shipped model", "the ship"). `perjoint.MAPPING_BROKEN`
   matches the new and the old wording, so older records judge the same. Unused imports

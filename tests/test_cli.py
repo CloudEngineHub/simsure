@@ -149,6 +149,20 @@ def test_verify_needs_model_or_newton_args(capsys):
     assert cli.main(["verify", "--engine", "newton", "--usd", "a.usd"]) == 1
 
 
+def test_verify_a_urdf_points_to_refine_urdf(tmp_path, capsys):
+    """A URDF (by suffix, or a `<robot>` root in a .xml) is refused in one line that
+    names `refine-urdf`; nothing is written."""
+    drawer = ROOT / "examples" / "drawer_urdf" / "drawer.urdf"
+    as_xml = tmp_path / "robot.xml"
+    as_xml.write_text(drawer.read_text())
+    for path in (drawer, as_xml):
+        assert cli.main(["verify", str(path), "--out", str(tmp_path / "o")]) == 1
+        err = capsys.readouterr().err
+        assert err.count("\n") == 1 and "simsure refine-urdf" in err and "MJCF" in err
+    assert not (tmp_path / "o").exists()
+    assert not cli._is_urdf(ROOT / "examples" / "cabinet_mjcf" / "cabinet.xml")
+
+
 def test_wired_commands_reject_bad_combos(capsys, tmp_path):
     assert cli.main(["verify", "model.xml", "--static-only"]) == 1
     assert cli.main(["refine", "generic_urdf", "a", "--arm", "release_v6", "--out", "x"]) == 1

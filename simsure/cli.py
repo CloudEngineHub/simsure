@@ -353,6 +353,19 @@ def _other_model(rec: Path, model: Path) -> str | None:
     return None
 
 
+def _is_urdf(path: Path) -> bool:
+    """A `.urdf` file, or an XML file whose root element is `<robot>`."""
+    if path.suffix.lower() == ".urdf":
+        return True
+    try:
+        import xml.etree.ElementTree as ET
+        for _ev, el in ET.iterparse(str(path), events=("start",)):
+            return el.tag == "robot"
+    except (OSError, ET.ParseError):
+        return False
+    return False
+
+
 def cmd_verify(args) -> int:
     if args.engine == "newton":
         if not (args.usd and args.export_dir and args.out):
@@ -366,8 +379,13 @@ def cmd_verify(args) -> int:
         print("simsure verify: --static-only is newton-only; the MuJoCo gate runs both tiers",
               file=sys.stderr)
         return 1
-    from simsure.verify.mujoco.gate_mjcf import gate_mjcf
     model = Path(args.model)
+    if _is_urdf(model):
+        print(f"simsure verify: {model} is a URDF; verify takes an MJCF model. Use "
+              f"`simsure refine-urdf {model} --out <dir>` (it builds the model, then verifies it)",
+              file=sys.stderr)
+        return 1
+    from simsure.verify.mujoco.gate_mjcf import gate_mjcf
     oid = args.oid or verify_oid(model)
     out = args.out or model.parent / "verify"
     clash = _other_model(Path(out) / f"{oid}.json", model)

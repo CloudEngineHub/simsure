@@ -86,7 +86,7 @@ Verify an MJCF model:
 simsure verify examples/cabinet_mjcf/cabinet.xml --out out/verify
 ```
 
-Refine and verify a URDF:
+Refine and verify a URDF (`verify` takes MJCF only and refuses a URDF):
 
 ```bash
 simsure refine-urdf examples/drawer_urdf/drawer.urdf --out out/drawer
