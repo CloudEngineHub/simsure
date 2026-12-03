@@ -196,10 +196,12 @@ def test_the_release_model_carves_every_leaf_so_both_doors_open(tmp_path, monkey
     pytest.importorskip("coacd")
     pytest.importorskip("manifold3d")
     from simsure.sim import cavity as sim_cavity
-    # TODO(hack): one CoACD thread in this test — multi-threaded CoACD sometimes splits the
-    # opening differently (about 1 run in 78), so the uncarved door is not always inside a
-    # carcass hull — real fix: make multi-threaded decomposition reproducible (find the
-    # race; the hull order is already fixed) — unblock: a repro that captures both splits.
+    # TODO(hack): one CoACD thread in this test — one multi-threaded run in 78 once built
+    # a different raw model with no timeout recorded, so the uncarved door opened; 290
+    # later runs (CoACD direct and full build) did not repeat it. CoACD 1.0.11's merge
+    # step depends on thread scheduling (thread-local RNG not reseeded per pair); CoACD
+    # 1.0.14 fixes that but gives other hulls than the release — real fix: coacd>=1.0.14
+    # — unblock: a release rebuild that accepts the new hulls.
     # CoACD runs in a child process, which reads this at start.
     monkeypatch.setenv("OMP_NUM_THREADS", "1")
     src = _two_door_cabinet(tmp_path / "src")
