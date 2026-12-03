@@ -14,7 +14,7 @@ from scipy import ndimage
 from scipy.spatial import ConvexHull
 
 from simsure.core import thresholds as T
-from simsure.core.static_pure import primitive_points
+from simsure.core.static_pure import PRIMITIVE_COLLIDERS, primitive_points
 
 
 #: cavity lost when more than this share of it is inside a collider at the closed pose
@@ -97,9 +97,12 @@ class Joint:
         """Geom `g`'s points in its own frame: a mesh's vertices; a primitive's surface
         sample (`static_pure.primitive_points`, as the Newton `static_usd._surface`).
         A primitive has `geom_dataid` -1, which would index the last mesh."""
-        m = self.m
-        if int(m.geom_type[g]) != int(self.mj.mjtGeom.mjGEOM_MESH):
-            return primitive_points(int(m.geom_type[g]), m.geom_size[g])
+        m, t = self.m, int(self.m.geom_type[g])
+        if t in PRIMITIVE_COLLIDERS:
+            return primitive_points(t, m.geom_size[g])
+        if t not in (int(self.mj.mjtGeom.mjGEOM_MESH), int(self.mj.mjtGeom.mjGEOM_SDF)):
+            raise ValueError(f"geom {self.name(g)!r}: type {t} (plane/height field) has no "
+                             "bounded shape to read")
         mid = int(m.geom_dataid[g])
         return m.mesh_vert[m.mesh_vertadr[mid]:m.mesh_vertadr[mid] + m.mesh_vertnum[mid]].astype(float)
 
