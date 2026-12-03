@@ -148,7 +148,7 @@ def convert_authored(package_dir, out_dir, *, arm: str | None = None,
     # (the prior-height rescale is not in this repo) — kept so records stay
     # byte-identical with the equivalence reference outputs — drop the keys — at the next
     # record-schema bump.
-    extra = {"source": "objaverse_author", "from": str(src), "package_dir": str(src),
+    extra = {"source": "objaverse_rigid", "from": str(src), "package_dir": str(src),
              "up_axis": up_axis, "scale_rescale": 1.0, "vlm_size": {},
              "authored_limit_trim": None}
     if target is not None:

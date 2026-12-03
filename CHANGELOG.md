@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Objaverse rigid `source`**: the authored-package route records `"source":
+  "objaverse_rigid"` in `convert_info.json`, the name the commands take (before:
+  `objaverse_author`). The three rigid examples carry the new value; SimSure-100K's
+  released files keep the old one. No verdict reads the value.
+
 - **`name_map.json`** (`refine-urdf`): a moving link lists the body that carries its
   joint as well as the body with its geoms; fixed URDF joints are listed (`null` in
   `joints`, and in the new `fixed_joints`); names are written as UTF-8, not `\u`

@@ -56,5 +56,7 @@ It passes every required test.
 - `convert_info.json`: the build record (profile axes, parts, joints, mass).
 
 The models from SimSure-100K are copies of the released `sim/fixed_main/` model, keeping
-only the files `model.xml` names. These eight assets keep their upstream licence
+only the files `model.xml` names. One field differs: the three rigid models'
+`convert_info.json` say `"source": "objaverse_rigid"` (the source name the commands
+take), where the released files have the older `objaverse_author`. These eight assets keep their upstream licence
 (CC BY 4.0), not the repo's MIT licence: credits in [NOTICE.md](NOTICE.md).

@@ -68,7 +68,7 @@
     "n_contacts": 0,
     "measured": "rest pose (no joint to sweep)"
   },
-  "source": "objaverse_author",
+  "source": "objaverse_rigid",
   "from": "pkg_rigid",
   "package_dir": "pkg_rigid",
   "up_axis": "+Y",

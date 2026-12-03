@@ -56,6 +56,14 @@ def test_the_example_models_compile(name):
     assert (EXAMPLES / name / "convert_info.json").is_file()
 
 
+@pytest.mark.parametrize("name", sorted(MODELS))
+def test_the_example_build_records_name_a_cli_source(name):
+    """`convert_info.json`'s `source` is a name `simsure` commands take."""
+    from simsure.sources.base import SPECS
+    info = json.loads((EXAMPLES / name / "convert_info.json").read_text())
+    assert info["source"] in SPECS, info["source"]
+
+
 @pytest.mark.slow
 def test_the_example_mjcf_verifies(tmp_path):
     from simsure.verify.mujoco.gate_mjcf import gate_mjcf

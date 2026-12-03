@@ -72,6 +72,7 @@ def _root(d):
 def test_s0_colliders_are_the_part_meshes_not_a_box_shell(pkg, tmp_path):
     info = IPC.convert_authored(pkg, tmp_path / "out")
     assert info["repairs"] == [] and info["arm"] == "S0"
+    assert info["source"] == "objaverse_rigid"             # the CLI source name
     assert info["ladder_order"] == "v6"
     assert info["collider_kind"] == "implicit_convex_hull_per_part"
     root = _root(tmp_path / "out")
