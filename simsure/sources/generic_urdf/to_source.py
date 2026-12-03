@@ -46,7 +46,7 @@ from pathlib import Path
 import numpy as np
 import trimesh
 
-from simsure.sources.generic_urdf.urdf_tree import MOVABLE, UnsupportedURDF, read
+from simsure.sources.generic_urdf.urdf_tree import MOVABLE, WELDED, UnsupportedURDF, read
 
 #: Object frame (+Z up) -> the converter's raw frame (+Y up): (x, y, z) -> (x, z, -y).
 RAW_FROM_ZUP = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]])
@@ -316,6 +316,9 @@ def to_source(urdf: str | Path, out_root: str | Path, oid: str,
         "link_parts": {n: parts_of.get(n, []) for n in order},
         "part_names": [q["name"] for q in parts],
         "fixed_joints_folded": sum(1 for j in joints if j.type == "fixed"),
+        # declared `fixed`: the child link's parts join its parent's body (`names`)
+        "fixed_joints": [j.name for j in joints
+                         if j.type == "fixed" and j.declared_type not in WELDED],
         # declared `floating` (a free part) and gated welded: the verdict does not test it
         "floating_welded": [j.name for j in joints if j.declared_type == "floating"],
         "collisions_ignored": sum(l.n_collisions for l in links.values()),

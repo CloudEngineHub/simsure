@@ -203,7 +203,8 @@ def test_gate_one_writes_the_a5_block_like_the_corpus_runners(tmp_path, monkeypa
 
 
 #: a door with a knob fixed to it, and a drawer: the drawer is welded in the one-target
-#: build, and the knob is the door's handle (geom `handle_bar`, not `p2`)
+#: build, and the knob is the door's handle (geom `handle_bar`, not `p2`). The fixed
+#: joint's name is not ASCII.
 TWO_JOINTS = (
     '<link name="carcass">' + _vis("a") + '</link>'
     '<link name="door">' + _vis("b", "0 0.3 0") + '</link>'
@@ -211,7 +212,7 @@ TWO_JOINTS = (
     '<link name="drawer">' + _vis("c", "0.5 0 0") + '</link>'
     '<joint name="door_hinge" type="revolute"><parent link="carcass"/><child link="door"/>'
     '<origin xyz="0 0.3 0"/><axis xyz="0 0 1"/><limit lower="0" upper="1.5"/></joint>'
-    '<joint name="knob_fix" type="fixed"><parent link="door"/><child link="knob"/></joint>'
+    '<joint name="knöb/fix" type="fixed"><parent link="door"/><child link="knob"/></joint>'
     '<joint name="drawer_slide" type="prismatic"><parent link="carcass"/>'
     '<child link="drawer"/><origin xyz="0.5 0 0"/><axis xyz="1 0 0"/>'
     '<limit lower="0" upper="0.1"/></joint>')
@@ -226,10 +227,15 @@ def test_the_name_map_says_what_each_urdf_name_became(tmp_path):
                                                        tmp_path / "src").run()
     md = tmp_path / "w" / info["name"]
     m = names.write(md, rep)
-    assert m == {"links": {"carcass": ["base"], "door": ["leaf_abstract_1_m"],
-                           "knob": ["leaf_abstract_1_m"], "drawer": ["base"]},
-                 "joints": {"door_hinge": "j_target", "drawer_slide": None}}
-    assert json.loads((md / names.FILE).read_text()) == m
+    # a moving link lists the body with its joint and the body with its geoms; the
+    # fixed joint is listed (no model joint), its child's parts in the parent's bodies
+    door = ["leaf_abstract_1", "leaf_abstract_1_m"]
+    assert m == {"links": {"carcass": ["base"], "door": door, "knob": door,
+                           "drawer": ["base"]},
+                 "joints": {"door_hinge": "j_target", "drawer_slide": None, "knöb/fix": None},
+                 "fixed_joints": ["knöb/fix"]}
+    text = (md / names.FILE).read_text(encoding="utf-8")
+    assert json.loads(text) == m and '"knöb/fix"' in text and "\\u" not in text
 
 
 def test_refine_urdf_writes_and_prints_the_name_map(tmp_path, monkeypatch, capsys):
@@ -255,8 +261,8 @@ def test_refine_urdf_writes_and_prints_the_name_map(tmp_path, monkeypatch, capsy
     body = STANDARD.replace('"base"', '"carcass"')
     assert cli.main(["refine-urdf", str(_write(tmp_path / "in", body)),
                      "--out", str(tmp_path / "out")]) == 0
-    want = {"links": {"carcass": ["base"], "door": ["leaf_abstract_1_m"]},
-            "joints": {"hinge": "j_target"}}
+    want = {"links": {"carcass": ["base"], "door": ["leaf_abstract_1", "leaf_abstract_1_m"]},
+            "joints": {"hinge": "j_target"}, "fixed_joints": []}
     assert json.loads((md / "name_map.json").read_text()) == want
     assert json.loads((tmp_path / "out" / "release.json").read_text())["name_map"] == want
     got = capsys.readouterr()

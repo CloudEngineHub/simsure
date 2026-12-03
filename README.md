@@ -100,9 +100,12 @@ it is not.
   `--oid` sets the name.
 - `refine-urdf` runs the same refinement steps as the release and writes the verdict to
   `out/drawer/release.json`.
-- The refined model renames links and joints (link `drawer` → body `leaf_abstract_1_m`,
-  joint `drawer_slide` → `j_target`). `name_map.json` beside the model, and `name_map` in
-  `release.json`, map each URDF link and joint to its model name (`null`: welded).
+- The refined model renames links and joints (link `drawer` → bodies `leaf_abstract_1`,
+  which holds the joint, and `leaf_abstract_1_m`, which holds the geoms; joint
+  `drawer_slide` → `j_target`). `name_map.json` beside the model, and `name_map` in
+  `release.json`, map each URDF link and joint to its model names (`null`: welded, or a
+  fixed joint; `fixed_joints` lists the fixed ones, whose child link joins its parent's
+  body).
 - `refine`, `refine-urdf` and `finalize` take minutes per asset. They print one line per
   step on stderr as it starts (`--quiet` turns this off). Stdout keeps only the result.
 

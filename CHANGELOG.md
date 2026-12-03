@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **`name_map.json`** (`refine-urdf`): a moving link lists the body that carries its
+  joint as well as the body with its geoms; fixed URDF joints are listed (`null` in
+  `joints`, and in the new `fixed_joints`); names are written as UTF-8, not `\u`
+  escapes. The layout report has a `fixed_joints` list. Atomic text writes are UTF-8.
+
 - **`finalize` with no step to apply** prints "nothing to do: no final step applies; the
   input model stands" (exit 0). Before, it printed `untouched steps=[] None
   keep_released=None`. README says when hull merge runs.
