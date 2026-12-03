@@ -539,7 +539,7 @@ class Sim:
 
         from simsure.sim import floor_scene
         from simsure.verify.newton import nview as NV
-        from simsure.verify.newton.roundtrip import MESH_MAXHULLVERT, builder
+        from simsure.verify.newton.roundtrip import MESH_MAXHULLVERT, builder, finalize
         if contacts not in CONTACTS:
             raise ValueError(f"contacts {contacts!r} not in {CONTACTS}")
         self.contacts_mode, self.device = contacts, device
@@ -564,7 +564,7 @@ class Sim:
                 b.add_ground_plane(cfg=newton.ModelBuilder.ShapeConfig(mu=mu))
             if mount_planes:
                 _add_mount_planes(b, mount_planes)
-            self.model = b.finalize(device=device)
+            self.model = finalize(b, device)
             if parent_f:
                 # N6: the incoming joint wrench of the welded base = the weld's load
                 self.model.request_state_attributes("body_parent_f")

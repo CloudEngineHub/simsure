@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Quiet Newton output**: `verify --engine newton` and `simsure usd` print only their
+  result line on stdout. Newton's USD schemas are registered before the first stage
+  opens (this removes the "Custom attribute 'newton:...' is missing required customData"
+  lines; the static record of the fridge example is unchanged), Warp logs warnings only,
+  and the "no CUDA-capable device" line is dropped on the CPU. Newton's "Inertia
+  validation corrected 1 bodies" warning came from the USD writer's 1e-6 kg stand-in
+  joint body (the fridge's `leaf_abstract_0_9`), whose 1e-12 kg m^2 inertia is below
+  Newton's floor; it is dropped when stand-ins are all Newton corrected.
+  `mujoco-usd-converter` prints warnings only (no "Status:" lines).
+
 - **Newton on the examples' layout**: `simsure usd <dir>` and `verify --engine newton
   --export-dir <dir>` read `model.xml` / `convert_info.json` from `<dir>/sim/fixed_main/`
   or, when that does not exist, from `<dir>` itself (`examples/<name>`). A missing

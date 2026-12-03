@@ -48,7 +48,12 @@ simsure verify --engine newton --usd <asset>/model.usdc --export-dir <asset> --o
 - `--static-only`: only the USD static tests (`static_usd.static_record`), no simulation.
 - `--device`: Warp device, default `cpu` (the only one validated).
 - `--quiet`: no progress lines. Without it, one line per test group goes to stderr as it
-  starts (`[<oid> 1:05] A3 settle`). Stdout keeps only the result line.
+  starts (`[<oid> 1:05] A3 settle`). Stdout keeps only the result line, with or without
+  `--quiet`: Warp's banner and per-kernel load lines are off, and on the CPU Warp's "no
+  CUDA-capable device" line is dropped. Newton's "Inertia validation corrected N bodies"
+  warning is dropped when the only bodies it corrects are the USD writer's massless
+  stand-ins (1e-6 kg joint bodies, raised to Newton's inertia floor); any other
+  correction still warns.
 - Output: one JSON record per asset with the static tests, the dynamic tests and the
   verdict from `criteria.judge` (`verdict.tier`, `verdict.accepted`). Exit code 0 when
   accepted, 3 when not.

@@ -56,6 +56,38 @@ def test_export_inputs_read_an_export_or_an_example_dir(tmp_path):
         V.export_inputs(tmp_path)
 
 
+class _Builder:
+    """What `roundtrip.finalize` reads of a Newton ModelBuilder."""
+
+    def __init__(self, masses, inertias, warn):
+        self.body_mass, self.body_inertia, self.warn = masses, inertias, warn
+
+    def finalize(self, device):
+        import warnings
+        if self.warn:
+            warnings.warn(f"Inertia validation corrected {self.warn} bodies. Set "
+                          "validate_inertia_detailed=True for detailed per-body warnings.")
+        return "model"
+
+
+def test_finalize_drops_the_inertia_warning_for_massless_stand_ins_only(recwarn):
+    """The USD writer's massless stand-in body (1e-6 kg, 1e-12 kg m^2) is below
+    Newton's inertia floor; Newton raising it changes no test, so that warning goes.
+    A warning that counts any other body stays."""
+    from simsure.dataset import usd as U
+    from simsure.verify.newton import roundtrip as RT
+    assert RT.STANDIN_KG == U.MASSLESS_KG
+    standin, door = (1e-6, np.zeros((3, 3))), (38.9, np.diag([7.0, 9.2, 2.5]))
+    b = _Builder(*zip(standin, door), warn=1)
+    assert RT.finalize(b, "cpu") == "model" and len(recwarn) == 0
+    b = _Builder(*zip(standin, door, (1e-6, np.diag([1.0, 1.0, 3.0]))), warn=2)
+    RT.finalize(b, "cpu")
+    assert len(recwarn) == 1 and "corrected 2 bodies" in str(recwarn.pop().message)
+    b = _Builder(*zip(door), warn=1)                        # no stand-in at all
+    RT.finalize(b, "cpu")
+    assert len(recwarn) == 1
+
+
 def test_collider_cloud_reads_the_newton_model(tmp_path):
     pytest.importorskip("pxr")
     pytest.importorskip("newton")
@@ -175,6 +207,12 @@ def test_cli_verify_engine_newton_with_mujoco_blocked(tmp_path):
     assert "] G2 contacts at rest" in r.stderr
     assert "[static " not in r.stderr
     assert "[export " not in r.stdout and "\nexport: " in "\n" + r.stdout, r.stdout
+    # stdout is the result lines and nothing else: no Warp banner, no "Module ... load"
+    # lines, no Newton custom-attribute warnings; no "no CUDA-capable device" on a CPU run
+    lines = r.stdout.splitlines()
+    assert [ln.split(":")[0] for ln in lines[:2]] == ["static", "export"], r.stdout
+    assert len(lines) == 3 and lines[2].startswith("RC "), r.stdout
+    assert "CUDA-capable" not in r.stderr and "Module " not in r.stderr, r.stderr[-2000:]
 
 
 def test_verify_simulates_with_mujoco_refused_to_simsure(tmp_path):

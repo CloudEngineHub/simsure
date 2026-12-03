@@ -52,6 +52,12 @@ def source_mjcf(asset_dir: Path) -> Path:
 def to_usd(mjcf: Path, out_dir: Path) -> Path:
     """`mujoco-usd-converter` -> `<out_dir>/<name>.usdc` (+ `Textures/`); returns the file."""
     import mujoco_usd_converter as C
+    import usdex.core
+    # warnings and errors only, as the converter's own CLI without --verbose (no
+    # "Status: ..." line per file it writes)
+    if not usdex.core.isDiagnosticsDelegateActive():
+        usdex.core.activateDiagnosticsDelegate()
+    usdex.core.setDiagnosticsLevel(usdex.core.DiagnosticsLevel.eWarning)
     out_dir.mkdir(parents=True, exist_ok=True)
     return Path(C.Converter(layer_structure=False).convert(str(mjcf), str(out_dir)).path)
 
@@ -329,12 +335,12 @@ def newton_load(usd: Path, **solver_kw):
     import newton
     import warp as wp
 
-    from simsure.verify.newton.roundtrip import MESH_MAXHULLVERT, builder
+    from simsure.verify.newton.roundtrip import MESH_MAXHULLVERT, builder, finalize
     _patch_newton_mesh_svd()
     with wp.ScopedDevice("cpu"):
         b = builder()
         b.add_usd(str(usd), mesh_maxhullvert=MESH_MAXHULLVERT)
-        model = b.finalize(device="cpu")
+        model = finalize(b, "cpu")
         solver = newton.solvers.SolverMuJoCo(model, use_mujoco_cpu=True,
                                              skip_visual_only_geoms=False, **solver_kw)
     return model, solver

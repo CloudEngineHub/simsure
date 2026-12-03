@@ -433,6 +433,8 @@ def _verify_newton(args) -> int:
         print(f"simsure verify --engine newton: {e}; --export-dir takes the asset dir "
               f"(an export, or an examples/ dir)", file=sys.stderr)
         return 1
+    from simsure.verify.newton import roundtrip
+    roundtrip.quiet(args.device)                # stdout: the result line only
     oid = args.oid or Path(args.export_dir).name
     out = Path(args.out) / f"{oid}.json"
     # minutes on the CPU: one line per test group on stderr
@@ -472,6 +474,9 @@ def cmd_usd(args) -> int:
         where = mx if args.mjcf else f"model.xml in {d} or {d / 'sim' / 'fixed_main'}"
         print(f"simsure usd: no {where}; pass --mjcf <model.xml>", file=sys.stderr)
         return 1
+    if not args.no_check:
+        from simsure.verify.newton import roundtrip
+        roundtrip.quiet("cpu")                  # the load check runs Newton on the CPU
     rec = usd.convert(args.asset_dir, args.out, mjcf=mx, check=not args.no_check)
     if args.json:
         print(json.dumps(rec, indent=1))

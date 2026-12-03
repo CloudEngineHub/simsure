@@ -93,12 +93,12 @@ def movable_joints(usd) -> list[str]:
 def _model(usd):
     import newton
     import warp as wp
-    from simsure.verify.newton.roundtrip import MESH_MAXHULLVERT, builder
+    from simsure.verify.newton.roundtrip import MESH_MAXHULLVERT, builder, finalize
     st, _ = _stage(usd)
     with wp.ScopedDevice("cpu"):
         b = builder()
         b.add_usd(st, floating=True, mesh_maxhullvert=MESH_MAXHULLVERT)
-        m = b.finalize(device="cpu")
+        m = finalize(b, "cpu")
         s = m.state()
         newton.eval_fk(m, m.joint_q, m.joint_qd, s)
     return m, s

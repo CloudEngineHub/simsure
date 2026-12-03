@@ -299,7 +299,7 @@ class UsdAsset:
             b = RT.builder()
             b.add_usd(str(self.path), mesh_maxhullvert=RT.MESH_MAXHULLVERT,
                       load_visual_shapes=False)
-            m = b.finalize(device="cpu")
+            m = RT.finalize(b, "cpu")
         labels = list(getattr(m, "body_label", None) or getattr(m, "body_key"))
         mass, com, I = m.body_mass.numpy(), m.body_com.numpy(), m.body_inertia.numpy()
         for k, lab in enumerate(labels):
