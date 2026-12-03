@@ -162,6 +162,27 @@ def test_the_budget_works_from_a_daemonic_worker(tmp_path):
     assert n >= 1, "a pool worker must be able to decompose at all"
 
 
+def test_a_fresh_timeout_warns_on_stderr_and_a_replayed_one_does_not(
+        disk, monkeypatch, capsys):
+    """A timeout makes the build depend on the machine's load: one warning line on
+    stderr naming the budget setting. A timeout the cache replays is reproducible: no
+    warning."""
+    def slow(verts, faces, kw, budget_s):
+        raise meshprep.CoacdTimeout(budget_s, len(verts), len(faces))
+    monkeypatch.setattr(meshprep, "_run_coacd", slow)
+    monkeypatch.setenv("OMP_NUM_THREADS", "1")
+    with pytest.raises(meshprep.CoacdTimeout):
+        meshprep.coacd_parts(_box(), budget_s=60, **KW)
+    got = capsys.readouterr()
+    assert got.out == "" and got.err.count("\n") == 1
+    assert "60 s budget on a 8v/12f part" in got.err and "OMP_NUM_THREADS=1" in got.err
+    assert "SIMSURE_REFINE_COACD_BUDGET_S" in got.err
+    meshprep.clear_cache()
+    with pytest.raises(meshprep.CoacdTimeout):
+        meshprep.coacd_parts(_box(), budget_s=60, **KW)        # replayed from the cache
+    assert capsys.readouterr().err == ""
+
+
 # --- the knobs and the in-process memo ---------------------------------------
 
 def test_the_memo_degrades_instead_of_wiping_or_crashing(monkeypatch):

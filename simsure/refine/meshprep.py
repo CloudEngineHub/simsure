@@ -456,6 +456,7 @@ class CoacdTimeout(RuntimeError):
 
     def __init__(self, budget_s: float, verts: int, faces: int):
         super().__init__(f"CoACD exceeded {budget_s:g}s on a {verts}v/{faces}f part")
+        self.verts, self.faces = verts, faces
         self.budget_s = budget_s
 
 
@@ -479,6 +480,19 @@ def coacd_budget_s() -> float | None:
     means no limit. A few slow parts dominate the CoACD time of a sweep, so a per-part
     cap pays."""
     return _config.load().refine.coacd_budget_s
+
+
+def warn_timeout(e: CoacdTimeout) -> None:
+    """One stderr line when CoACD runs out of its budget (not when the hull cache replays
+    a recorded timeout): the caller's fallback hulls make this build differ from one where
+    CoACD finished, and whether it finishes depends on the machine's load."""
+    slow = " (OMP_NUM_THREADS=1 makes CoACD about 1.5-2x slower)" \
+        if os.environ.get("OMP_NUM_THREADS") == "1" else ""
+    print(f"simsure: warning: CoACD ran out of its {e.budget_s:g} s budget on a "
+          f"{e.verts}v/{e.faces}f part{slow}; fallback hulls are used, so this build can "
+          f"differ from a run where CoACD finishes. Raise [refine] coacd_budget_s "
+          f"(SIMSURE_REFINE_COACD_BUDGET_S); see docs/CONFIG.md#reproducibility",
+          file=sys.stderr, flush=True)
 
 
 def _coacd_child(in_path: str, out_path: str) -> None:
@@ -635,10 +649,11 @@ def coacd_parts(mesh: trimesh.Trimesh, *, threshold: float,
     try:
         parts = canonical_order(_run_coacd(np.asarray(mesh.vertices, np.float64),
                                            np.asarray(mesh.faces, np.int32), kw, budget_s))
-    except CoacdTimeout:
+    except CoacdTimeout as e:
         if dkey is not None:
             _disk_store(dkey, query_ref, None, query_ctr, timeout=True,
                         budget_s=budget_s)
+        warn_timeout(e)
         raise
 
     hulls = [trimesh.Trimesh(vertices=np.asarray(v), faces=np.asarray(f), process=False)

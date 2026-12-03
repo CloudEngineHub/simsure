@@ -146,3 +146,11 @@ fridge example's body is one). One thread makes CoACD take about 1.5x as long (3
 from the examples and tests: 214 s → 316 s), and a big part about 2x, so raise
 `coacd_budget_s` with it or more parts fall back to GSD. The release was built with
 several threads.
+
+A CoACD timeout changes the build: the part gets fallback hulls (GSD, or the hulls it
+had before a retry), and whether CoACD finishes in time depends on the machine's load.
+So two cold builds can differ even with all of the above. Each timeout prints a warning
+on stderr and is recorded in `convert_info.json` (`coacd_timeouts` for a first pass,
+`notes` for a retry). Only a warm hull cache
+with `cache.readonly = true` guarantees identical builds; a larger `coacd_budget_s` makes
+timeouts rarer but cannot rule them out.

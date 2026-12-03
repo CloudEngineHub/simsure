@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **CoACD timeout warning**: when CoACD runs out of its budget on a part, one line on
+  stderr says the fallback hulls can make the build differ, and names
+  `coacd_budget_s` (and the slowdown from `OMP_NUM_THREADS=1`). A timeout replayed from
+  the hull cache stays silent. CONFIG.md "Reproducibility" says only a warm read-only
+  hull cache guarantees identical builds. The budget default is unchanged.
+
 - **Objaverse rigid `source`**: the authored-package route records `"source":
   "objaverse_rigid"` in `convert_info.json`, the name the commands take (before:
   `objaverse_author`). The three rigid examples carry the new value; SimSure-100K's
