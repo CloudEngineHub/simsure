@@ -19,18 +19,20 @@ from simsure.core.fileio import atomic_json
 
 
 @contextlib.contextmanager
-def _artiverse_priors(source: str, oid: str, prior_dir: Path | None) -> Iterator[None]:
-    """Artiverse reads its priors from `[sources.artiverse] prior_root/<oid>/` whenever a
+def _root_priors(source: str, oid: str, prior_dir: Path | None) -> Iterator[None]:
+    """A source that reads its priors from `[sources.<name>] prior_root/<oid>/` whenever a
     converter asks (arm builds, friction stamp, range rebuild), never beside the staged
-    object: for the block, a scratch root holding ``prior_dir``'s files."""
-    if source != "artiverse" or prior_dir is None:
+    object (`SourceSpec.priors_at_root`: Artiverse): for the block, a scratch root
+    holding ``prior_dir``'s files."""
+    from simsure.sources.base import spec
+    if not spec(source).priors_at_root or prior_dir is None:
         yield
         return
     from simsure import config
     tmp = Path(tempfile.mkdtemp(prefix="simsure-priors-", dir=os.environ.get("TMPDIR")))
     try:
-        root = refine_one.artiverse_priors(oid, prior_dir, tmp)
-        with config.overrides({"sources.artiverse.prior_root": root}):
+        root = refine_one.root_priors(oid, prior_dir, tmp)
+        with config.overrides({f"sources.{source}.prior_root": root}):
             yield
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -40,8 +42,9 @@ def _copy_priors(root: Path, oid: str, prior_dir: Path | None, scratch: Path,
                  source: str) -> Path:
     """``root`` itself, or a scratch copy of ``<root>/<oid>`` with the shipped prior files
     beside it (staging may return a shared raw cache: never written). Artiverse: ``root``
-    (its priors come from `prior_root`, :func:`_artiverse_priors`)."""
-    if prior_dir is None or source == "artiverse":
+    (its priors come from `prior_root`, :func:`_root_priors`)."""
+    from simsure.sources.base import spec
+    if prior_dir is None or spec(source).priors_at_root:
         return root
     dst = Path(scratch) / "staged_priors"
     shutil.rmtree(dst, ignore_errors=True)
@@ -59,7 +62,7 @@ def rebuild_stage(source: str, object_id: str, scratch: Path, *,
     :func:`_copy_priors`)."""
     from simsure.sources.base import spec, stage_for_rebuild
     if stage_dir is not None:
-        if source == "grutopia":                 # staged by oid, addressed by catalog key
+        if spec(source).catalog:                 # staged by oid, addressed by catalog key
             object_id = refine_one.grutopia_object(object_id, stage_dir).oid
         root = _copy_priors(Path(stage_dir), object_id, prior_dir, scratch, source)
         return root, object_id, spec(source).rebuild_converter_for
@@ -69,7 +72,7 @@ def rebuild_stage(source: str, object_id: str, scratch: Path, *,
 
 class SourceBackend:
     """`refine.release.Backend` for one asset of a registry source (PhysX family incl.
-    Objaverse art, Artiverse, GRUtopia)."""
+    Objaverse art, Artiverse; a catalog source: :class:`CatalogBackend`)."""
 
     def __init__(self, source: str, oid: str, *, stage_dir: Path | None = None,
                  prior_dir: Path | None = None):
@@ -83,17 +86,7 @@ class SourceBackend:
         """Raises :class:`NotStaged` when the asset could not be staged: that is a missing
         input or a download error, not a verdict, so no `release.json` is written and
         `run` retries the asset."""
-        from simsure.core import verdict as V
         out = Path(out)
-        if self.source == "grutopia":
-            row = refine_one.refine_grutopia(self.oid, arm, out, static_only=static_only,
-                                             stage_dir=self.stage_dir, prior_dir=self.prior_dir)
-            rec = json.loads((out / "record.json").read_text())
-            if rec.get("stage_error"):
-                raise NotStaged(f"{self.source} {self.oid}: {rec['stage_error']}")
-            a = (rec.get("arms") or {}).get(arm)
-            sa, da = V._split(a, True) if isinstance(a, dict) else (None, None)
-            return sa, da, row
         row = refine_one.refine(self.source, self.oid, arm, out, static_only=static_only,
                                 stage_dir=self.stage_dir, prior_dir=self.prior_dir)
         st = json.loads((out / "static.json").read_text())
@@ -103,24 +96,11 @@ class SourceBackend:
         return (st.get("arms") or {}).get(arm), (dy.get("arms") or {}).get(arm), row
 
     def converter(self, arm: str, work: Path):
+        from simsure.sources.base import spec
         work = Path(work)
-        if self.source == "grutopia":
-            # stage from the archive, or read the pre-staged cache
-            from simsure import config
-            from simsure.sources.base import spec
-            from simsure.sources.grutopia import archive as ar
-            from simsure.sources.grutopia.fetch import stage_object
-            o = refine_one.grutopia_object(self.oid, self.stage_dir)
-            stage = refine_one.grutopia_stage(o, self.stage_dir, self.prior_dir, work)
-            if stage is None:
-                root = stage_object(o, work / "stage", src=ar.open_source(o.archive))
-            else:
-                with config.overrides({"sources.grutopia.stage_cache": stage}):
-                    root = stage_object(o, work / "stage", src=refine_one._NoArchive())
-            return spec("grutopia").converter_for(o.oid, arm, work / "out", root)
         # staged the way `refine_arm` stages it
         ds = refine_one._dataset(self.source, self.stage_dir)
-        if self.prior_dir is not None and self.source != "artiverse":
+        if self.prior_dir is not None and not spec(self.source).priors_at_root:
             root = refine_one._with_priors(self.stage_dir, self.oid, self.prior_dir, work, ds)
         else:
             root = self.stage_dir if self.stage_dir is not None else \
@@ -130,6 +110,40 @@ class SourceBackend:
     def rebuild_stage(self, source: str, object_id: str, scratch: Path) -> tuple:
         return rebuild_stage(source, object_id, scratch, prior_dir=self.prior_dir,
                              stage_dir=self.stage_dir)
+
+
+class CatalogBackend(SourceBackend):
+    """:class:`SourceBackend` of a catalog source (`SourceSpec.catalog`: GRUtopia): the
+    asset is a catalog key staged by oid, and each arm writes one nested `record.json`
+    (`refine_one.refine_grutopia`)."""
+
+    def refine_arm(self, arm: str, out: Path, *, static_only: bool = False):
+        from simsure.core import verdict as V
+        out = Path(out)
+        row = refine_one.refine_grutopia(self.oid, arm, out, static_only=static_only,
+                                         stage_dir=self.stage_dir, prior_dir=self.prior_dir)
+        rec = json.loads((out / "record.json").read_text())
+        if rec.get("stage_error"):
+            raise NotStaged(f"{self.source} {self.oid}: {rec['stage_error']}")
+        a = (rec.get("arms") or {}).get(arm)
+        sa, da = V._split(a, True) if isinstance(a, dict) else (None, None)
+        return sa, da, row
+
+    def converter(self, arm: str, work: Path):
+        # stage from the archive, or read the pre-staged cache
+        from simsure import config
+        from simsure.sources.base import spec
+        from simsure.sources.grutopia import archive as ar
+        from simsure.sources.grutopia.fetch import stage_object
+        work = Path(work)
+        o = refine_one.grutopia_object(self.oid, self.stage_dir)
+        stage = refine_one.grutopia_stage(o, self.stage_dir, self.prior_dir, work)
+        if stage is None:
+            root = stage_object(o, work / "stage", src=ar.open_source(o.archive))
+        else:
+            with config.overrides({"sources.grutopia.stage_cache": stage}):
+                root = stage_object(o, work / "stage", src=refine_one._NoArchive())
+        return spec(self.source).converter_for(o.oid, arm, work / "out", root)
 
 
 class NotStaged(RuntimeError):
@@ -142,15 +156,17 @@ def release(source: str, oid: str, out: Path, *, static_only: bool = False,
     """One asset through the composite release pipeline (`refine.release.run`; Objaverse
     rigid: `refine.release.run_rigid`)."""
     from simsure.refine import release as R
-    if source == "objaverse_rigid":
+    from simsure.sources.base import activated, spec
+    s = spec(source)
+    if s.rigid:
         if static_only or joint_flags is not None:
             raise ValueError("objaverse_rigid: builds both tiers and has no v8 step; "
                              "--static-only and --joint-flags do not apply")
         return R.run_rigid(lambda arm, o: refine_one.refine_objaverse_rigid(
             oid, arm, o, stage_dir=stage_dir, prior_dir=prior_dir), oid, out)
-    from simsure.sources.base import activated
-    be = SourceBackend(source, oid, stage_dir=stage_dir, prior_dir=prior_dir)
-    with activated(source), _artiverse_priors(source, oid, prior_dir):
+    backend = CatalogBackend if s.catalog else SourceBackend
+    be = backend(source, oid, stage_dir=stage_dir, prior_dir=prior_dir)
+    with activated(source), _root_priors(source, oid, prior_dir):
         return R.run(be, out, joint_flags=joint_flags, static_only=static_only)
 
 
@@ -162,7 +178,8 @@ def asset_budget_s(source: str) -> int:
     v8 steps)."""
     from simsure import config
     from simsure.refine import release as R
-    arms = R.RIGID_ARMS if source == "objaverse_rigid" else (R.RELEASE_ARM, R.FALLBACK_ARM)
+    from simsure.sources.base import spec
+    arms = R.RIGID_ARMS if spec(source).rigid else (R.RELEASE_ARM, R.FALLBACK_ARM)
     return (sum(refine_one.arm_budget_s(source, a) for a in arms)
             + config.load().v8.one_timeout_s + 900)
 
@@ -180,6 +197,8 @@ def batch(source: str, ids: list[str], out: Path, *, shard: int = 0, of: int = 1
     import collections
 
     from simsure.runner import parallel
+    from simsure.sources.base import spec
+    rigid = spec(source).rigid
     n: collections.Counter = collections.Counter()
     todo = []
     for oid in ids[shard::of]:
@@ -194,7 +213,7 @@ def batch(source: str, ids: list[str], out: Path, *, shard: int = 0, of: int = 1
         pd = Path(prior_root) / oid if prior_root is not None else None
         if pd is not None and pd.is_dir():
             a += ["--prior-dir", str(pd)]
-            if source != "objaverse_rigid" and (pd / "joint_flags.json").is_file():
+            if not rigid and (pd / "joint_flags.json").is_file():
                 a += ["--joint-flags", str(pd / "joint_flags.json")]
         return a
 
@@ -259,11 +278,11 @@ def v8(model_dir: Path, source: str, oid: str, out: Path, *,
     ``plan_row``: replay a batch plan row (`plan.jsonl`, with its paths pointing at local
     copies) instead of planning the asset here; the equivalence test uses it.
     The record goes to `<out>/records/<key>.json`."""
-    from simsure.sources.base import activated
-    if source == "objaverse_rigid":
-        raise ValueError("objaverse_rigid: no v8 step (its release is `simsure refine "
-                         "objaverse_rigid <id> --arm release`)")
-    with activated(source), _artiverse_priors(source, oid, prior_dir):
+    from simsure.sources.base import activated, spec
+    if spec(source).rigid:
+        raise ValueError(f"{source}: no v8 step (its release is `simsure refine "
+                         f"{source} <id> --arm release`)")
+    with activated(source), _root_priors(source, oid, prior_dir):
         return _v8(model_dir, source, oid, out, joint_flags=joint_flags, prior_dir=prior_dir,
                    stage_dir=stage_dir, plan_row=plan_row, run=run, keep_work=keep_work)
 

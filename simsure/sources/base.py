@@ -2,7 +2,9 @@
 
 :data:`SPECS` holds one :class:`SourceSpec` per source: the release its converter and
 records run under, its asset prefix, how it stages, whether its models carry the friction
-stamp and whether it declares joints. Code that asks "which sources ..." reads it.
+stamp and whether it declares joints. Code that asks "which sources ..." reads it, and code
+that does something per source reads a field or calls a hook of the spec (`stage_one`,
+`stage_rebuild`, `priors_at_root`, `catalog`, `rigid`) rather than comparing names.
 
 `static_run` and `dynamic_run` are the experiment: stage, convert in every arm, gate,
 record. A :class:`Dataset` names the per-source part of that (staging and the converter),
@@ -18,7 +20,6 @@ import contextlib
 import dataclasses
 import importlib
 import os
-import shutil
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,6 +27,7 @@ from types import ModuleType
 from typing import Callable, Iterator
 
 from simsure import config as _config
+from simsure.sources.staging import copy_tree
 
 
 @dataclass(frozen=True)
@@ -139,6 +141,33 @@ def _module(name: str) -> Callable[[], ModuleType]:
     return lambda: importlib.import_module(name)
 
 
+def _hook(module: str, fn: str) -> Callable:
+    """``(spec, *args) -> module.fn(*args)``: a per-source hook that lives in the source's
+    own module, imported and looked up per call (a test's monkeypatch reaches it)."""
+    return lambda _spec, *a: getattr(importlib.import_module(module), fn)(*a)
+
+
+def _stage_family(spec: "SourceSpec", oid: str, out: Path | None, copy: bool) -> Path:
+    """`simsure stage` of a staged release: its :class:`Dataset` stages `<out>/<oid>/`."""
+    ds = get(spec.name)
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
+        root = Path(ds.stage(oid, out if out is not None else Path(tmp)))
+        if out is None and root == Path(tmp):
+            raise ValueError(f"{spec.name}: the raw cache is off; give --out")
+        if copy and out is not None and root.resolve() != out.resolve():
+            return copy_tree(root / oid, out / oid)
+        return root / oid
+
+
+def _stage_nothing(spec: "SourceSpec", oid: str, out: Path | None, copy: bool) -> Path:
+    raise ValueError(f"{spec.name}: nothing to stage; pass the model.xml to `simsure verify`")
+
+
+def _stage_rebuild_dataset(spec: "SourceSpec", oid: str, scratch: Path) -> tuple:
+    """(src_root, oid) of a range rebuild: the source's :class:`Dataset` stages it."""
+    return get(spec.name).stage(oid, scratch / "src"), oid
+
+
 @dataclass(frozen=True)
 class SourceSpec:
     """One source: what the runners, the refiner and the export need to know about it."""
@@ -167,6 +196,24 @@ class SourceSpec:
     #: models were rebuilt under PhysXVerse (`px_` names, `source: physxverse`), and a
     #: rebuild reproduces them.
     rebuild_release: str | None = None
+    #: reads its prior files from `[sources.<name>] prior_root/<oid>/` whenever a
+    #: converter asks, never beside the staged object (Artiverse: a read-only release tree)
+    priors_at_root: bool = False
+    #: objects are catalog keys, staged by oid; one record (`record.json`) nests both
+    #: tiers, written by the source's own corpus runner (GRUtopia: `runner.grutopia_run`)
+    catalog: bool = False
+    #: the record field that names an object (`simsure export`)
+    key_field: str = "object_id"
+    #: built as a rigid package (`refine.rigid_package`): one build runs both tiers; no
+    #: joints and no finalize step (Objaverse rigid)
+    rigid: bool = False
+    #: ``(spec, oid, out, copy) -> Path``: `simsure stage` of one object (:func:`stage`)
+    stage_one: Callable = _stage_nothing
+    #: ``(spec, oid, scratch) -> (src_root, oid)``: the range rebuild's staging
+    stage_rebuild: Callable = _stage_rebuild_dataset
+    #: ``(spec, oid) -> bool``: is the raw object already local? None: its
+    #: :class:`Dataset`'s (:func:`is_staged`)
+    staged_check: Callable | None = None
 
     def converter_for(self, oid: str, arm: str, out_root: Path, src_root: Path | None = None):
         """``(oid, arm, out_root, src_root) -> Converter`` of this source."""
@@ -181,7 +228,8 @@ class SourceSpec:
 
 def _release(name: str, prefix: str, stager: str, **kw) -> SourceSpec:
     return SourceSpec(name, release=name, prefix=prefix, family=True, stamped=True,
-                      jointed=True, stager=_module(stager), dataset=kw.pop("dataset", _staged_dataset), **kw)
+                      jointed=True, stager=_module(stager), dataset=kw.pop("dataset", _staged_dataset),
+                      stage_one=_stage_family, **kw)
 
 
 #: every source `simsure` knows, in CLI order
@@ -191,8 +239,12 @@ SPECS: dict[str, SourceSpec] = {s.name: s for s in (
              dataset=_physxverse),
     _release("uniphys", "up", "simsure.sources.uniphys.fetch"),
     SourceSpec("artiverse", stamped=True, jointed=True, dataset=_artiverse,
-               converter=_artiverse_converter),
-    SourceSpec("grutopia", stamped=True),
+               converter=_artiverse_converter, priors_at_root=True,
+               stage_one=_hook("simsure.sources.artiverse", "stage_out")),
+    SourceSpec("grutopia", stamped=True, catalog=True, key_field="key",
+               stage_one=_hook("simsure.sources.grutopia.fetch", "stage_out"),
+               stage_rebuild=_hook("simsure.sources.grutopia.fetch", "stage_rebuild"),
+               staged_check=_hook("simsure.sources.grutopia.fetch", "is_staged")),
     # SimReady and Palatial share one package layout and adapter; `simready.paths` picks
     # the package root from the active release.
     _release("simready", "sr", "simsure.sources.simready.fetch"),
@@ -200,9 +252,11 @@ SPECS: dict[str, SourceSpec] = {s.name: s for s in (
     # the Objaverse articulable wave, rebuilt from the joint export by `objaverse.art`
     _release("objaverse_art", "ova", "simsure.sources.objaverse.art",
              rebuild_release="physxverse"),
-    SourceSpec("objaverse_rigid"),
+    SourceSpec("objaverse_rigid", rigid=True,
+               stage_one=_hook("simsure.sources.objaverse.rigid", "stage_out")),
     SourceSpec("generic_urdf", prefix="urdf", stamped=True, dataset=_generic_urdf,
-               converter=_own_converter),
+               converter=_own_converter,
+               stage_one=_hook("simsure.sources.generic_urdf.to_source", "stage_out")),
     SourceSpec("generic_mjcf"),
 )}
 #: the releases: sources with their own `[run] source`, asset prefix and stager
@@ -253,27 +307,23 @@ def staged_at(ds: Dataset, root: Path) -> Dataset:
 
 # ----------------------------------------------------------------------------- build
 def stage_for_rebuild(row: dict, scratch: Path):
-    """(src_root, oid, converter_for) of a range rebuild: the source's own staging and
-    its :meth:`SourceSpec.rebuild_converter_for`."""
+    """(src_root, oid, converter_for) of a range rebuild: the source's own staging
+    (:attr:`SourceSpec.stage_rebuild`) and its :meth:`SourceSpec.rebuild_converter_for`."""
     s = spec(row["source"])
-    if s.name == "grutopia":
-        from simsure.sources.grutopia import archive as ar, catalog as cat
-        from simsure.sources.grutopia.fetch import stage_object
-        o = cat.find(row["id"])
-        root = stage_object(o, scratch / "stage", src=ar.open_source(o.archive))
-        return root, o.oid, s.rebuild_converter_for
-    ds = get(s.name)
-    return ds.stage(row["id"], scratch / "src"), row["id"], s.rebuild_converter_for
+    root, oid = s.stage_rebuild(s, row["id"], Path(scratch))
+    return root, oid, s.rebuild_converter_for
+
+
+def is_staged(source: str, oid: str) -> bool:
+    """Is ``oid`` of ``source`` already in its local stage cache? Run it under the
+    source's release (:func:`activated`)."""
+    s = spec(source)
+    if s.staged_check is not None:
+        return s.staged_check(s, oid)
+    return get(s.name).is_staged(oid)
 
 
 # ------------------------------------------------------------------- the CLI registry
-def _copy_tree(src: Path, dst: Path) -> Path:
-    if Path(src).resolve() != Path(dst).resolve():
-        shutil.rmtree(dst, ignore_errors=True)
-        shutil.copytree(src, dst, symlinks=False)
-    return Path(dst)
-
-
 def stage(source: str, oid: str, out: Path | None, *, copy: bool = True) -> Path:
     """Stage one object of ``source``; returns the dir holding it.
 
@@ -282,56 +332,9 @@ def stage(source: str, oid: str, out: Path | None, *, copy: bool = True) -> Path
     GRUtopia: the oid, plus its row in `<out>/catalog.json`), `<out>/data/<oid>/`
     (Artiverse, read in place from its root), `<out>/work/<uid>/` +
     `<out>/intake/routes.json` (Objaverse rigid). Without ``out`` the object only lands in
-    the source's own cache."""
+    the source's own cache. Each source's :attr:`SourceSpec.stage_one`."""
     s = spec(source)
-    out = Path(out) if out is not None else None
-    if s.family:
-        ds = get(source)
-        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
-            root = Path(ds.stage(oid, out if out is not None else Path(tmp)))
-            if out is None and root == Path(tmp):
-                raise ValueError(f"{source}: the raw cache is off; give --out")
-            if copy and out is not None and root.resolve() != out.resolve():
-                return _copy_tree(root / oid, out / oid)
-            return root / oid
-    if source == "artiverse":
-        from simsure.sources import artiverse
-        src = artiverse.root() / "data" / oid
-        if not src.is_dir():
-            raise FileNotFoundError(f"artiverse {oid}: not under {src.parent} "
-                                    "(simsure fetch artiverse --ids ...)")
-        return _copy_tree(src, out / "data" / oid) if copy and out is not None else src
-    if source == "grutopia":
-        from simsure.sources.grutopia import catalog as cat
-        from simsure.sources.grutopia.fetch import stage_object
-        o = cat.find(oid)
-        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
-            # no `src`: the archive is opened by `extract`, only on a cache miss
-            root = Path(stage_object(o, out if out is not None else Path(tmp)))
-            if out is None and root == Path(tmp):
-                raise ValueError("grutopia: the stage cache is off; give --out")
-            if out is not None:
-                cat.add_rows(out / cat.STAGED_CATALOG, [o])
-            if copy and out is not None and root.resolve() != out.resolve():
-                return _copy_tree(root / o.oid, out / o.oid)
-            return root / o.oid
-    if source == "objaverse_rigid":
-        from simsure.sources.objaverse import rigid
-        if not copy or out is None:
-            if not rigid.is_staged(oid):
-                r = rigid.emit_rigid(oid)
-                if not r.get("ok"):
-                    raise RuntimeError(f"objaverse_rigid {oid}: {r.get('why')}")
-            return rigid.work(oid)
-        return rigid.work(oid, rigid.stage(oid, out))
-    if source == "generic_urdf":
-        if out is None:
-            raise ValueError("generic_urdf: give --out")
-        from simsure.sources.generic_urdf.to_source import to_source
-        urdf = Path(oid)
-        to_source(urdf, out, urdf.stem)
-        return out / urdf.stem
-    raise ValueError("generic_mjcf: nothing to stage; pass the model.xml to `simsure verify`")
+    return s.stage_one(s, oid, Path(out) if out is not None else None, copy)
 
 
 def fetch(source: str, ids: list[str] | None = None, out: Path | None = None) -> dict:

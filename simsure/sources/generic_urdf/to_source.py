@@ -338,3 +338,13 @@ def to_source(urdf: str | Path, out_root: str | Path, oid: str,
         shutil.rmtree(out)
     os.replace(tmp, out)
     return report
+
+
+def stage_out(urdf: str, out: Path | None, copy: bool) -> Path:
+    """`simsure stage generic_urdf <file.urdf> --out <dir>`: :func:`to_source` into
+    `<out>/<stem>/`."""
+    if out is None:
+        raise ValueError("generic_urdf: give --out")
+    urdf = Path(urdf)
+    to_source(urdf, out, urdf.stem)
+    return out / urdf.stem

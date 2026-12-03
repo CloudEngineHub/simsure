@@ -20,3 +20,14 @@ def prior_root() -> Path | None:
     table."""
     v = _config.load().sources.artiverse.prior_root
     return Path(v) if v else None
+
+
+def stage_out(oid: str, out: Path | None, copy: bool) -> Path:
+    """`simsure stage artiverse`: the extraction is read in place; with ``copy`` and
+    ``out``, a copy at `<out>/data/<oid>/`."""
+    from simsure.sources.staging import copy_tree
+    src = root() / "data" / oid
+    if not src.is_dir():
+        raise FileNotFoundError(f"artiverse {oid}: not under {src.parent} "
+                                "(simsure fetch artiverse --ids ...)")
+    return copy_tree(src, out / "data" / oid) if copy and out is not None else src

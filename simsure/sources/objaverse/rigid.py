@@ -191,6 +191,18 @@ def stage(uid: str, dst: Path, root: Path | None = None) -> Path:
     return Path(dst)
 
 
+def stage_out(uid: str, out: Path | None, copy: bool) -> Path:
+    """`simsure stage objaverse_rigid`: `<out>/work/<uid>/` + `<out>/intake/routes.json`;
+    without ``copy`` or ``out``, the run root's own `work/<uid>/` (emitted when missing)."""
+    if not copy or out is None:
+        if not is_staged(uid):
+            r = emit_rigid(uid)
+            if not r.get("ok"):
+                raise RuntimeError(f"objaverse_rigid {uid}: {r.get('why')}")
+        return work(uid)
+    return work(uid, stage(uid, out))
+
+
 def fetch(ids: list[str], workers: int = 8) -> dict:
     """Download the GLBs of ``ids`` from the original dataset (`glbs.fetch`)."""
     from simsure.sources.objaverse import glbs

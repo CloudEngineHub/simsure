@@ -13,6 +13,9 @@
 - `export --prior-root` copies each asset's `<root>/<id>/joint_flags.json`, as
   `run --prior-root` reads it.
 - `[run] source` is no longer a config key: each command sets it from its `<source>`.
+- **Stage caches** share one implementation (`sources/staging.py`). GRUtopia now evicts
+  a stale or half-written stage like the other sources, and every source reads a complete
+  stage from a read-only shared cache instead of staging again.
 
 ## 0.1.0 (2026-12-03)
 

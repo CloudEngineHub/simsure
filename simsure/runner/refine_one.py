@@ -53,9 +53,10 @@ def _with_priors(stage_dir: Path | None, oid: str, prior_dir: Path, tmp: Path, d
     return dst
 
 
-def artiverse_priors(oid: str, prior_dir: Path, tmp: Path) -> Path:
-    """A scratch `[sources.artiverse] prior_root` holding ``prior_dir``'s files as
-    `<root>/<oid>/` (Artiverse reads its priors there, never beside the source)."""
+def root_priors(oid: str, prior_dir: Path, tmp: Path) -> Path:
+    """A scratch `[sources.<name>] prior_root` holding ``prior_dir``'s files as
+    `<root>/<oid>/` (a `SourceSpec.priors_at_root` source, Artiverse, reads its priors
+    there, never beside the source)."""
     d = Path(tmp) / "prior_root" / oid
     d.mkdir(parents=True, exist_ok=True)
     for f in PRIOR_FILES:
@@ -69,10 +70,12 @@ def arm_budget_s(source: str, arm: str) -> int:
     it: the static plus the dynamic tier's budget (PhysX family, Artiverse), else the
     source runner's per-object budget (`grutopia_run`, `objaverse_rigid_run`)."""
     import math
-    if source == "grutopia":
+    from simsure.sources.base import spec
+    s = spec(source)
+    if s.catalog:
         from simsure.runner import grutopia_run
         return math.ceil(grutopia_run.object_budget_s([arm]))
-    if source == "objaverse_rigid":
+    if s.rigid:
         from simsure.runner import objaverse_rigid_run
         return objaverse_rigid_run.OBJECT_BUDGET_S
     from simsure.runner import dynamic_run
@@ -93,11 +96,12 @@ def refine(source: str, oid: str, arm: str, out: Path, *, static_only: bool = Fa
     tmp = Path(tempfile.mkdtemp(prefix="simsure-refine-", dir=os.environ.get("TMPDIR")))
     try:
         over = {}
-        if prior_dir is not None and source == "artiverse":
-            over["sources.artiverse.prior_root"] = artiverse_priors(oid, prior_dir, tmp)
+        at_root = base.spec(source).priors_at_root
+        if prior_dir is not None and at_root:
+            over[f"sources.{source}.prior_root"] = root_priors(oid, prior_dir, tmp)
         with base.activated(source), config.overrides(over):
             ds = _dataset(source, stage_dir)
-            if prior_dir is not None and source != "artiverse":
+            if prior_dir is not None and not at_root:
                 ds = base.staged_at(ds, _with_priors(stage_dir, oid, prior_dir, tmp, ds))
             st = static_run._worker((oid, tmp / "scratch_s", (arm,), ds, out / "kept"))
             atomic_json(out / "static.json", st)

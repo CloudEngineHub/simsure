@@ -176,7 +176,9 @@ def items(a) -> tuple[list, callable]:
     _STRONG.clear()
     if getattr(a, "grounding_strong_ids", None):
         GROUNDING_STRONG_IDS[a.source] = Path(a.grounding_strong_ids)
-    key = a.key_field or ("key" if a.source == "grutopia" else "object_id")
+    from simsure.sources import base as datasets
+    s = datasets.SPECS.get(a.source)
+    key = a.key_field or (s.key_field if s is not None else "object_id")
     run = Path(a.run)
     rels = _release_dirs(run)
     if rels:
@@ -207,7 +209,8 @@ def _release_items(dirs: list[Path], source: str, key: str) -> tuple[list, calla
     """Each out dir's object with the records of the arm its pipeline picked (no other arm,
     no fallback: the pipeline already picked) and its `release.json`."""
     from simsure.runner.records_io import load_run
-    if source == "objaverse_rigid":
+    from simsure.sources import base as datasets
+    if source in datasets.SPECS and datasets.SPECS[source].rigid:
         raise SystemExit("simsure export: Objaverse rigid has no exporter here (research "
                          "`v4_objaverse` was not ported); its release model is "
                          "<out>/model/")

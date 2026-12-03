@@ -9,9 +9,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
-import sys
-import uuid
 from pathlib import Path
 
 from simsure.sources.grutopia import archive as ar
@@ -31,39 +28,6 @@ STAGE_VERSION = 2
 #: Versioned by directory, not only by the marker: re-staging in place would rewrite
 #: files that other processes may be reading from the older path. `[sources.grutopia]
 #: stage_cache`; "off" disables it. Default `<cache root>/stage/grutopia_v<N>`.
-
-
-#: Earlier stage-cache directories whose VLM prior is still valid for this version.
-#:
-#: The prior is computed from views of the rest pose only (`mj_forward` at `qpos0`). At
-#: rest a joint's pivot moves no geometry -- the fixed joint's `-pivot` cancels the DOF's
-#: `+pivot` -- so a version that changes only joint pivots and axes leaves every rendered
-#: pixel and every prior answer unchanged, and the prior can be carried over instead of
-#: re-asking the VLM.
-#:
-#: A version that changes rest geometry (vertices, scale, up axis, part grouping) must
-#: clear this: carrying a prior across it would score the new object on the old picture.
-#: Empty by default.
-PRIOR_CARRY_FROM: dict[int, Path] = {}
-PRIOR_FILES = ("object_prior.json", "object_grounding.json",
-               "views.png", "views_meta.json")
-
-
-def _carry_prior(oid: str, made: Path) -> int | None:
-    """Copy a still-valid prior into a freshly staged object. Returns the version it
-    came from, or None. Recorded in the stage marker so the provenance is visible."""
-    for ver, root in sorted(PRIOR_CARRY_FROM.items(), reverse=True):
-        srcd = root / oid
-        if not (srcd / "object_prior.json").exists():
-            continue
-        for name in PRIOR_FILES:
-            f = srcd / name
-            if f.exists():
-                shutil.copy2(f, made / name)
-        return ver
-    return None
-
-
 def stage_cache_dir() -> Path | None:
     from simsure import config as _config
     from simsure.sources import _roots
@@ -120,42 +84,44 @@ def stage_object(o: cat.Obj, fallback_root: Path,
                  src: ar._Source | None = None) -> Path:
     """The directory to hand the converter as `src_root`; `<returned>/<oid>` is it.
 
-    Concurrency-safe without a lock, the same way the PhysXVerse cache is: each caller
-    builds in a private temp directory and renames it into place, so a loser sees a
-    non-empty destination and adopts the winner's copy. The archive is immutable and
-    the staging is deterministic, so the two are byte-identical.
+    The shared stage-cache protocol (`sources.staging.stage_cached`): a hit needs no
+    write access (a shared read-only cache); a miss builds in a private temp directory
+    and renames it into place, adopting a concurrent winner's copy and evicting a stale
+    one. The archive is immutable and the staging is deterministic, so two copies are
+    byte-identical.
     """
-    root = stage_cache_dir()
-    if root is None:
-        stage_one(o, fallback_root, src=src)
-        return fallback_root
-    if _marker_ok(root / o.oid, o.oid):
-        return root                   # a hit needs no write access (a shared read-only cache)
-    try:
-        root.mkdir(parents=True, exist_ok=True)
-        if not os.access(root, os.W_OK):
-            raise OSError("not writable")
-    except OSError as e:                                             # noqa: BLE001
-        print(f"stage cache unusable ({root}): {e} — staging per-run", file=sys.stderr)
-        stage_one(o, fallback_root, src=src)
-        return fallback_root
+    from simsure.sources import staging
 
-    dest = root / o.oid
-    tmp = root / f".staging-{o.oid}-{os.getpid()}-{uuid.uuid4().hex[:8]}"
-    tmp.mkdir(parents=True, exist_ok=True)
-    try:
-        made = stage_one(o, tmp, src=src)
-        carried = _carry_prior(o.oid, made)
+    def mark(made: Path) -> None:
         (made / (STAGE_MARKER + ".tmp")).write_text(json.dumps(
             {"oid": o.oid, "version": STAGE_VERSION, "files": _file_count(made),
-             "category": o.category, "archive": o.archive,
-             "prior_carried_from_stage_version": carried}))
+             "category": o.category, "archive": o.archive}))
         os.replace(made / (STAGE_MARKER + ".tmp"), made / STAGE_MARKER)
-        try:
-            os.replace(made, dest)
-        except OSError:
-            if not _marker_ok(dest, o.oid):     # not a concurrent winner: a real error
-                raise
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    return root
+
+    return staging.stage_cached(
+        o.oid, fallback_root, cache_root=stage_cache_dir(),
+        stage_fn=lambda oid, root: stage_one(o, root, src=src),
+        is_complete=lambda d: _marker_ok(d, o.oid), mark=mark)
+
+
+def stage_out(key: str, out: Path | None, copy: bool) -> Path:
+    """`simsure stage grutopia`: `<out>/<oid>/` plus its row in `<out>/catalog.json`."""
+    import tempfile
+    from simsure.sources.staging import copy_tree
+    o = cat.find(key)
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
+        # no `src`: the archive is opened by `extract`, only on a cache miss
+        root = Path(stage_object(o, out if out is not None else Path(tmp)))
+        if out is None and root == Path(tmp):
+            raise ValueError("grutopia: the stage cache is off; give --out")
+        if out is not None:
+            cat.add_rows(out / cat.STAGED_CATALOG, [o])
+        if copy and out is not None and root.resolve() != out.resolve():
+            return copy_tree(root / o.oid, out / o.oid)
+        return root / o.oid
+
+
+def stage_rebuild(key: str, scratch: Path) -> tuple[Path, str]:
+    """(src_root, oid) of a range rebuild: staged from the archive by oid."""
+    o = cat.find(key)
+    return stage_object(o, Path(scratch) / "stage", src=ar.open_source(o.archive)), o.oid
