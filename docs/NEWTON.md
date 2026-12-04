@@ -127,9 +127,9 @@ Test pose, profile, target joint, roles and spinners come from the asset's
 
 ## Validation
 
-On 540 assets, 60 from each of 9 groups (the eight datasets, with Objaverse split into
-its rigid assets and its assets with joints we authored), the Newton verdict equals MuJoCo's on **91.1 %** (492/540), and on
-**97.6 %** (527/540) when the A3 test is left out.
+We compared verdicts on 540 assets, 60 from each of 9 groups: the eight datasets, with
+Objaverse split into rigid assets and assets with joints we authored. The Newton verdict
+equals MuJoCo's on **91.1 %** (492/540), and on **97.6 %** (527/540) without the A3 test.
 Excluding A3, the remaining 13 disagreements are I2 friction (6, both directions),
 A6b|A8b (5), and G6/G1/N1 (2). Static tests agree except G4 once (see Notes).
 

@@ -23,16 +23,16 @@ An **arm** is one set of refinements, switched on together for a build. The refi
 switches (`Repairs` in `core/arms.py`) are `coacd`, `thicken`, `hollow`, `rest_pose`,
 `joint_range`, `joint_direction`, `friction` and `frictionloss`. The arms:
 
-- `release_v6`: the release arm (`RELEASE_ARM`): every switch except `friction`.
+- `release_v6`: the release arm (`RELEASE_ARM`), with every switch on except `friction`.
 - `prim_release`: the release arm with box colliders ([below](#box-collider-fallback-prim_release)).
-- `release_v7`: `release_v6` plus `friction`; only the Objaverse rigid pipeline uses it.
-- `S0`: no switch on, the asset as its source provides it.
-- A **custom arm**: `release_v6-<switch>[+<switch>...]`, the release arm with those
+- `release_v7`: `release_v6` plus `friction`. Only the Objaverse rigid pipeline uses it.
+- `S0`: no switch on. The asset is as its source provides it.
+- A **custom arm**, `release_v6-<switch>[+<switch>...]`, is the release arm with those
   switches off, for example `release_v6-frictionloss`. A switch that is unknown, or off
   in `release_v6`, is refused.
 
 `refine --arm` and `refine-urdf --arm` take `release` (the whole pipeline, the default),
-`release_v6`, `prim_release` or a custom arm. To build `S0`, switch everything off:
+`release_v6`, `prim_release` or a custom arm. To build `S0`, switch everything off with
 `release_v6-coacd+thicken+hollow+rest_pose+joint_range+joint_direction+frictionloss`.
 
 The **final steps** are the last stage of the release pipeline. The code and the config
@@ -128,17 +128,17 @@ refinements. For example, up to S2 (thicken) is
 ### Joint range and direction
 - **Range.** A joint with no limit gets an inferred range (from the VLM travel prior, else
   name rules). A spinner the source leaves unlimited gets [0, π].
-  **Range rule:** a declared range that clears the degenerate floor (3° for a hinge,
+  **Range rule.** A declared range that clears the degenerate floor (3° for a hinge,
   max(2 mm, 5 % of the leaf) for a slide) is kept. A smaller one is raised only to that
   floor. An earlier rule widened ranges to the prior or to 90° / 10 cm. An audit found
   most of those widened ranges were wrong, so the affected assets were rebuilt with
-  this rule (final step 1). A raised range is recorded in `range_floored` (old → new);
-  `range_widened` is `false`, since this rule never widens.
+  this rule (final step 1). A raised range is recorded in `range_floored` (old → new).
+  `range_widened` stays `false`, since this rule never widens.
 - **Authored packages use a different rule.** The same `joint_range` switch on the
   authored-URDF route (`refine.rigid_package`, `ladder.widen_range`) widens small
-  ranges: a hinge whose span is under 25° gets 80°; a slide under 5 cm gets 0.6 × the
+  ranges. A hinge whose span is under 25° gets 80°. A slide under 5 cm gets 0.6 × the
   leaf's largest extent, when that is longer. `range_widened` is `true` there, with a
-  note. It fires only on articulated packages: Objaverse rigid objects have no joint,
+  note. It fires only on articulated packages. Objaverse rigid objects have no joint,
   and the released Objaverse art went through the PhysXVerse converter (the floor rule
   above).
 - After the build, slides are checked once more against the probe's floor on the
