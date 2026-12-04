@@ -66,7 +66,7 @@ What every arm does before any refinement:
   simsure prior author <asset_dir> --views <asset_dir> --backend agent
   ```
 
-  `views` needs `pyrender` and `imageio`; `pyrender` is in no extra. `--backend agent`
+  `views` needs the `views` extra and a GPU (pyrender renders with EGL). `--backend agent`
   (the default) writes a prompt file beside `views.png` and reads the answer file an
   agent writes there; re-run once the answer is in place. `--backend anthropic` (`vlm`
   extra, API key) and `--backend local` (`vlm-local` extra, CUDA) ask a model directly.

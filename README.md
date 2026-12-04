@@ -69,13 +69,11 @@ Optional extras:
 | `usd` | the SimReady, Palatial and GRUtopia sources |
 | `fetch` | `fetch`, and staging PhysXVerse or GRUtopia assets |
 | `render` | images in exports |
+| `views` | the four views `prior author` reads (needs a GPU for EGL) |
 | `vlm`, `vlm-local` | `prior author` (Anthropic API or a local model) |
 | `dev` | tests |
 
-Most commands check their extras before they start and name the one that is missing.
-Two do not: `export --render` without `render` writes each asset with an `images.error`
-entry instead of images, and `prior author --backend anthropic|local` prints the missing
-package and then reports no answer.
+Commands check their extras before they start and name the one that is missing.
 Data and cache paths go in a config file: copy `configs/simsure.example.toml`
 ([CONFIG](docs/CONFIG.md)).
 
@@ -171,11 +169,12 @@ scale in all tiles.
 Without a display it needs EGL or OSMesa (`MUJOCO_GL=egl` or `osmesa`; it tries both).
 
 ```bash
-simsure render out/drawer/v8/models/generic_urdf__drawer/sim/fixed_main/model.xml --out drawer.png
+simsure render out/drawer/v8/models/generic_urdf__drawer --out drawer.png
 ```
 
-That is the final model of the drawer above: the `model:` dir `refine-urdf` prints, plus
-`model.xml`. (`out/drawer/model/` is the model from before the final steps.)
+That is the final model of the drawer above: the `model:` dir `refine-urdf` prints.
+`render` and `verify` take a `model.xml` or a dir holding one (an example, a released
+asset, a `refine` out dir). (`out/drawer/model/` is the model from before the final steps.)
 
 `simsure <command> --help` lists every option.
 

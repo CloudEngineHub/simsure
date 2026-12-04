@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **`render` and `verify` take a dir**: `<dir>/model.xml`, `<dir>/sim/fixed_main/model.xml`
+  (a released asset) or `<dir>/model/model.xml` (a `refine` out dir). No model, a missing
+  path, or a file MuJoCo cannot load is one line on stderr (exit 1), not a traceback.
+
+- **Extras checked up front**: `export --render` needs `[render]`, `prior author --backend
+  anthropic` needs `[vlm]`, `--backend local` needs `[vlm-local]`; each says so and exits 1
+  before any work. New `[views]` extra (pyrender 0.1.45) for
+  `python -m simsure.priors.author.views`, which says which extra is missing.
+
+- **`refine-urdf --arm <one arm>`** prints one verdict line (`verified`/`failed`, tier,
+  failure, failed checks) instead of the verdict as JSON.
+
 - **GRUtopia `--stage-dir` fix**: since 0.1.2 `simsure refine grutopia <key> --stage-dir D`
   refused a stage cache (`D/<oid>/` dirs, catalog set in config) because it looked for
   `D/catalog.json`, and exited before any work. The check now reads the oid the way

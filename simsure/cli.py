@@ -50,7 +50,10 @@ OPTIONAL_MODULES = (
 )
 #: import names behind each extra a command checks for before it touches an asset
 EXTRA_MODULES = {"refine": ("coacd", "manifold3d", "igl"), "usd": ("pxr",),
-                 "fetch": ("requests", "huggingface_hub")}
+                 "fetch": ("requests", "huggingface_hub"), "render": ("imageio",),
+                 "vlm": ("anthropic",), "vlm-local": ("torch", "transformers")}
+#: `prior author --backend` -> the extra it needs (`agent` needs none)
+BACKEND_EXTRAS = {"anthropic": ("vlm",), "local": ("vlm-local",)}
 #: sources read with pxr, and sources whose staging streams the archive from the Hub
 USD_SOURCES = ("simready", "palatial", "grutopia")
 STREAMED_SOURCES = ("physxverse", "grutopia")
@@ -273,7 +276,10 @@ def cmd_refine_urdf(args) -> int:
         return _refine_urdf_release(args, oid, copy)
     rec = gate_urdf(args.urdf, oid, args.out, sidecar=args.sidecar, arm=args.arm,
                     dynamic_too=not args.static_only, copy_files=copy)
-    print(json.dumps(rec["verdict"], indent=1, default=str))
+    v = rec["verdict"]
+    c = v.get("criteria") or {}
+    print(f"{oid} [{rec['arm']}]: {'verified' if v.get('verified') else 'failed'} "
+          f"tier={c.get('ship_tier')} failure={c.get('failure')} failed={v.get('failed') or []}")
     out = Path(args.out)
     name = (rec.get("static") or {}).get("name")
     model = out / "work" / rec["arm"] / oid / name / "model.xml" if name else "(not built)"
@@ -323,6 +329,27 @@ GENERIC_STEMS = ("model", "model_visual", "model_detached", "model_noexclude", "
 #: dirs of a model's layout that are not the asset's name: `sim/fixed_main/` of a released
 #: asset, `model/` of a `simsure refine` out dir
 LAYOUT_DIRS = ("fixed_main", "sim", "model")
+
+
+#: where a dir keeps its model: an example or a `refine-urdf` model dir, a released asset,
+#: a `simsure refine` out dir
+MODEL_IN_DIR = ("model.xml", "sim/fixed_main/model.xml", "model/model.xml")
+
+
+def model_file(cmd: str, path: Path) -> Path | None:
+    """``path``, or the model.xml inside a dir (:data:`MODEL_IN_DIR`); None after a
+    one-line error when there is none."""
+    path = Path(path)
+    if path.is_dir():
+        hit = next((path / m for m in MODEL_IN_DIR if (path / m).is_file()), None)
+        if hit is None:
+            print(f"simsure {cmd}: no model in {path} (looked for "
+                  f"{', '.join(MODEL_IN_DIR)})", file=sys.stderr)
+        return hit
+    if not path.is_file():
+        print(f"simsure {cmd}: {path} does not exist", file=sys.stderr)
+        return None
+    return path
 
 
 def verify_oid(model: Path) -> str:
@@ -379,7 +406,9 @@ def cmd_verify(args) -> int:
         print("simsure verify: --static-only is newton-only; the MuJoCo gate runs both tiers",
               file=sys.stderr)
         return 1
-    model = Path(args.model)
+    model = model_file("verify", args.model)
+    if model is None:
+        return 1
     if _is_urdf(model):
         print(f"simsure verify: {model} is a URDF; verify takes an MJCF model. Use "
               f"`simsure refine-urdf {model} --out <dir>` (it builds the model, then verifies it)",
@@ -489,6 +518,9 @@ def cmd_usd(args) -> int:
 
 def cmd_render(args) -> int:
     """`render.snapshot.render`: one PNG, closed and open, visual and colliders."""
+    model = model_file("render", args.model)
+    if model is None:
+        return 1
     from simsure.render import snapshot as S
     gl = S.pick_gl()
     if gl is None:
@@ -499,11 +531,14 @@ def cmd_render(args) -> int:
     if gl == "egl":
         # Mesa warns once per /dev/dri node it may not open, then renders anyway
         os.environ.setdefault("EGL_LOG_LEVEL", "fatal")
-    out = args.out or Path(f"{verify_oid(Path(args.model))}.png")
+    out = args.out or Path(f"{verify_oid(model)}.png")
     try:
-        S.render(args.model, out, tile=args.size)
+        S.render(model, out, tile=args.size)
     except S.NoGL as e:
         print(f"simsure render: {e}", file=sys.stderr)
+        return 1
+    except ValueError as e:                     # MuJoCo cannot load the file
+        print(f"simsure render: {model} does not load: {str(e).strip()}", file=sys.stderr)
         return 1
     print(out)
     return 0
@@ -724,6 +759,8 @@ def _run_grutopia(args) -> int:
 
 
 def cmd_export(args) -> int:
+    if getattr(args, "render", False) and _require("export --render", "render"):
+        return 1
     from simsure.dataset import corpus, index
     if args.out is None:
         from simsure import config
@@ -776,6 +813,9 @@ def cmd_neardup(args) -> int:
 
 
 def cmd_prior_author(args) -> int:
+    if _require(f"prior author --backend {args.backend}",
+                *BACKEND_EXTRAS.get(args.backend, ())):
+        return 1
     from simsure.priors.author import object_prior as OP
     views = Path(args.views)
     if views.is_dir():
@@ -958,7 +998,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_refine_urdf)
 
     s = sub.add_parser("verify", help="verify an MJCF model (MuJoCo) or a USD model (Newton)")
-    s.add_argument("model", nargs="?", type=Path, help="model.xml (MuJoCo engine)")
+    s.add_argument("model", nargs="?", type=Path,
+                   help="model.xml, or a dir holding one (MuJoCo engine)")
     s.add_argument("--engine", choices=("mujoco", "newton"), default="mujoco",
                    help="mujoco (release verifier, default) or newton")
     s.add_argument("--prior-dir", type=Path, help="dir with prior files (optional)")
@@ -1000,7 +1041,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("render", help="one PNG of an MJCF model: closed and open, visual "
                                       "and colliders (needs EGL or OSMesa when headless)")
-    s.add_argument("model", type=Path, help="model.xml")
+    s.add_argument("model", type=Path,
+                   help="model.xml, or a dir holding one (an example, a released asset, "
+                        "a refine out dir)")
     s.add_argument("--out", type=Path,
                    help="PNG to write (default: <name>.png in the current dir, named as "
                         "`verify` names records)")

@@ -652,3 +652,52 @@ def test_a_grutopia_stage_cache_with_the_configured_catalog_passes_the_stage_che
     (stage / oid / f"{oid}.json").write_text("{}")
     assert base.stage_dir_problem("grutopia", stage, f"c_{oid}") is None
     assert base.stage_dir_problem("grutopia", stage, oid) is None      # the oid works too
+
+
+@pytest.mark.parametrize("layout", ["model.xml", "sim/fixed_main/model.xml", "model/model.xml"])
+def test_render_and_verify_find_the_model_in_a_dir(tmp_path, layout):
+    """An example dir, a released asset and a `refine` out dir all name their model.xml."""
+    d = tmp_path / "chair"
+    (d / layout).parent.mkdir(parents=True, exist_ok=True)
+    (d / layout).write_text("<mujoco/>")
+    assert cli.model_file("render", d) == d / layout
+    assert cli.verify_oid(cli.model_file("render", d)) == "chair"
+
+
+def test_render_and_verify_say_in_one_line_when_there_is_no_model(tmp_path, capsys):
+    (tmp_path / "drawer.urdf").write_text("<robot/>")
+    for cmd in ("render", "verify"):
+        assert cli.main([cmd, str(tmp_path)]) == 1
+        err = capsys.readouterr().err
+        assert err.startswith(f"simsure {cmd}: no model in ") and err.count("\n") == 1
+        assert cli.main([cmd, str(tmp_path / "nope.xml")]) == 1
+        assert capsys.readouterr().err.strip().endswith("does not exist")
+
+
+def test_render_says_in_one_line_when_the_model_does_not_load(tmp_path, capsys, monkeypatch):
+    from simsure.render import snapshot as S
+    monkeypatch.setattr(S, "pick_gl", lambda: "")
+    monkeypatch.chdir(tmp_path)                 # MuJoCo writes MUJOCO_LOG.TXT on a parse error
+    bad = tmp_path / "model.xml"
+    bad.write_text("<mujoco><worldbody><geom/></mujoco>")
+    assert cli.main(["render", str(bad), "--out", str(tmp_path / "x.png")]) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("simsure render: ") and "does not load" in err and "Traceback" not in err
+
+
+def test_export_render_and_prior_author_check_their_extras(tmp_path, monkeypatch, capsys):
+    from simsure.dataset import corpus
+    from simsure.priors.author import object_prior
+    monkeypatch.setattr(corpus, "export", lambda a: pytest.fail("export ran"))
+    monkeypatch.setattr(object_prior, "ask", lambda *a, **k: pytest.fail("prior ran"))
+    monkeypatch.setitem(cli.EXTRA_MODULES, "render", ("simsure_no_such_module",))
+    monkeypatch.setitem(cli.EXTRA_MODULES, "vlm", ("simsure_no_such_module",))
+    monkeypatch.setitem(cli.EXTRA_MODULES, "vlm-local", ("simsure_no_such_module",))
+    assert cli.main(["export", str(tmp_path), "--source", "uniphys", "--out", str(tmp_path / "e"),
+                     "--render"]) == 1
+    assert "[render]" in capsys.readouterr().err
+    (tmp_path / "views.png").write_bytes(b"")
+    for backend, extra in (("anthropic", "[vlm]"), ("local", "[vlm-local]")):
+        assert cli.main(["prior", "author", str(tmp_path), "--views", str(tmp_path),
+                         "--backend", backend]) == 1
+        assert extra in capsys.readouterr().err

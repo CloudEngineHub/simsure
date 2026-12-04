@@ -51,6 +51,9 @@ refine = [
 usd = ["usd-core>=24.0"]
 fetch = ["huggingface_hub>=0.24", "requests>=2.31"]
 render = ["imageio>=2.30", "imageio-ffmpeg>=0.5"]
+# the four prior-authoring views (`python -m simsure.priors.author.views`); pyrender
+# 0.1.45 pins PyOpenGL 3.1.0, which renders with EGL (a GPU), not OSMesa
+views = ["pyrender==0.1.45", "imageio>=2.30"]
 vlm = ["anthropic>=0.40"]
 vlm-local = ["torch>=2.3", "transformers>=4.45"]
 dev = ["pytest>=8.0", "pytest-timeout>=2.3", "import-linter>=2.1"]

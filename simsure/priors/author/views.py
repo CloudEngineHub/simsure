@@ -179,8 +179,12 @@ def normalize_textures(scene: "trimesh.Scene") -> int:
 
 
 def render(glb: str, out: str, up: str = "+Y"):
-    import imageio    # lazy: imageio ([render]) and pyrender are not base deps
-    import pyrender
+    try:              # lazy: imageio and pyrender are the [views] extra
+        import imageio
+        import pyrender
+    except ImportError as e:
+        raise SystemExit(f"views: needs the [views] extra ({e.name} is missing); "
+                         'install with pip install -e ".[views]"') from None
     scene_tm = trimesh.load(glb)
     if isinstance(scene_tm, trimesh.Trimesh):
         scene_tm = trimesh.Scene(scene_tm)
