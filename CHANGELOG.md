@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.6 (2026-12-04)
 
 - **`simsure render`**: the open tiles show the moving parts' closed pose faintly behind
   them, so a swing reads in one tile (the mounted door was near edge-on open).
