@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5 (2026-12-04)
 
 - **M1 size prior kept in `verify`**: the canonical copy `verify` judges dropped the size
   prior (`convert_info.vlm_size`, the declared box, `object_prior.json`), so M1 read
