@@ -607,7 +607,7 @@ def test_a_staging_failure_is_retried_not_recorded_as_a_failed_asset(tmp_path, m
 @pytest.mark.parametrize("source,oid,layout", [
     ("uniphys", "UP_1", "<stage-dir>/<id>/<id>.json"),
     ("artiverse", "a/b/c", "<stage-dir>/data/<id>/"),
-    ("grutopia", "k1", "<stage-dir>/catalog.json"),
+    ("grutopia", "k1", "<stage-dir>/<oid>/<oid>.json"),
     ("objaverse_rigid", "u1", "<stage-dir>/work/<id>/pkg_rigid/model.urdf")])
 def test_a_stage_dir_without_the_asset_is_a_usage_error(source, oid, layout, tmp_path,
                                                         monkeypatch, capsys):
@@ -631,3 +631,24 @@ def test_a_stage_dir_without_the_asset_is_a_usage_error(source, oid, layout, tmp
                          "--out", str(tmp_path / "o"), "--stage-dir", str(asset)]) == 1
         assert layout in capsys.readouterr().err
     assert ran == [] and not (tmp_path / "o").exists()
+
+
+def test_a_grutopia_stage_cache_with_the_configured_catalog_passes_the_stage_check(
+        tmp_path, monkeypatch):
+    """A GRUtopia --stage-dir may be the stage cache itself (`<oid>/` dirs, no catalog.json),
+    with the key's row in the configured catalog: the check reads the oid from there."""
+    import json
+    from simsure.sources import base
+    oid = "000dc23e5406d9cda19035cb918059b6"
+    cat = tmp_path / "catalog.json"
+    cat.write_text(json.dumps([{"archive": "commercial", "kind": "object", "artic": "others",
+                                "category": "clock", "oid": oid, "usd_bytes": 1,
+                                "entries": {}}]))
+    monkeypatch.setenv("SIMSURE_SOURCES_GRUTOPIA_CATALOG", str(cat))
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    assert base.stage_dir_problem("grutopia", stage, f"c_{oid}")       # nothing staged yet
+    (stage / oid).mkdir()
+    (stage / oid / f"{oid}.json").write_text("{}")
+    assert base.stage_dir_problem("grutopia", stage, f"c_{oid}") is None
+    assert base.stage_dir_problem("grutopia", stage, oid) is None      # the oid works too

@@ -47,6 +47,20 @@ def is_staged(key: str) -> bool:
     return root is not None and _marker_ok(root / o.oid, o.oid)
 
 
+def staged_paths(key: str, stage_dir: Path) -> tuple[list[str], str]:
+    """What `--stage-dir` must hold for ``key``: `<oid>/<oid>.json`, with the oid from
+    `<stage_dir>/catalog.json` (written by `simsure stage grutopia --out`) when there is
+    one, else from the configured catalog (a stage cache dir has no catalog of its own)."""
+    layout = ("<stage-dir>/<oid>/<oid>.json (the oid from <stage-dir>/catalog.json, "
+              "else from the configured catalog)")
+    staged = Path(stage_dir) / cat.STAGED_CATALOG
+    try:
+        o = cat.find(key, staged if staged.is_file() else None)
+    except (KeyError, FileNotFoundError):
+        return [cat.STAGED_CATALOG], layout
+    return [f"{o.oid}/{o.oid}.json"], layout
+
+
 def _file_count(d: Path) -> int:
     return sum(1 for f in d.rglob("*") if f.is_file() and f.name != STAGE_MARKER)
 

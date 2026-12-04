@@ -218,6 +218,10 @@ class SourceSpec:
     #: (``{id}`` = the asset id): `refine --stage-dir` / `finalize --stage-dir` check
     #: these exist before any work (:func:`stage_dir_problem`)
     staged_layout: tuple[str, ...] = ("{id}/{id}.json",)
+    #: ``(spec, oid, stage_dir) -> (paths, layout)``: the files to check when they depend on
+    #: more than the id (GRUtopia: the key's oid comes from a catalog). None: use
+    #: :attr:`staged_layout`
+    staged_paths: Callable | None = None
 
     def converter_for(self, oid: str, arm: str, out_root: Path, src_root: Path | None = None):
         """``(oid, arm, out_root, src_root) -> Converter`` of this source."""
@@ -248,7 +252,7 @@ SPECS: dict[str, SourceSpec] = {s.name: s for s in (
                staged_layout=("data/{id}/",)),
     # the key is looked up in catalog.json, which names the staged `<oid>/`
     SourceSpec("grutopia", stamped=True, catalog=True, key_field="key",
-               staged_layout=("catalog.json",),
+               staged_paths=_hook("simsure.sources.grutopia.fetch", "staged_paths"),
                stage_one=_hook("simsure.sources.grutopia.fetch", "stage_out"),
                stage_rebuild=_hook("simsure.sources.grutopia.fetch", "stage_rebuild"),
                staged_check=_hook("simsure.sources.grutopia.fetch", "is_staged")),
@@ -335,11 +339,15 @@ def stage_dir_problem(source: str, stage_dir: Path, oid: str) -> str | None:
     """Why ``stage_dir`` is not a stage root holding ``oid`` (:attr:`SourceSpec.staged_layout`
     missing), or None. A wrong dir (e.g. the asset dir instead of its parent) would
     otherwise reach the converter and come out as a `does_not_load` verdict."""
-    want = [p.format(id=oid) for p in spec(source).staged_layout]
+    s = spec(source)
+    if s.staged_paths is not None:
+        want, layout = s.staged_paths(s, oid, Path(stage_dir))
+    else:
+        want = [p.format(id=oid) for p in s.staged_layout]
+        layout = " and ".join(f"<stage-dir>/{p.format(id='<id>')}" for p in s.staged_layout)
     missing = [w for w in want if not (Path(stage_dir) / w).exists()]
     if not missing:
         return None
-    layout = " and ".join(f"<stage-dir>/{p.format(id='<id>')}" for p in spec(source).staged_layout)
     return (f"{Path(stage_dir) / missing[0]} not found; --stage-dir is the dir `simsure stage "
             f"--out` wrote, laid out as {layout}")
 
