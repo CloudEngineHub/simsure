@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- **`simsure render`**: the open tiles show the moving parts' closed pose faintly behind
+  them, so a swing reads in one tile (the mounted door was near edge-on open).
+- **CoACD timeout warning** prints once per part per run (it repeated for each repair
+  step that decomposes the same part).
+- **`finalize` on an already finalized model** prints "nothing to do" and exits 0, as
+  when no final step applies (was exit 1 on stderr).
+- **Record text**: "the all-joints model" replaces "multi-joint ship model" in export and
+  release records; `urdf_gaps.json` drops the word "rung".
+- **Docs**: `ship/` vs `release/` model dirs (REFINEMENTS, CONFIG); "leaf" and "carcass"
+  defined in TESTS; the thresholds outside `thresholds.py` listed in full; `joint_noslip`
+  and `d5_sources` explained; README layout lists `render/` and `constraints/`;
+  `[sources] results` is read by GRUtopia only.
+
 ## 0.1.5 (2026-12-04)
 
 - **M1 size prior kept in `verify`**: the canonical copy `verify` judges dropped the size
@@ -9,8 +24,9 @@
   the prior and stand.
 
 - **`render` and `verify` take a dir**: `<dir>/model.xml`, `<dir>/sim/fixed_main/model.xml`
-  (a released asset) or `<dir>/model/model.xml` (a `refine` out dir). No model, a missing
-  path, or a file MuJoCo cannot load is one line on stderr (exit 1), not a traceback.
+  (a released asset) or `<dir>/model/model.xml` (a `refine` out dir). No model or a missing
+  path gives one line on stderr (exit 1), not a traceback. `render` on a file MuJoCo cannot
+  load is one line too; `verify` records it as `does_not_load` (exit 3).
 
 - **Extras checked up front**: `export --render` needs `[render]`, `prior author --backend
   anthropic` needs `[vlm]`, `--backend local` needs `[vlm-local]`; each says so and exits 1
@@ -80,8 +96,7 @@
 - **Docs from a new-user review**: DATASET.md matches the Hugging Face repos (sample tar,
   `index.parquet` columns, empty `offset`/`length`, per-tar `.jsonl`, `--out` on verify,
   "Using an asset" with the HF layout, re-test vs release verdict). README renders the
-  final model, drops the redundant `--joint-flags flags.jsonl`, says which commands do
-  not check their extras, and has a "Running the tests" section. REFINEMENTS defines
+  final model, drops the redundant `--joint-flags flags.jsonl`, and has a "Running the tests" section. REFINEMENTS defines
   arms (and what `refine --arm` takes) and the `v8` name, names final steps 4 and 6 apart
   from the paper's D2/D5, documents `prior author`, and says what standalone `finalize`
   does. TESTS says where every threshold lives, how G3 works on MJCF input, and marks

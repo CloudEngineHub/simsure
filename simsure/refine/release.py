@@ -81,7 +81,7 @@ def shipped_model(sa: dict | None, da: dict | None) -> tuple[Path | None, str]:
     pj = da.get("perjoint") if isinstance(da, dict) else None
     ship = pj.get("kept_ship") if isinstance(pj, dict) else None
     if ship and (Path(ship) / "ship" / "model.xml").is_file():
-        return Path(ship) / "ship", "every joint movable (multi-joint ship model)"
+        return Path(ship) / "ship", "every joint movable (the all-joints model)"
     km = (sa or {}).get("kept_model")
     if km and (Path(km) / "model.xml").is_file():
         return Path(km), "kept model"

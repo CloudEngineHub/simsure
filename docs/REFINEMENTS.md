@@ -166,7 +166,8 @@ budget), and A5 isolation is measured.
 - Joints that open cleanly stay movable. Joints that fail, or were not reached within the
   budget, are **welded at rest**, with the reason recorded.
 - The static and dynamic tests, per-joint opening and A5 run again on this release model.
-  This is the model that is judged and released (`ship/`, `release/`).
+  This is the model that is judged and released (`release/`; `ship/` holds the
+  all-joints model, every joint movable).
 - If every joint is welded, the asset is released rigid as `verified_rigid_fallback`.
   This is **not** counted as verified.
 
@@ -323,8 +324,8 @@ no stamp, no final steps. Output: `<out>/{release_v7,release_v6}/`, `model/`, `r
 Objaverse art runs the main pipeline (it is read through the PhysXVerse converter).
 
 `simsure finalize <asset_dir>` runs the final steps alone on an existing model, with the
-range rebuild (it stages the source; `--prior-dir`, `--stage-dir`). Unlike item 5 above,
-its input is not a fresh build, so the hull merge runs only when another final step
+range rebuild (it stages the source; `--prior-dir`, `--stage-dir`). Unlike step 5 of the
+release pipeline (the final steps on a fresh build), its input is not a fresh build, so the hull merge runs only when another final step
 changed the model. When no step applies, nothing is written and the record says
 `untouched`. On a bare model dir the
 verdict before the steps (what `keep_released` guards) is its `simsure refine` run's, else

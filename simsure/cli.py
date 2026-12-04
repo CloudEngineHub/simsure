@@ -641,9 +641,9 @@ def cmd_finalize(args) -> int:
                                 keep_work=args.keep_work)
     except AlreadyFinalized as e:
         # the steps would stack on their own output; nothing is written
-        print(f"simsure finalize: already finalized, nothing to do: {e}. The final steps run "
-              "once, on the model `simsure refine` built.", file=sys.stderr)
-        return 1
+        print(f"{args.id}: nothing to do: already finalized ({e}). The final steps run "
+              "once, on the model `simsure refine` built (no model written)")
+        return 0
     if r.get("outcome") == "untouched":
         # no step applies; hull merge runs only with another step or on a fresh build
         print(f"{args.id}: nothing to do: no final step applies; the input model stands "

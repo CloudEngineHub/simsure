@@ -482,10 +482,19 @@ def coacd_budget_s() -> float | None:
     return _config.load().refine.coacd_budget_s
 
 
+#: parts already warned about in this process: (verts, faces, budget)
+_WARNED: set[tuple] = set()
+
+
 def warn_timeout(e: CoacdTimeout) -> None:
     """One stderr line when CoACD runs out of its budget (not when the hull cache replays
     a recorded timeout): the caller's fallback hulls make this build differ from one where
-    CoACD finished, and whether it finishes depends on the machine's load."""
+    CoACD finished, and whether it finishes depends on the machine's load. Once per part
+    per run: the repair steps decompose the same part several times."""
+    key = (e.verts, e.faces, e.budget_s)
+    if key in _WARNED:
+        return
+    _WARNED.add(key)
     slow = " (OMP_NUM_THREADS=1 makes CoACD about 1.5-2x slower)" \
         if os.environ.get("OMP_NUM_THREADS") == "1" else ""
     print(f"simsure: warning: CoACD ran out of its {e.budget_s:g} s budget on a "

@@ -29,7 +29,7 @@ coacd_memo = 256                          # in-memory CoACD memo entries (0/off 
 
 [refine]
 friction_scale = 1.0                      # multiplier on both joint-friction terms
-joint_noslip = true                       # write noslip_iterations = 10 on friction arms
+joint_noslip = true                       # noslip_iterations = 10 when the joint-friction repair runs
 rest_clear = true                         # carve leaf-carcass hulls that overlap at rest
 lid_mode = "joint"                        # lid model: "joint" or "detached"
 coacd_budget_s = 60.0                     # CoACD subprocess timeout before the GSD fallback
@@ -46,7 +46,7 @@ perjoint_s = 600.0                        # per-joint sweep budget
 
 [v8]
 # Rule switches of the final steps (`v8`); defaults = the release. Recorded per result as `config`.
-d5_sources = ["uniphys"]                  # sources whose VLM-flagged joints are welded (D5)
+d5_sources = ["uniphys"]                  # sources whose VLM-flagged joints are welded (final step 4, docs/REFINEMENTS.md)
 interior_classes = ["fused", "handle_only", "panel_no_box", "front_only", "no_interior"]  # interior classes routed to weld or repair
 d5_lid_exempt = false                     # exempt flagged lids that pass the detached-lid test from D5
 repairs = []                              # interior repairs that may be released: "split", "reseg"

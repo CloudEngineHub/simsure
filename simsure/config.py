@@ -143,7 +143,7 @@ class RefineConfig:
     """`[refine]`: converter knobs. Defaults = release values."""
 
     friction_scale: float = _opt(1.0, kind="float", doc="multiplier on both joint-friction terms")
-    joint_noslip: bool = _opt(True, kind="bool", doc="write noslip_iterations = 10 on friction arms")
+    joint_noslip: bool = _opt(True, kind="bool", doc="write noslip_iterations = 10 when the joint-friction repair runs")
     rest_clear: bool = _opt(True, kind="bool", doc="carve leaf-carcass hulls that overlap at rest")
     lid_mode: str = _opt("joint", kind="str", choices=LID_MODES, doc="lid model: joint or detached")
     coacd_budget_s: float = _opt(60.0, kind="float", off_zero=True, doc="CoACD subprocess timeout before the GSD fallback")
@@ -209,7 +209,7 @@ class SourceRoot:
     stage_cache: "Path | _Off | None" = _opt(kind="path_off", doc='staged-object cache (grutopia); "off" = none')
     catalog: Path | None = _opt(kind="path", doc="catalog file (grutopia)")
     work: Path | None = _opt(kind="path", doc="scratch work dir (grutopia, objaverse)")
-    results: Path | None = _opt(kind="path", doc="per-source results root (grutopia, objaverse)")
+    results: Path | None = _opt(kind="path", doc="per-source results root (grutopia)")
     prior_root: Path | None = _opt(kind="path", doc="per-source prior dir (artiverse)")
     archive: Path | None = _opt(kind="path", doc="source archive file (physxmobility zip)")
     glb_cache: Path | None = _opt(kind="path", doc="GLB cache (objaverse)")

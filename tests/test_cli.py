@@ -153,9 +153,9 @@ def test_run_static_or_dynamic_refuses_prior_root(monkeypatch, tmp_path, capsys)
     assert ran == []
 
 
-def test_finalize_an_already_finalized_model_is_a_clear_error(monkeypatch, tmp_path, capsys):
-    """The final steps run once: a model that carries `v8_apply` is refused before any
-    re-test runs, with one message and exit 1 (no traceback, nothing written)."""
+def test_finalize_an_already_finalized_model_has_nothing_to_do(monkeypatch, tmp_path, capsys):
+    """The final steps run once: a model that carries `v8_apply` is left alone before any
+    re-test runs, with one line and exit 0, as when no step applies (nothing written)."""
     import json
     from simsure.runner import release_run
     md = tmp_path / "m"
@@ -165,9 +165,9 @@ def test_finalize_an_already_finalized_model_is_a_clear_error(monkeypatch, tmp_p
     monkeypatch.setattr(release_run, "_baseline",
                         lambda *a, **k: pytest.fail("re-tested a finalized model"))
     assert cli.main(["finalize", str(md), "--source", "uniphys", "--id", "UP_1",
-                     "--out", str(tmp_path / "o")]) == 1
-    err = capsys.readouterr().err
-    assert "already finalized" in err and "hull_merge" in err
+                     "--out", str(tmp_path / "o")]) == 0
+    out = capsys.readouterr().out
+    assert "nothing to do: already finalized" in out and "hull_merge" in out
     assert not (tmp_path / "o").exists()
 
 

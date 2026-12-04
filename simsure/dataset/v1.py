@@ -105,7 +105,7 @@ def urdf_gaps(m) -> list[dict]:
     out = []
     if m.opt.noslip_iterations:
         out.append({"what": f"noslip_iterations={m.opt.noslip_iterations}",
-                    "why": "the solver's no-slip pass (a repair rung) holds leaves that would "
+                    "why": "the solver's no-slip pass (a repair step) holds moving parts that would "
                            "otherwise creep; URDF has no solver options."})
     if m.opt.disableflags & mujoco.mjtDisableBit.mjDSBL_FILTERPARENT:
         out.append({"what": "parent<->child contacts on (filterparent disabled)",

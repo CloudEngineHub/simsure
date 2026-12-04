@@ -164,7 +164,8 @@ simsure verify --engine newton --usd <asset_dir>/model.usdc --export-dir <asset_
 
 Render a model to one PNG: closed and open (each joint at the far end of its range, or
 half way or closed where it would fold onto a part already opened), visual geoms and
-colliders. A rigid model gets one pose. The object fills about 75% of each tile, at one
+colliders. The open tiles show the moving parts' closed place faintly behind them. A
+rigid model gets one pose. The object fills about 75% of each tile, at one
 scale in all tiles.
 Without a display it needs EGL or OSMesa (`MUJOCO_GL=egl` or `osmesa`; it tries both).
 
@@ -172,7 +173,8 @@ Without a display it needs EGL or OSMesa (`MUJOCO_GL=egl` or `osmesa`; it tries 
 simsure render out/drawer/v8/models/generic_urdf__drawer --out drawer.png
 ```
 
-That is the final model of the drawer above: the `model:` dir `refine-urdf` prints.
+That is the final model of the drawer above (`refine-urdf` prints its
+`.../sim/fixed_main` dir as `model:`; either path works).
 `render` and `verify` take a `model.xml` or a dir holding one (an example, a released
 asset, a `refine` out dir). (`out/drawer/model/` is the model from before the final steps.)
 
@@ -209,6 +211,7 @@ The file format is described in [DATASET](docs/DATASET.md).
 
 ```
 configs/          example config with every key
+constraints/      pinned versions (equivalence runs, Newton)
 simsure/
   core/           thresholds, profiles, verdicts (no MuJoCo)
   priors/         VLM prior files
@@ -220,6 +223,7 @@ simsure/
                   base.py is the registry of what differs per source
   runner/         batch runs
   dataset/        export, index and the USD writer
+  render/         `simsure render` and the dataset views
   cli.py          the `simsure` command
 docs/             detailed docs
 examples/         example assets, one per profile (README.md, NOTICE.md)

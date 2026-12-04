@@ -94,7 +94,7 @@ gives a model that differs from the release.
 | Key | Meaning | Default |
 |---|---|---|
 | `friction_scale` | multiplier on both joint-friction terms | `1.0` |
-| `joint_noslip` | write `noslip_iterations` = 10 on friction arms | `true` |
+| `joint_noslip` | write `noslip_iterations` = 10 when the joint-friction repair runs ([REFINEMENTS](REFINEMENTS.md#joint-friction-noslip-rest-clear)) | `true` |
 | `rest_clear` | carve leaf-carcass hulls that overlap at rest | `true` |
 | `lid_mode` | `joint` or `detached`: which lid form is the main model | `joint` |
 | `coacd_budget_s` | CoACD subprocess timeout before the GSD fallback | `60` |
@@ -103,7 +103,7 @@ gives a model that differs from the release.
 
 | Key | Meaning | Default |
 |---|---|---|
-| `keep_models` | where to keep the release model dirs (`ship/`, `release/`) | unset: not kept |
+| `keep_models` | where to keep built models: `release/` (the release model) and `ship/` (the all-joints model) | unset: not kept |
 | `code_sha` | code id written into records (tagged `-snapshot`); wins over the git HEAD | the checkout's HEAD, else `simsure-<version>` |
 | `budgets.convert_s` | static tier, per asset, when an arm runs CoACD | `3600` |
 | `budgets.object_s` | static tier, per asset, without CoACD | `300` |

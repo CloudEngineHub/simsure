@@ -193,6 +193,20 @@ SLIDE_VIEW_DEG = 18.0
 HINGE_ELEVATION = -35.0
 #: least share of its closed projected area a hinged part shows open (:func:`_hinge_view`)
 HINGE_OPEN_SHARE = 0.6
+#: opacity of the moving parts' closed pose drawn behind the open tile (:func:`_ghost`)
+GHOST_ALPHA = 0.3
+
+
+def _ghost(open_img: np.ndarray, open_seg: np.ndarray, shut_img: np.ndarray,
+           shut_seg: np.ndarray, moving: np.ndarray) -> np.ndarray:
+    """The open tile with the moving geoms' closed pose faint where the open pose shows
+    background, so the swing reads in one tile (a lone door seen from one side shows
+    its travel only by comparing tiles). Same camera in both, so pixels line up."""
+    was = np.isin(shut_seg[..., 0], moving) & (shut_seg[..., 0] >= 0)
+    where = was & (open_seg[..., 0] < 0)
+    out = open_img.astype(np.float32)
+    out[where] = (1 - GHOST_ALPHA) * out[where] + GHOST_ALPHA * shut_img[where]
+    return out.astype(np.uint8)
 
 
 def _local_points(m, geoms) -> list[np.ndarray]:
@@ -390,6 +404,14 @@ def render(model_xml: str | Path, out_png: str | Path, tile: int = TILE) -> Path
         opt.geomgroup[:] = 1
         opt.geomgroup[5] = 0
         cells = []
+        xpos = []
+        for q in poses:
+            d.qpos[:] = q
+            mujoco.mj_forward(m, d)
+            xpos.append(d.geom_xpos.copy())
+        # geoms that move between the poses: drawn faint at their closed place when open
+        moving = np.flatnonzero(np.abs(xpos[0] - xpos[-1]).max(1) > 1e-6)
+        shut = None
         for state, q in zip(("closed", "open"), poses):
             d.qpos[:] = q
             mujoco.mj_forward(m, d)
@@ -399,7 +421,12 @@ def render(model_xml: str | Path, out_png: str | Path, tile: int = TILE) -> Path
             seg = view.renderer.render().copy()
             view.renderer.disable_segmentation_rendering()
             # light background, dark assets lifted: the dataset views' rule
-            img = Image.fromarray(_on_background(rgb, seg))
+            arr = _on_background(rgb, seg)
+            if shut is None:
+                shut = (arr, seg)
+            else:
+                arr = _ghost(arr, seg, shut[0], shut[1], moving)
+            img = Image.fromarray(arr)
             draw = ImageDraw.Draw(img)
             draw.text((8, 6), label if rigid else f"{label}, {state}", fill=(30, 30, 30))
             # tile edges: an open part near one is not read as touching the next tile

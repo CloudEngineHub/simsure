@@ -4,10 +4,13 @@ Every behavior test the SimSure Verifier runs. Each test has a code (`G1`, `A6b`
 The paper numbers the tests differently (C1-C7, M1-M2, J1-J9, N1, D1-D7), and
 [Paper test IDs](#paper-test-ids) maps them. Each asset's **profile** decides which tests
 count toward its verdict ([PROFILES](PROFILES.md)). Most thresholds live in
-`simsure/core/thresholds.py`. The others: mesh, scale and attachment limits (G7, M1, M3,
-A7) in `simsure/core/static_pure.py`, the A6b/A8b torque levels `K_SWEEP` in
-`simsure/sim/rollouts/protocol.py`, `NOISY_GATES` in `simsure/core/criteria.py`, and the
-interior classes' `TH` in `simsure/verify/mujoco/interior.py`. The one-line descriptions
+`simsure/core/thresholds.py`. The others: mesh, scale and attachment limits (G7, M1, M2's
+`VISUAL_LEAK_FRAC`, M3, A7) in `simsure/core/static_pure.py`, A7's detach tolerance
+(`max(DETACH_TOL_M, 0.05 * diag)`) in `simsure/verify/mujoco/static/tree.py` and
+`simsure/verify/newton/static_usd.py`, N6's `WELD_LOAD_K` in `simsure/sim/mount.py`, the
+A6b/A8b torque levels `K_SWEEP` in `simsure/sim/rollouts/protocol.py`, `NOISY_GATES` in
+`simsure/core/criteria.py`, and the interior classes' `TH` in
+`simsure/verify/mujoco/interior.py`. The one-line descriptions
 are in `simsure/core/gate_docs.py`.
 In the code and the records, tests are called gates (for example `gate_statuses`).
 
@@ -21,6 +24,9 @@ In the code and the records, tests are called gates (for example `gate_statuses`
 - [Paper test IDs](#paper-test-ids)
 
 ## How a verdict is made
+
+The **carcass** is an asset's fixed body (a cabinet's frame); a **leaf** is a part that
+moves on a joint (a door, a drawer, a lid).
 
 - **Static** tests read the compiled model. No physics is stepped.
 - **Dynamic** tests step physics in the scene the profile implies: on a floor, lying in

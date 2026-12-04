@@ -462,7 +462,7 @@ def make(oid: str, source: str, st: dict, dy: dict, nested: bool,
                  f"release model: {len(rel.get('movable') or [])} joint(s) movable, "
                  f"{len(rel.get('welded') or {})} welded")
     elif ship is not None and (ship / "ship" / "model.xml").is_file():
-        sd, model = ship / "ship", "every joint movable (multi-joint ship model)"
+        sd, model = ship / "ship", "every joint movable (the all-joints model)"
     elif sa.get("kept_model") and (_model(sa["kept_model"]) / "model.xml").is_file():
         sd = _model(sa["kept_model"])
         model = ("rigid" if not art else

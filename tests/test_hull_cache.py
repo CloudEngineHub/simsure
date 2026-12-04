@@ -232,3 +232,12 @@ def test_write_tier_reads_main_and_writes_only_to_the_tier(disk, tmp_path, monke
     meshprep.clear_cache()
     meshprep.coacd_parts(_box(0.7, 0.5, 0.3), **KW)          # now a hit from the tier
     assert len(disk) == calls + 1
+
+
+def test_a_timeout_warns_once_per_part(monkeypatch, capsys):
+    """The repair steps decompose one part several times: one warning per part per run."""
+    monkeypatch.setattr(meshprep, "_WARNED", set())
+    for _ in range(4):
+        meshprep.warn_timeout(meshprep.CoacdTimeout(60, 40, 60))
+    meshprep.warn_timeout(meshprep.CoacdTimeout(60, 41, 62))
+    assert capsys.readouterr().err.count("CoACD ran out") == 2

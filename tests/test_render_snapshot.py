@@ -170,3 +170,17 @@ def test_render_fills_most_of_each_tile(tmp_path):
         ys, xs = np.nonzero(obj)
         side = max(np.ptp(ys), np.ptp(xs)) / n
         assert 0.7 < side < 0.9, (y, side)
+
+
+def test_the_open_tile_shows_the_moving_part_closed_faintly_behind():
+    """Ghost only where the part was closed AND the open pose shows background."""
+    bg = np.full((2, 3, 3), 230, np.uint8)
+    open_seg = np.full((2, 3, 2), -1)
+    open_seg[0, 0, 0] = 7                         # the open part covers pixel (0, 0)
+    shut_seg = np.full((2, 3, 2), -1)
+    shut_seg[0, :2, 0] = 7                        # closed: the moving geom 7 at (0,0),(0,1)
+    shut_seg[1, 0, 0] = 3                         # a fixed geom
+    shut = np.zeros((2, 3, 3), np.uint8)
+    out = S._ghost(bg, open_seg, shut, shut_seg, np.array([7]))
+    assert (out[0, 1] < 230).all()                # ghost
+    assert (out[0, 0] == 230).all() and (out[1, 0] == 230).all() and (out[0, 2] == 230).all()
