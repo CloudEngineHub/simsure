@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 (2026-12-04)
 
 - **I2 with mixed floor friction**: the slip band runs from the lowest floor-contact
   friction to the highest (`[atan(mu_min/sqrt2), atan(mu_max)]`). It used the highest
