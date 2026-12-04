@@ -72,7 +72,10 @@ Optional extras:
 | `vlm`, `vlm-local` | `prior author` (Anthropic API or a local model) |
 | `dev` | tests |
 
-If an extra is missing, the command says which one before it starts.
+Most commands check their extras before they start and name the one that is missing.
+Two do not: `export --render` without `render` writes each asset with an `images.error`
+entry instead of images, and `prior author --backend anthropic|local` prints the missing
+package and then reports no answer.
 Data and cache paths go in a config file: copy `configs/simsure.example.toml`
 ([CONFIG](docs/CONFIG.md)).
 
@@ -137,9 +140,11 @@ finished ids and retries failed ones.
 
 ```bash
 simsure run physxverse --ids ids.txt --out runs/physxverse --prior-root <priors> --shard 0 --of 8
-simsure export runs/physxverse --source physxverse --out export/physxverse \
-    --prior-root <priors> --joint-flags flags.jsonl
+simsure export runs/physxverse --source physxverse --out export/physxverse --prior-root <priors>
 ```
+
+`<priors>/<id>/` holds each asset's prior files and its `joint_flags.json`; `run` and
+`export` both read the flags from there.
 
 Apply only the final steps (range rebuild, friction cap, welds, hull merge, lids) to a
 model you already have. Hull merge runs only when another step changes the model (or on a
@@ -166,8 +171,11 @@ scale in all tiles.
 Without a display it needs EGL or OSMesa (`MUJOCO_GL=egl` or `osmesa`; it tries both).
 
 ```bash
-simsure render out/drawer/model/model.xml --out drawer.png
+simsure render out/drawer/v8/models/generic_urdf__drawer/sim/fixed_main/model.xml --out drawer.png
 ```
+
+That is the final model of the drawer above: the `model:` dir `refine-urdf` prints, plus
+`model.xml`. (`out/drawer/model/` is the model from before the final steps.)
 
 `simsure <command> --help` lists every option.
 
@@ -220,6 +228,18 @@ tests/
 tests/fixtures/   small CC0 / CC BY test objects
 ```
 
+## Running the tests
+
+```bash
+pip install -e ".[refine,dev]"
+pytest                    # fast tests; tests marked slow are skipped
+pytest --run-slow         # also the slow ones (SIMSURE_RUN_SLOW=1 does the same)
+```
+
+The slow tests run full CoACD builds and every example command. Set `MUJOCO_GL=egl` or `osmesa` for the render
+tests, or `MUJOCO_GL=disable` to skip them. The Newton tests run in the Newton
+environment ([NEWTON](docs/NEWTON.md#tests)).
+
 ## Notes
 
 - `verify` on MJCF always runs both the static and the dynamic tests. `--static-only`
@@ -233,8 +253,8 @@ tests/fixtures/   small CC0 / CC BY test objects
 - Results can differ across MuJoCo versions and CPU types
   ([CONFIG](docs/CONFIG.md#reproducibility)).
 - Release verdicts come from MuJoCo. Newton agrees on 91% of assets, and on 98% without
-  the no-auto-opening test (A3). The remaining differences and two workarounds for the
-  Newton engine are described in [NEWTON](docs/NEWTON.md#notes).
+  the no-auto-opening test (A3). The remaining differences, and the workarounds we use
+  in Newton, are described in [NEWTON](docs/NEWTON.md#notes).
 
 ## Coming soon
 

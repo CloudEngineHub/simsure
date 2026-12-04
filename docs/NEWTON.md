@@ -127,8 +127,8 @@ Test pose, profile, target joint, roles and spinners come from the asset's
 
 ## Validation
 
-On 540 assets (60 per source, 9 sources with Objaverse rigid and articulated counted
-separately), the Newton verdict equals MuJoCo's on **91.1 %** (492/540), and on
+On 540 assets, 60 from each of 9 groups (the eight datasets, with Objaverse split into
+its rigid assets and its assets with joints we authored), the Newton verdict equals MuJoCo's on **91.1 %** (492/540), and on
 **97.6 %** (527/540) when the A3 test is left out.
 Excluding A3, the remaining 13 disagreements are I2 friction (6, both directions),
 A6b|A8b (5), and G6/G1/N1 (2). Static tests agree except G4 once (see Notes).
@@ -183,10 +183,11 @@ python -m pytest tests/test_newton_*.py      # in the Newton env above
 ```
 
 The acceptance tests run with `mujoco` blocked: any `import mujoco` or MuJoCo C call
-from `simsure` fails them (`test_verify_runs_with_mujoco_blocked`,
+from `simsure` fails them (`test_cli_verify_engine_newton_with_mujoco_blocked`,
 `test_battery_reads_nothing_from_mujoco`). The `mujoco` package must still be
 installed: MuJoCo-Warp, which Newton's solver runs, imports it. With `mujoco` blocked
-for every module the solver cannot load, so `test_verify_runs_with_mujoco_blocked` checks
-the import chain only; `test_verify_simulates_with_mujoco_refused_to_simsure` refuses
+for every module the solver cannot load, so `test_cli_verify_engine_newton_with_mujoco_blocked`
+checks that the command runs and writes its records, not the simulation;
+`test_verify_simulates_with_mujoco_refused_to_simsure` refuses
 `import mujoco` from `simsure` modules alone and checks the slab is simulated. Some cases use MuJoCo itself as the
 reference and skip without it. Without `newton` installed the Newton tests skip.
