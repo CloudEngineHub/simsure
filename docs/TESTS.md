@@ -171,7 +171,9 @@ Notes:
   friction-angle band. It neither skates early nor sticks past it.
 - **Profiles:** standing and unposed (required). Mounted: `n/a`.
 - **Pass:** slip onset (the ramp bracket "held, slipped") lies in
-  [atan(μ/√2), atan(μ)] ± `I2_SLIP_TOL_DEG` (5°), for MuJoCo's pyramidal cone. Slip =
+  [atan(μ_min/√2), atan(μ_max)] ± `I2_SLIP_TOL_DEG` (5°), for MuJoCo's pyramidal cone.
+  μ_min and μ_max are the lowest and highest friction at the floor contacts (equal for one
+  material; recorded as `mu_min` and `mu_effective`). Slip =
   base speed at a dwell end > `RAMP_SLIP_SPEED_NORM` (0.015) × √(gL). `n/a` when the
   ramp never starts (G6 fails it).
 - **Reading:** record `I2_slip`, judged by `i2_verdict` (`core/readings`).

@@ -135,7 +135,8 @@ def floor_battery(asset_dir, model_xml: str = "model.xml", *, info: dict | None 
     margin = None if not np.isfinite(st["margin"]) else float(st["margin"])
     analytic = PS.analytic_tip_deg(margin, st["com_height"])
     mu = floor_scene.floor_friction_effective(model, data)
-    band = PS._friction_band(mu, model.opt.cone)
+    mu_range = floor_scene.floor_friction_range(model, data)
+    band = PS._friction_band(mu_range, model.opt.cone)
     ramp = None
     if fatal is None and len(st["poly"]) >= 3 and margin is not None and margin > 0:
         top = max(analytic or 0.0, band[1] if band else 0.0) + T.RAMP_PAST_DEG
@@ -208,7 +209,8 @@ def floor_battery(asset_dir, model_xml: str = "model.xml", *, info: dict | None 
     slip = rr.get("slip_deg")
     mode = rr.get("mode")
     i2 = {"ok": True, "gate": "I2", "reading": "slip_onset_deg", "slip_deg": slip,
-          "mu_effective": mu, "cone": "elliptic" if model.opt.cone else "pyramidal",
+          "mu_effective": mu, "mu_min": None if mu_range is None else mu_range[0],
+          "cone": "elliptic" if model.opt.cone else "pyramidal",
           "friction_band_deg": None if band is None else [PS._r(band[0]), PS._r(band[1])],
           "mode": mode, "held_deg": rr.get("held_deg"), "max_deg": rr.get("max_deg")}
     if ramp is None:

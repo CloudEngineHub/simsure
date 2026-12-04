@@ -805,12 +805,15 @@ def _r(x, nd=2):
 
 def _friction_band(mu, cone) -> tuple[float, float] | None:
     """Slip-onset angle band (deg): atan(mu) for an elliptic cone; [atan(mu/sqrt2),
-    atan(mu)] for the default pyramidal cone (weakest along the diagonal)."""
+    atan(mu)] for the default pyramidal cone (weakest along the diagonal). ``mu`` is one
+    value or the (lowest, highest) friction at the floor contacts: with mixed materials
+    the band runs from the lowest one's low end to the highest one's high end."""
     if mu is None:
         return None
-    hi = float(np.degrees(np.arctan(mu)))
+    lo_mu, hi_mu = (mu, mu) if np.isscalar(mu) else (float(mu[0]), float(mu[1]))
+    hi = float(np.degrees(np.arctan(hi_mu)))
     if int(cone) == MP.CONE_ELLIPTIC:
-        return hi, hi
-    return float(np.degrees(np.arctan(mu / np.sqrt(2.0)))), hi
+        return float(np.degrees(np.arctan(lo_mu))), hi
+    return float(np.degrees(np.arctan(lo_mu / np.sqrt(2.0)))), hi
 
 

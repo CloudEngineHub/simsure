@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **I2 with mixed floor friction**: the slip band runs from the lowest floor-contact
+  friction to the highest (`[atan(mu_min/sqrt2), atan(mu_max)]`). It used the highest
+  only, so an asset with several materials on the floor (per-material friction: a frame
+  at 0.4, legs at 0.9) failed I2 when it slipped at the lower material's angle. Records
+  add `mu_min`. Same change in the Newton verifier. A single-material asset is judged as
+  before.
+
 ## 0.1.6 (2026-12-04)
 
 - **`simsure render`**: the open tiles show the moving parts' closed pose faintly behind

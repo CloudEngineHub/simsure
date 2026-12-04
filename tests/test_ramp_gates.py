@@ -177,3 +177,38 @@ def test_i2_na_when_the_object_cannot_stand(tmp_path, monkeypatch):
     assert fb["G6"]["passed"] is False and fb["G6"]["reason"] == "CoM outside its support"
     assert fb["I2"]["n/a"] == "no ramp: CoM outside its support (G6 fails it)"
     assert "passed" not in fb["I2"]
+
+
+def test_mixed_floor_friction_spans_the_band(tmp_path):
+    """A slab of one material (0.4) with a small foot of another (0.9), each with priority
+    over the floor, slips near the slab's angle. The band runs from the lowest contact
+    friction to the highest, so I2 passes; a band from the highest alone ([32.5, 42])
+    failed it, as it failed released assets after the per-material friction stamp."""
+    d = tmp_path / "mixed"
+    d.mkdir()
+    (d / "model.xml").write_text("""
+    <mujoco>
+      <worldbody>
+        <body name="base" pos="0 0 0.05">
+          <geom name="slab" type="box" size="0.2 0.2 0.05" mass="10"
+                friction="0.4 0.005 0.0001" priority="1" group="3"/>
+          <geom name="foot" type="box" size="0.02 0.02 0.05" pos="0.18 0.18 0" mass="0.1"
+                friction="0.9 0.005 0.0001" priority="1" group="3"/>
+        </body>
+      </worldbody>
+    </mujoco>""")
+    i2 = battery.floor_battery(d)["I2"]
+    assert i2["mu_min"] == pytest.approx(0.4) and i2["mu_effective"] == pytest.approx(0.9)
+    lo, hi = i2["friction_band_deg"]
+    assert lo == pytest.approx(np.degrees(np.arctan(0.4 / np.sqrt(2))), abs=0.1)
+    assert hi == pytest.approx(np.degrees(np.arctan(0.9)), abs=0.1)
+    assert i2["mode"] == "slid" and lo <= i2["slip_deg"] < 32.5
+    assert i2["passed"] is True
+
+
+def test_the_band_over_a_friction_range():
+    import mujoco
+    lo, hi = PS._friction_band((0.4, 0.9), mujoco.mjtCone.mjCONE_PYRAMIDAL)
+    assert lo == pytest.approx(np.degrees(np.arctan(0.4 / np.sqrt(2))))
+    assert hi == pytest.approx(np.degrees(np.arctan(0.9)))
+    assert PS._friction_band((0.5, 0.5), 0) == PS._friction_band(0.5, 0)

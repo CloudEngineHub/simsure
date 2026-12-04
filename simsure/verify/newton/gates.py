@@ -898,6 +898,15 @@ def floor_friction_effective(m, v) -> float | None:
     return max(float(v.contact.friction[i][0]) for i in ids) if ids else None
 
 
+def floor_friction_range(m, v) -> tuple[float, float] | None:
+    """`floor_scene.floor_friction_range`: (lowest, highest) floor contact friction."""
+    ids = _floor_contact_ids(m, v)
+    if not ids:
+        return None
+    mus = [float(v.contact.friction[i][0]) for i in ids]
+    return min(mus), max(mus)
+
+
 def floor_pen_now_mm(m, v) -> float:
     ids = _floor_contact_ids(m, v)
     return max([-float(v.contact.dist[i]) * 1000.0 for i in ids] + [0.0])
@@ -1152,7 +1161,8 @@ def floor_battery(sim, support: str, info: dict | None = None) -> dict:
     margin = None if not np.isfinite(st["margin"]) else float(st["margin"])
     analytic = SG.analytic_tip_deg(margin, st["com_height"])
     mu = floor_friction_effective(sim.m, sim.view)
-    band = PS._friction_band(mu, sim.m.opt.cone)
+    mu_range = floor_friction_range(sim.m, sim.view)
+    band = PS._friction_band(mu_range, sim.m.opt.cone)
     ramp = None
     if fatal is None and len(st["poly"]) >= 3 and margin is not None and margin > 0:
         top = max(analytic or 0.0, band[1] if band else 0.0) + T.RAMP_PAST_DEG
@@ -1219,7 +1229,8 @@ def floor_battery(sim, support: str, info: dict | None = None) -> dict:
     out["G6"] = g6
     slip, mode = rr.get("slip_deg"), rr.get("mode")
     i2 = {"ok": True, "gate": "I2", "reading": "slip_onset_deg", "slip_deg": slip,
-          "mu_effective": mu, "cone": "elliptic" if sim.m.opt.cone else "pyramidal",
+          "mu_effective": mu, "mu_min": None if mu_range is None else mu_range[0],
+          "cone": "elliptic" if sim.m.opt.cone else "pyramidal",
           "friction_band_deg": None if band is None else [PS._r(band[0]), PS._r(band[1])],
           "mode": mode, "held_deg": rr.get("held_deg"), "max_deg": rr.get("max_deg")}
     if ramp is None:

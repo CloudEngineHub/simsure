@@ -335,6 +335,16 @@ def floor_friction_effective(model, data) -> float | None:
     return max(mus) if mus else None
 
 
+def floor_friction_range(model, data) -> tuple[float, float] | None:
+    """(lowest, highest) sliding friction at the floor contacts, or ``None`` if nothing
+    is touching. An asset with several materials on the floor (a frame at 0.4, legs at
+    0.9) can slip as soon as its lowest-friction contacts give, so I2's band spans both."""
+    fid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, FLOOR_GEOM)
+    mus = [float(data.contact[c].friction[0]) for c in range(data.ncon)
+           if fid in (data.contact[c].geom1, data.contact[c].geom2)]
+    return (min(mus), max(mus)) if mus else None
+
+
 def free_joint_qadr(model, name: str = FREE_JOINT) -> int:
     """qpos address of the base freejoint. Looked up by name: assuming index 0 breaks
     the moment a converter emits a joint on the base before ours."""
