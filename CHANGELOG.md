@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **GRUtopia `--stage-dir` fix**: since 0.1.2 `simsure refine grutopia <key> --stage-dir D`
+  refused a stage cache (`D/<oid>/` dirs, catalog set in config) because it looked for
+  `D/catalog.json`, and exited before any work. The check now reads the oid the way
+  refine does (`D/catalog.json` when there is one, else the configured catalog) and
+  requires `D/<oid>/<oid>.json`.
+
 - **`simsure render`**: a rigid model gets one pose (visual and colliders side by side).
   A joint whose part would fold onto a part an earlier joint opened (the two arms of the
   sunglasses) opens half way, or stays closed. A part on a hinge is seen near face-on
