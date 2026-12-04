@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **M1 size prior kept in `verify`**: the canonical copy `verify` judges dropped the size
+  prior (`convert_info.vlm_size`, the declared box, `object_prior.json`), so M1 read
+  `prior_from: none` and failed assets over 6 m that their prior confirms. In a sample of
+  1,036 SimSure-100K assets, 16 re-verified `partial` this way; the released verdicts were judged with
+  the prior and stand.
+
 - **`render` and `verify` take a dir**: `<dir>/model.xml`, `<dir>/sim/fixed_main/model.xml`
   (a released asset) or `<dir>/model/model.xml` (a `refine` out dir). No model, a missing
   path, or a file MuJoCo cannot load is one line on stderr (exit 1), not a traceback.

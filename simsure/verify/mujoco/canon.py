@@ -186,6 +186,10 @@ def _body_frame_mesh(m, g: int):
     return trimesh.Trimesh(v, np.asarray(mesh.faces), process=False)
 
 
+#: convert_info fields the size checks read, carried from ``info_from``
+SIZE_INFO_KEYS = ("vlm_size", "declared_dimension_cm")
+
+
 def canonicalise(mjcf: str | Path, out: str | Path, oid: str, *,
                  prior_dir: str | Path | None = None, info_from: str | Path | None = None,
                  meta: dict | None = None) -> dict:
@@ -437,6 +441,13 @@ def canonicalise(mjcf: str | Path, out: str | Path, oid: str, *,
     if prior_dir and OP.load(prior_dir) is not None:
         # the prior files win; a dir with none leaves the fields above
         prior.update(OP.info_fields_for(prior_dir))
+    # M1/M5 read the size prior: `object_prior.json` beside the model, else
+    # `vlm_size.prior_h_m` (+ the source's declared box) in convert_info
+    if info_from:
+        prior.update({k: src_info[k] for k in SIZE_INFO_KEYS if k in src_info})
+    op = Path(prior_dir) / "object_prior.json" if prior_dir else None
+    if op is not None and op.is_file():
+        shutil.copyfile(op, out / "object_prior.json")
     meta = dict(meta or {})
     d = mujoco.MjData(m1)
     mujoco.mj_forward(m1, d)

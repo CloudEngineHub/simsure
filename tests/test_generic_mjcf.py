@@ -114,6 +114,26 @@ def test_canon_noexclude_and_info(cabinet):
     assert info["leaf_spinner"] is False
 
 
+def test_canon_keeps_the_size_prior(tmp_path):
+    """M1/M5 read the size prior from the canonical copy: `vlm_size` (and the declared
+    box) from ``info_from``, `object_prior.json` from ``prior_dir``. Dropping them failed
+    released assets over 6 m on M1 with `prior_from: none`."""
+    p = tmp_path / "agent" / "model.xml"
+    p.parent.mkdir()
+    p.write_text(CABINET)
+    vs = {"used": False, "declared_h_m": 7.0, "prior_h_m": 6.5}
+    (p.parent / "convert_info.json").write_text(json.dumps(
+        {"vlm_size": vs, "declared_dimension_cm": "700*300*700"}))
+    pri = tmp_path / "priors"
+    pri.mkdir()
+    (pri / "object_prior.json").write_text("{}")
+    out = tmp_path / "o"
+    canon.canonicalise(p, out, "x", prior_dir=pri, info_from=p.parent / "convert_info.json")
+    info = json.loads((out / "convert_info.json").read_text())
+    assert info["vlm_size"] == vs and info["declared_dimension_cm"] == "700*300*700"
+    assert (out / "object_prior.json").read_text() == "{}"
+
+
 def test_canon_refuses_two_roots(tmp_path):
     p = tmp_path / "m.xml"
     p.write_text('<mujoco><worldbody><body><geom size=".1"/></body>'
