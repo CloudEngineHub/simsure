@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-05)
 
 - **`verify` on a model whose canonical copy does not compile** writes a failed
   `does_not_load` record (exit 3) instead of a traceback. Example: a released UniPhys
