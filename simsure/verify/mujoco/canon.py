@@ -410,7 +410,7 @@ def canonicalise(mjcf: str | Path, out: str | Path, oid: str, *,
     try:
         m1 = mujoco.MjModel.from_xml_path(str(out / "model.xml"))
     except Exception as e:                                            # noqa: BLE001
-        raise RuntimeError(f"canonical model does not compile: {e}") from e
+        raise CanonError("does_not_load", f"canonical model does not compile: {e}") from e
     a, b_ = _physics(mref), _physics(m1)
     for k in a:
         if a[k].shape != b_[k].shape or not np.allclose(a[k], b_[k], rtol=RTOL, atol=1e-15):

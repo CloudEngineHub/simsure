@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **`verify` on a model whose canonical copy does not compile** writes a failed
+  `does_not_load` record (exit 3) instead of a traceback. Example: a released UniPhys
+  asset with a ~0 kg moving part loads as authored, but not after canonicalisation.
+
 ## 0.1.7 (2026-12-04)
 
 - **I2 with mixed floor friction**: the slip band runs from the lowest floor-contact

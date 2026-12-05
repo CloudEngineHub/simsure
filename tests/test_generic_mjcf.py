@@ -299,3 +299,24 @@ def test_gate_shipped_single_joint(tmp_path):
     r = gate.gate_mjcf(SHIPPED / "model.xml", "c_016e82cb", tmp_path, arm="S11",
                        info_from=SHIPPED / "convert_info.json")
     assert r["verdict"]["tier"] == "verified", r["verdict"]
+
+
+def test_a_canonical_copy_that_does_not_compile_is_a_does_not_load_record(tmp_path,
+                                                                          monkeypatch):
+    """A released UniPhys model whose moving part weighs ~0 kg loads as authored but not
+    as the canonical copy: verify writes a failed `does_not_load` record, no traceback."""
+    from simsure.verify.mujoco.gate_mjcf import gate_mjcf
+    p = tmp_path / "agent" / "model.xml"
+    p.parent.mkdir()
+    p.write_text(CABINET)
+    real = canon.mujoco.MjModel.from_xml_path
+
+    def load(path, *a, **k):
+        if Path(path).parent.name == "ship":
+            raise ValueError("Error: mass and inertia of moving bodies must be larger "
+                             "than mjMINVAL")
+        return real(path, *a, **k)
+    monkeypatch.setattr(canon.mujoco.MjModel, "from_xml_path", load)
+    rec = gate_mjcf(p, "x", tmp_path / "out")
+    assert rec["verdict"]["failure"] == "does_not_load"
+    assert "does not compile" in rec["static"]["error"]
