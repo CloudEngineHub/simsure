@@ -191,18 +191,18 @@ until the asset passes.
 ## SimSure-100K
 
 SimSure-100K holds the verified assets from eight public 3D datasets. The release on
-Hugging Face has 106,687, of which 24,652 are articulated. Each asset comes with an MJCF
+Hugging Face has 106,191, of which 24,522 are articulated. Each asset comes with an MJCF
 model for MuJoCo, a URDF, its test results and the priors the refiner used, so
 `simsure refine` can rebuild it. The visual meshes stay
 with the source datasets, and a script in the dataset repo downloads them and places them
 on our assets. Each asset keeps the license of its source dataset.
 
-The 106,687 assets are in two repos:
+The 106,191 assets are in two repos:
 
-- [3dailab/SimSure-100K](https://huggingface.co/datasets/3dailab/SimSure-100K): 85,879
+- [3dailab/SimSure-100K](https://huggingface.co/datasets/3dailab/SimSure-100K): 85,482
   assets, open to everyone.
 - [3dailab/SimSure-100K-terms](https://huggingface.co/datasets/3dailab/SimSure-100K-terms):
-  20,808 assets from ShapeNet-family datasets and 3D-FUTURE, available after you accept
+  20,709 assets from ShapeNet-family datasets and 3D-FUTURE, available after you accept
   their terms.
 
 The file format is described in [DATASET](docs/DATASET.md).

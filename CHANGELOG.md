@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **README counts**: SimSure-100K on Hugging Face now holds 106,191 assets (85,482 open,
+  20,709 after accepting terms; 24,522 articulated). 496 released assets re-checked with
+  0.1.7 (friction-stamped models, SimReady/Palatial as shipped) no longer verify and left
+  the Hugging Face release.
+
 ## 0.1.8 (2026-12-05)
 
 - **`verify` on a model whose canonical copy does not compile** writes a failed
